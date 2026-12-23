@@ -17,6 +17,7 @@ tauri_panel! {
     })
 }
 
+/// `place` is the top left corner, in points.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
     let panel = PanelBuilder::<_, CatPanel>::new(app, LABEL)
         .url(WebviewUrl::App("cat.html".into()))

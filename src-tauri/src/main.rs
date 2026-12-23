@@ -1,15 +1,26 @@
 #[cfg(not(target_os = "macos"))]
 compile_error!("only macOS for now: Windows needs its own Sensors and window");
 
+mod commands;
+mod follow;
 mod panel;
+mod state;
+
+use cat_core::ConfigStore;
+use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_nspanel::init())
+        .invoke_handler(tauri::generate_handler![commands::get_state, commands::save_config, commands::request_input])
         .setup(|app| {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            panel::open(app.handle(), (200., 200.))?;
-            panel::set_click_through(app.handle(), false);
+            let folder = app.path().app_data_dir()?;
+            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json"))));
+            let place = folder.join("window.json");
+            panel::open(app.handle(), follow::first_place(&place))?;
+            follow::watch(app.handle().clone(), place);
+            state::watch(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())
