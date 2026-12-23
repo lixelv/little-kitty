@@ -1,0 +1,692 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>html, body { margin: 0; background: #000 } canvas { display: block }</style>
+<canvas id="reel" width="1080" height="1920"></canvas>
+<script type="module">
+import { drawCat, CatFire, keyPlace, lookAt, COLS, ROWS } from "./cat.js"
+
+const score = await (await fetch("./score.json")).json()
+const bands = await (await fetch("./bands.json")).json()
+const { marks: M, keys, caption } = score
+const W = 1080, H = 1920
+const canvas = document.querySelector("#reel")
+const main = canvas.getContext("2d")
+const FONT = '"SF Pro Display", system-ui, -apple-system, sans-serif'
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const part = (t, from, to) => clamp((t - from) / (to - from))
+const mix = (a, b, k) => a + (b - a) * k
+const out = (k) => 1 - (1 - k) ** 3
+const outExpo = (k) => (k >= 1 ? 1 : 1 - 2 ** (-10 * k))
+const inOut = (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2)
+/** Always the same for the same numbers. */
+const dice = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) }
+
+let seed = 1
+Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
+
+// ---- What the cat does at a moment. ----
+
+const DOZE = M.home + 0.15
+const POINTS = [[880, 640], [150, 640], [118, 1000], [945, 1200], [250, 790], [250, 790], [815, 790], [815, 790]]
+/** The middle of the face on the screen, while the camera stands. */
+const FACE = [512, 895]
+function pointerAt(t) {
+  let at = [1180, 420]
+  M.steps.forEach((step, i) => {
+    const k = inOut(part(t, step - 0.21, step))
+    at = [mix(at[0], POINTS[i][0], k), mix(at[1], POINTS[i][1], k)]
+  })
+  const away = inOut(part(t, M.headphones - 0.2, M.headphones + 0.12))
+  return [mix(at[0], 1220, away), mix(at[1], 520, away)]
+}
+const fires = { end: null }
+function viewAt(t, light = false) {
+  // Five more, so that no blink falls on the first frame or on the pointer.
+  let tick = Math.floor(t * 10 + 1e-6) + 5
+  const stare = t >= M.cut && t < M.sleep
+  // Counted so that it blinks half a second into the silence.
+  if (stare) tick = 48 + Math.floor((t - M.cut) * 10)
+  let state = "idle", since = 100, look = [0, 0], fire = null, wear = []
+  if (t < M.cut) state = "warm"
+  else if (stare) look = [0, 0]
+  else if (t < M.wake) { state = "rest"; since = 60 + tick }
+  else if (t < M.type - 0.35) look = t > M.wake + 0.45 ? [0, -1] : [0, 0]
+  else if (t > M.pointer - 0.55 && t < M.pointer - 0.15) look = [0, -1]
+  else if (t >= M.pointer - 0.15 && t < M.headphones - 0.3) { const [x, y] = pointerAt(t); look = lookAt(x - FACE[0], y - FACE[1]) }
+  else if (t < M.headphones && t > M.pointer) look = [0, -1]
+  // While the theme changes, each side keeps what it wears.
+  if (!light && t >= M.headphones && t < M.light + 1) wear = ["headphones-max"]
+  if (light) {
+    if (t >= M.airpods) wear.push("airpods")
+    if (t >= M.hat) wear.push("santa-hat")
+    else if (t > M.hat - 0.34) look = [0, -1]
+  }
+  if (t >= M.faster - 0.9 && t < M.fire) state = "warm"
+  if (t >= M.fire && !fires.end.lit) {
+    // It flares up at once, on the blow of the whole orchestra.
+    fires.end.lit = true
+    fires.end.power = 1
+    for (let i = 2000; i < 2008; i++) paintCat(layers[1], { state: "flow", tick: i, since: 9, look, typing: true, press: null, ears: [false, false], wear, light, fire: fires.end })
+  }
+  if (t >= M.fire) { fire = fires.end; if (t < M.last + 0.45) state = "flow"; fires.end.burning = t < M.last + 0.45 }
+  if (t >= DOZE) { state = "rest"; since = Math.floor((t - DOZE) * 10) }
+  const now = Math.max(t, keys[0].t)
+  const key = keys.findLast((k) => k.t <= now && now < k.t + k.d)
+  const near = stare || keys.some((k) => t > k.t - 0.25 && t < k.t + 0.5)
+  const asleep = state === "rest"
+  const click = M.clicks.find((c) => c.t <= t && t < c.t + c.d)
+  return {
+    state, tick, since, look, fire, wear, light,
+    typing: near && !asleep,
+    press: !key || asleep ? null : key.code ? keyPlace(key.code) : key.place,
+    ears: [click?.side === 0, click?.side === 1],
+  }
+}
+
+const sheet = () => { const c = new OffscreenCanvas(COLS, ROWS); return c.getContext("2d", { willReadFrequently: true }) }
+const layers = [sheet(), sheet(), sheet()]
+function paintCat(ctx, view) {
+  // The fire is the only one who throws dice.
+  seed = 1 + (view.tick + 100) * 7919
+  drawCat(ctx, view)
+  return ctx.canvas
+}
+/** Only what is added to the cat by some more wear: it flies in as a picture of its own. */
+function addition(view, wear) {
+  const [, bare, dressed] = layers
+  paintCat(bare, view)
+  paintCat(dressed, { ...view, wear: [...view.wear, wear] })
+  const a = bare.getImageData(0, 0, COLS, ROWS).data
+  const b = dressed.getImageData(0, 0, COLS, ROWS)
+  for (let i = 0; i < a.length; i += 4) if ([0, 1, 2, 3].every((c) => a[i + c] === b.data[i + c])) b.data[i + 3] = 0
+  dressed.putImageData(b, 0, 0)
+  return dressed.canvas
+}
+
+// ---- The camera: a cell in pixels, which cell stands where. ----
+
+const HOME = { cell: 7.4, x: 775, y: 1178 }
+function cameraAt(t) {
+  let cell, row = 20, y = 1080, x = 512
+  if (t < M.sleep) {
+    // Closer with every half a bar; in the silence it is eye to eye.
+    const cuts = [0, 0.42, 0.82, 1.22, M.cut]
+    const n = cuts.findLastIndex((c) => t >= c)
+    const k = outExpo(part(t, cuts[n], cuts[n] + 0.22))
+    const at = (list) => mix(list[Math.max(0, n - 1)], list[n], k)
+    cell = at([45, 50, 56, 63, 74]) + (t - cuts[n]) * (n === 4 ? 1.5 : 4)
+    row = at([20, 19.6, 19, 18.4, 17.2])
+    y = at([1150, 1140, 1130, 1120, 1080])
+    x = at([505, 512, 520, 530, 540])
+  } else if (t < M.type) {
+    cell = mix(15, 17, part(t, M.sleep, M.wake))
+    if (t >= M.wake) cell = mix(17, 41, inOut(part(t, M.wake + 0.1, M.type - 0.1)))
+    y = 1080
+  } else if (t < M.headphones - 0.45) cell = mix(41, 42.5, part(t, M.type, M.headphones))
+  else if (t < M.light) {
+    const k = out(part(t, M.headphones - 0.45, M.headphones + 0.1))
+    cell = mix(42.2, 43, k) + part(t, M.headphones, M.light)
+    y = mix(1080, 1130, k)
+  } else if (t < M.fast) {
+    const k = inOut(part(t, M.hat - 0.55, M.hat - 0.05))
+    cell = mix(43 + part(t, M.light, M.hat), 39, k) + part(t, M.hat, M.fast) * 1.5
+    row = mix(19, 20, k)
+    y = mix(1080, 1100, k)
+  } else if (t < M.fire) {
+    cell = mix(39, 43.5, part(t, M.fast, M.fire) ** 1.4)
+    y = 1110
+  } else {
+    cell = mix(48, 41.5, out(part(t, M.fire, M.fire + 0.5))) + part(t, M.fire, M.last) * 2
+    y = 1150
+    x = 505
+  }
+  let jolt = 0
+  for (const k of keys) {
+    const age = t - k.t
+    if (age < 0 || age > 0.3) continue
+    jolt += Math.exp(-age * 16) * (t < M.cut || t >= M.fire ? 0.7 : t >= M.fast ? 0.3 : 0.12)
+  }
+  for (const [at, power] of [[M.headphones, 1.5], [M.hat, 1.2], [M.airpods, 0.5], [M.fire, 2], [M.last, 3], ...M.stabs.map((s) => [s, 1.8]), ...M.alerts.map((s) => [s, 1.4])]) if (t >= at) jolt += power * Math.exp(-(t - at) * 11)
+  const wild = t < M.cut || (t >= M.fire && t < M.last + 0.5) ? 1 : 0
+  const beat = Math.floor(t * 30)
+  x += wild * (dice(beat, 1) - 0.5) * 13 * Math.min(1.6, jolt)
+  y += wild * (dice(beat, 2) - 0.5) * 13 * Math.min(1.6, jolt) + jolt * 5
+  cell *= 1 + jolt * 0.006
+  const left = x - 8.5 * cell, top = y - row * cell
+  // Home: one zoom out around one point, down to the corner of the desktop.
+  if (t >= M.home) {
+    const k = inOut(part(t, M.home, M.home + 1.7))
+    const c = cell * (HOME.cell / cell) ** k
+    const share = (c - HOME.cell) / (cell - HOME.cell)
+    return { cell: c, left: mix(HOME.x, left, share), top: mix(HOME.y, top, share), home: k }
+  }
+  return { cell, left, top, home: 0 }
+}
+
+// ---- Text. ----
+
+function title(g, t, lines, { from, to = 1e9, size = 104, y = 400, color = "#f5f5f7", weight = 600, instant = false, stagger = 0.07, leading = 1.1, fade = 0.18 }) {
+  if (t < from || t > to + fade) return
+  const leave = part(t, to, to + fade)
+  g.save()
+  g.font = `${weight} ${size}px ${FONT}`
+  g.letterSpacing = `${-0.022 * size}px`
+  g.textBaseline = "alphabetic"
+  let n = 0
+  lines.forEach((line, row) => {
+    const words = line.split(" ")
+    const space = g.measureText(" ").width
+    let x = W / 2 - (g.measureText(line).width - 0.022 * size) / 2
+    for (const word of words) {
+      const k = instant ? 1 : out(part(t, from + n * stagger, from + n * stagger + 0.5))
+      g.globalAlpha = k * (1 - leave)
+      const blur = (1 - k) * 14 + leave * 8
+      g.filter = blur > 0.3 ? `blur(${blur.toFixed(2)}px)` : "none"
+      g.fillStyle = typeof color === "function" ? color(g, size) : color
+      g.fillText(word, x, y + row * size * leading + (1 - k) * 34 - leave * 14)
+      x += g.measureText(word).width + space
+      n++
+    }
+  })
+  g.restore()
+}
+
+/** The caption the cat types, letter by letter. */
+function typedTitle(g, t) {
+  const from = M.type, to = M.pointer - 0.12
+  if (t < from - 0.03 || t > to + 0.18) return
+  const typed = keys.filter((k) => k.char && k.t <= t).length
+  const size = 112
+  const lines = ["Он печатает", "вместе с тобой."]
+  g.save()
+  g.font = `600 ${size}px ${FONT}`
+  g.letterSpacing = `${-0.022 * size}px`
+  const leave = part(t, to, to + 0.18)
+  g.globalAlpha = 1 - leave
+  g.filter = leave > 0 ? `blur(${leave * 8}px)` : "none"
+  // The space at the end of the first line is a key as well.
+  let left = typed, caret = [0, 0]
+  lines.forEach((line, row) => {
+    const x = W / 2 - g.measureText(line).width / 2
+    const shown = line.slice(0, Math.max(0, left))
+    g.fillStyle = "#f5f5f7"
+    g.fillText(shown, x, 400 + row * size * 1.1)
+    if (row === 0 || left >= 0) caret = [x + g.measureText(shown).width + 3, 400 + row * size * 1.1]
+    left -= line.length + 1
+  })
+  const last = keys.findLast((k) => k.char && k.t <= t)
+  if ((last && t - last.t < 0.4) || Math.floor(t * 2.6) % 2 === 0) {
+    g.fillStyle = "#3291ff"
+    g.beginPath()
+    g.roundRect(caret[0], caret[1] - size * 0.78, 8, size * 0.98, 4)
+    g.fill()
+  }
+  g.restore()
+}
+
+// ---- Things around. ----
+
+function backdrop(g, light, heat, y, lit = 1) {
+  g.fillStyle = light ? "#f5f5f7" : "#000"
+  g.fillRect(0, 0, W, H)
+  const lamp = g.createRadialGradient(W / 2, y, 0, W / 2, y, 900)
+  if (light) {
+    lamp.addColorStop(0, "#ffffff")
+    lamp.addColorStop(1, "rgba(255,255,255,0)")
+  } else {
+    lamp.addColorStop(0, "#38383d")
+    lamp.addColorStop(0.45, "#17171a")
+    lamp.addColorStop(1, "rgba(0,0,0,0)")
+  }
+  g.globalAlpha = lit
+  g.fillStyle = lamp
+  g.fillRect(0, 0, W, H)
+  g.globalAlpha = 1
+  if (heat > 0) {
+    const glow = g.createRadialGradient(W / 2, y - 120, 0, W / 2, y - 120, 950)
+    glow.addColorStop(0, `rgba(255,120,20,${0.5 * heat})`)
+    glow.addColorStop(0.5, `rgba(218,47,53,${0.2 * heat})`)
+    glow.addColorStop(1, "rgba(218,47,53,0)")
+    g.fillStyle = glow
+    g.fillRect(0, 0, W, H)
+  }
+}
+function sparks(g, t, start, end, cell) {
+  if (t < start) return
+  for (let i = 0; i < 70; i++) {
+    const life = 0.9 + dice(i, 4) * 1.1
+    const round = Math.floor((t - start + dice(i, 1) * life) / life)
+    const age = ((t - start + dice(i, 1) * life) / life) % 1
+    const born = t - age * life
+    if (born < start || born > end) continue
+    const x = W / 2 + (dice(i, round + 10) - 0.5) * 760 + Math.sin(age * 5 + i) * 40
+    const y = 1150 - age * (900 + dice(i, 6) * 500)
+    const s = cell * (0.16 + dice(i, 7) * 0.24) * (1 - age * 0.6)
+    g.globalAlpha = (1 - age) ** 1.3
+    g.fillStyle = ["#f5d90a", "#ff990a", "#ff6166"][Math.floor(age * 3)]
+    g.fillRect(x, y, s, s)
+  }
+  g.globalAlpha = 1
+}
+function snow(g, t) {
+  const k = part(t, M.hat - 0.05, M.hat + 0.5)
+  if (!k) return
+  for (let i = 0; i < 60; i++) {
+    const s = [10, 14, 20][i % 3]
+    const y = ((dice(i, 1) * 2100 + t * (120 + s * 16)) % 2100) - 90
+    const x = dice(i, 2) * W + Math.sin(t * 1.4 + i) * 26
+    g.globalAlpha = k * (0.35 + 0.3 * (i % 3))
+    g.fillStyle = "#c3cbd8"
+    g.fillRect(x, y, s, s)
+  }
+  g.globalAlpha = 1
+}
+function arrow(g, t) {
+  if (t < M.pointer - 0.25 || t > M.headphones + 0.15) return
+  const [x, y] = pointerAt(t)
+  const click = M.clicks.find((c) => c.t <= t && t < c.t + 0.4)
+  if (click) {
+    const k = part(t, click.t, click.t + 0.4)
+    g.strokeStyle = `rgba(245,245,247,${0.55 * (1 - k)})`
+    g.lineWidth = 5
+    g.beginPath()
+    g.arc(x, y, 18 + out(k) * 62, 0, 7)
+    g.stroke()
+  }
+  g.save()
+  g.translate(x, y)
+  const down = click && t < click.t + click.d ? 0.86 : 1
+  g.scale(5.4 * down, 5.4 * down)
+  g.shadowColor = "rgba(0,0,0,.5)"
+  g.shadowBlur = 18
+  g.shadowOffsetY = 8
+  g.beginPath()
+  for (const [px, py] of [[0, 0], [0, 17], [4, 13.3], [6.6, 19.4], [9.4, 18.2], [6.8, 12.2], [12.2, 12.2]]) g.lineTo(px, py)
+  g.closePath()
+  g.lineJoin = "round"
+  g.strokeStyle = "#fff"
+  g.lineWidth = 2.6
+  g.stroke()
+  g.shadowColor = "transparent"
+  g.fillStyle = "#000"
+  g.fill()
+  g.restore()
+}
+
+// ---- The details. ----
+
+const BLUE = "#3291ff"
+const pixels = (g, art, x, y, size, color) => {
+  g.fillStyle = color
+  art.forEach((line, r) => [...line].forEach((c, i) => { if (c !== ".") g.fillRect(Math.round(x + i * size), Math.round(y + r * size), Math.ceil(size), Math.ceil(size)) }))
+}
+/** Puffs of smoke from the ears. */
+function smoke(g, t, start, end, cam, much = 1) {
+  for (let i = 0; i < 26 * much; i++) {
+    const born = start + ((i + dice(i, 3)) / (26 * much)) * (end - start)
+    const age = (t - born) / 1.15
+    if (age < 0 || age > 1) continue
+    const side = i % 2 ? 11.5 : 1.5
+    const x = cam.left + (2 + side + (dice(i, 1) - 0.5) * 1.6 + Math.sin(age * 5 + i) * 0.7) * cam.cell
+    const y = cam.top + (10 - age * 6.5) * cam.cell
+    const size = cam.cell * (0.55 + age * 0.75)
+    g.globalAlpha = 0.6 * (1 - age) * Math.min(1, age * 8)
+    g.fillStyle = i % 3 ? "#6b6b70" : "#9a9aa0"
+    g.fillRect(x - size / 2, y - size / 2, size, size)
+  }
+  g.globalAlpha = 1
+}
+
+const NOTES = [["..oo", "..o.", "..o.", "ooo.", "ooo."], [".ooooo", ".o...o", ".o...o", "oo..oo", "oo..oo"]]
+/** The music: bars of the real sound behind the cat, notes out of the cups. */
+function music(g, t, cam) {
+  const show = part(t, M.headphones, M.headphones + 0.12) * (1 - part(t, M.light + 0.3, M.light + 0.45))
+  if (!show) return
+  const levels = bands[Math.min(bands.length - 1, Math.floor(t * 60))]
+  const base = cam.top + ROWS * cam.cell
+  const block = 54, gap = 8, wide = (W - 40) / levels.length
+  levels.forEach((level, i) => {
+    const n = Math.round(1 + level * 14)
+    for (let b = 0; b < n; b++) {
+      g.globalAlpha = show * (0.55 - b * 0.02)
+      g.fillStyle = b === n - 1 ? "#7ab8ff" : BLUE
+      g.fillRect(20 + i * wide + gap / 2, base - (b + 1) * block + gap, wide - gap, block - gap)
+    }
+  })
+  g.globalAlpha = 1
+}
+function notes(g, t, cam) {
+  let n = 0
+  for (const k of keys) {
+    if (k.t < M.headphones || k.t >= M.light - 0.1) continue
+    n++
+    const age = (t - k.t) / 1.1
+    if (n % 2 || age < 0 || age > 1) continue
+    const side = n % 4 ? 1 : -1
+    const x = cam.left + (8.5 + side * (9 + age * 3.4 + Math.sin(age * 6 + n) * 0.5)) * cam.cell
+    const y = cam.top + (14 - out(age) * 7.5) * cam.cell
+    g.globalAlpha = (1 - age) * Math.min(1, age * 9)
+    pixels(g, NOTES[(n >> 1) % 2], x - 30, y, 13, n % 3 ? "#f5f5f7" : "#7ab8ff")
+  }
+  g.globalAlpha = 1
+}
+
+const MARK = ["oo", "oo", "oo", "..", "oo"]
+function surprise(g, t, cam) {
+  const k = part(t, M.wake + 0.05, M.wake + 0.2)
+  if (!k || t > M.wake + 0.46) return
+  pixels(g, MARK, cam.left + 7.5 * cam.cell, cam.top + (5.2 - out(k) * 2) * cam.cell, cam.cell, "#f5d90a")
+}
+
+/** A string of lights that blinks with the tune. */
+function garland(g, t) {
+  const k = out(part(t, M.hat - 0.02, M.hat + 0.35))
+  if (!k) return
+  const beat = keys.filter((x) => x.t <= t).length
+  const at = (i) => { const u = (i % 6) / 6; return [(i / 18) * (W + 60) - 30, 70 + (k - 1) * 330 + Math.sin(u * Math.PI) * 62] }
+  g.strokeStyle = "#86868b"
+  g.lineWidth = 4
+  g.beginPath()
+  for (let i = 0; i <= 18; i += 0.25) { const u = (i % 6) / 6; g.lineTo((i / 18) * (W + 60) - 30, 70 + (k - 1) * 330 + Math.sin(u * Math.PI) * 62) }
+  g.stroke()
+  for (let i = 1; i < 18; i++) {
+    if (i % 6 === 0) continue
+    const [x, y] = at(i)
+    const on = (i + beat) % 2 === 0
+    const color = ["#da2f35", "#ff990a", "#0070f3", "#f5d90a"][i % 4]
+    if (on) {
+      const glow = g.createRadialGradient(x, y + 20, 0, x, y + 20, 60)
+      glow.addColorStop(0, color + "66")
+      glow.addColorStop(1, color + "00")
+      g.fillStyle = glow
+      g.fillRect(x - 60, y - 40, 120, 120)
+    }
+    g.globalAlpha = on ? 1 : 0.4
+    pixels(g, [".o.", "ooo", "ooo", ".o."], x - 13, y, 9, color)
+    g.globalAlpha = 1
+  }
+}
+/** Something has clicked into its place. */
+function twinkle(g, t, at, places, color) {
+  const age = part(t, at, at + 0.45)
+  if (!age || age >= 1) return
+  g.globalAlpha = 1 - age
+  for (const [x, y] of places) for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, far = 34 + out(age) * 95, s = 15 * (1 - age * 0.6)
+    g.fillStyle = color
+    g.fillRect(x + Math.cos(a) * far - s / 2, y + Math.sin(a) * far - s / 2, s, s)
+  }
+  g.globalAlpha = 1
+}
+
+const ALERTS = [
+  ["Кот перегрелся.", "Дайте ему остыть.", "Ладно", 44, 1130],
+  ["Клавиатура дымится.", "Это нормально?", "Наверное", 430, 1290],
+  ["Кот не отвечает.", "Он занят, он горит.", "Подождать", 90, 1440],
+]
+const CASCADE = ["Слишком быстро.", "Слишком быстро.", "Слишком быстро.", "Слишком быстро.", "Слишком быстро."]
+/** The windows nobody reads. The last chord throws them all down. */
+function alerts(g, t, cam) {
+  if (t < M.alerts[0] || t > M.last + 1.1) return
+  const list = ALERTS.map((a, i) => [M.alerts[i], ...a]).concat(CASCADE.map((c, i) => [M.stabs[i], c, `Ошибка ${i + 1} из 100500.`, "ОК", 170 + i * 56, 1085 + i * 60]))
+  list.forEach(([at, head, text, button, x, y], i) => {
+    if (t < at) return
+    const pop = outExpo(part(t, at, at + 0.16))
+    const fall = Math.max(0, t - M.last - 0.03 * i * 0.5)
+    const w = 590, h = 226
+    g.save()
+    g.translate(x + w / 2 + (dice(i, 1) - 0.5) * 900 * fall, y + h / 2 - 700 * fall + 3600 * fall * fall)
+    g.rotate((dice(i, 2) - 0.5) * 4 * fall)
+    g.scale(mix(0.86, 1, pop), mix(0.86, 1, pop))
+    g.globalAlpha = Math.min(1, pop * 1.4)
+    g.translate(-w / 2, -h / 2)
+    g.shadowColor = "rgba(0,0,0,.55)"
+    g.shadowBlur = 44
+    g.shadowOffsetY = 18
+    g.fillStyle = "#2c2c30"
+    g.beginPath()
+    g.roundRect(0, 0, w, h, 30)
+    g.fill()
+    g.shadowColor = "transparent"
+    g.strokeStyle = "rgba(255,255,255,.16)"
+    g.lineWidth = 2
+    g.stroke()
+    g.fillStyle = "#ffcc00"
+    g.beginPath()
+    for (const [px, py] of [[76, 36], [122, 114], [30, 114]]) g.lineTo(px, py)
+    g.closePath()
+    g.lineJoin = "round"
+    g.strokeStyle = "#ffcc00"
+    g.lineWidth = 12
+    g.stroke()
+    g.fill()
+    g.fillStyle = "#1d1d1f"
+    g.fillRect(71, 56, 10, 32)
+    g.fillRect(71, 96, 10, 10)
+    g.fillStyle = "#f5f5f7"
+    g.font = `600 37px ${FONT}`
+    g.fillText(head, 156, 70)
+    g.fillStyle = "#a1a1a6"
+    g.font = `400 30px ${FONT}`
+    g.fillText(text, 156, 114)
+    g.fillStyle = "#0a7aff"
+    g.beginPath()
+    g.roundRect(w - 246, 144, 216, 56, 14)
+    g.fill()
+    g.fillStyle = "#fff"
+    g.font = `500 29px ${FONT}`
+    g.textAlign = "center"
+    g.fillText(button, w - 138, 182)
+    g.restore()
+  })
+}
+
+/** A laptop in the pixels of the last frame; the cat sits in the corner of its screen. */
+function laptop(g, cam) {
+  const zoom = cam.cell / HOME.cell
+  g.save()
+  g.translate(cam.left, cam.top)
+  g.scale(zoom, zoom)
+  g.translate(-HOME.x, -HOME.y)
+  const show = clamp(cam.home * 1.7 - 0.25)
+  g.globalAlpha = show
+  const box = (x, y, w, h, r, fill) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill() }
+  const x = 80, y = 850, w = 920, h = 575
+  box(x - 14, y - 14, w + 28, h + 34, [30, 30, 8, 8], "#3a3a3d")
+  box(x - 11, y - 11, w + 22, h + 28, [27, 27, 6, 6], "#050506")
+  g.save()
+  g.beginPath()
+  g.roundRect(x, y, w, h, [16, 16, 2, 2])
+  g.clip()
+  const wall = g.createLinearGradient(x, y, x + w, y + h)
+  wall.addColorStop(0, "#2b3a67")
+  wall.addColorStop(0.5, "#54467c")
+  wall.addColorStop(1, "#8a4a6b")
+  g.fillStyle = wall
+  g.fillRect(x, y, w, h)
+  for (const [cx, cy, r, c] of [[860, 1430, 520, "rgba(214,110,120,.45)"], [200, 900, 420, "rgba(40,70,140,.6)"]]) {
+    const blob = g.createRadialGradient(cx, cy, 0, cx, cy, r)
+    blob.addColorStop(0, c)
+    blob.addColorStop(1, "rgba(0,0,0,0)")
+    g.fillStyle = blob
+    g.fillRect(x, y, w, h)
+  }
+  g.fillStyle = "rgba(0,0,0,.28)"
+  g.fillRect(x, y, w, 22)
+  g.fillStyle = "rgba(255,255,255,.8)"
+  for (const [mx, mw] of [[96, 34], [142, 26], [180, 30], [222, 24], [948, 38], [922, 14], [898, 14]]) { g.beginPath(); g.roundRect(mx, y + 8, mw, 6, 3); g.fill() }
+  g.shadowColor = "rgba(0,0,0,.45)"
+  g.shadowBlur = 40 * zoom
+  g.shadowOffsetY = 14 * zoom
+  box(150, 905, 540, 400, 14, "#1c1c1f")
+  g.shadowColor = "transparent"
+  box(150, 905, 540, 34, [14, 14, 0, 0], "#2a2a2e")
+  ;["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { g.beginPath(); g.arc(170 + i * 18, 922, 5.5, 0, 7); g.fillStyle = c; g.fill() })
+  g.font = `600 30px ${FONT}`
+  g.letterSpacing = "-0.5px"
+  g.fillStyle = "#f5f5f7"
+  g.fillText(caption, 186, 1004)
+  ;[440, 480, 400, 470, 210].forEach((lw, i) => box(186, 1036 + i * 34, lw, 11, 5.5, "#3f3f45"))
+  box(186 + 218, 1036 + 4 * 34 - 7, 3, 24, 1.5, "#3291ff")
+  for (const [ix, iy] of [[930, 900], [930, 980], [850, 900]]) {
+    box(ix, iy, 34, 42, 4, "#f5f5f7")
+    ;[20, 24, 16].forEach((lw, i) => box(ix + 5, iy + 11 + i * 9, lw, 4, 2, i ? "#c9c9ce" : BLUE))
+    box(ix - 8, iy + 49, 50, 6, 3, "rgba(255,255,255,.75)")
+  }
+  g.restore()
+  const metal = g.createLinearGradient(0, 1445, 0, 1476)
+  metal.addColorStop(0, "#d2d3d7")
+  metal.addColorStop(0.35, "#a5a6ab")
+  metal.addColorStop(1, "#5e5f64")
+  box(6, 1445, 1068, 26, [4, 4, 22, 22], metal)
+  box(460, 1445, 160, 9, [0, 0, 9, 9], "#7f8085")
+  g.restore()
+}
+
+/** The price drops in on the last chord. */
+function free(g, t) {
+  const age = t - M.free
+  if (age < 0) return
+  const size = 1 + 0.55 * Math.exp(-age * 15) - 0.09 * Math.exp(-age * 7) * Math.sin(age * 22)
+  const w = 236, h = 104
+  g.save()
+  g.globalAlpha = part(age, 0, 0.07)
+  g.translate(W / 2, 712)
+  const ring = part(age, 0, 0.6)
+  if (ring < 1) {
+    g.strokeStyle = `rgba(50,145,255,${0.7 * (1 - ring)})`
+    g.lineWidth = 5
+    const far = out(ring) * 62
+    g.beginPath()
+    g.roundRect(-w / 2 - far, -h / 2 - far, w + 2 * far, h + 2 * far, h / 2 + far)
+    g.stroke()
+  }
+  g.scale(size, size)
+  g.shadowColor = "rgba(0,113,227,.55)"
+  g.shadowBlur = 50
+  g.fillStyle = "#0071e3"
+  g.beginPath()
+  g.roundRect(-w / 2, -h / 2, w, h, h / 2)
+  g.fill()
+  g.shadowColor = "transparent"
+  g.fillStyle = "#fff"
+  g.font = `600 64px ${FONT}`
+  g.letterSpacing = "-1.2px"
+  g.textAlign = "center"
+  g.fillText("Free", 0, 23)
+  g.restore()
+}
+
+// ---- One frame. ----
+
+function scene(g, t, light) {
+  const cam = cameraAt(t)
+  const heat = t < M.cut ? 0.35 + 0.5 * part(t, 0, M.cut) : t < M.sleep ? 0.12 : t >= M.fire ? clamp(1 - (t - M.last - 0.35) / 0.7) : t >= M.faster ? 0.35 * part(t, M.faster, M.fire) : 0
+  g.save()
+  // The lamp is off while it sleeps in the dark: the key turns it on.
+  const lit = t >= M.sleep && t < M.wake + 0.03 ? 0.4 : 1 + 0.5 * Math.exp(-Math.max(0, t - M.wake - 0.03) * 7) * (t > M.wake && t < M.type ? 1 : 0)
+  backdrop(g, light, heat, mix(1010, 1120, cam.home), Math.min(1, lit))
+  if (!light) { music(g, t, cam) }
+  if (light) { snow(g, t); garland(g, t) }
+  if (t < M.cut) sparks(g, t + 2, 0, 99, cam.cell * 0.8)
+  sparks(g, t, M.fire, M.last + 0.3, cam.cell)
+  if (cam.home > 0) laptop(g, cam)
+
+  const view = viewAt(t, light)
+  const cat = paintCat(layers[0], view)
+  const put = (image, dx = 0, dy = 0, sx = 0, sw = COLS) => g.drawImage(image, sx, 0, sw, ROWS, cam.left + (dx + sx) * cam.cell, cam.top + dy * cam.cell, sw * cam.cell, ROWS * cam.cell)
+  g.imageSmoothingEnabled = false
+  const floor = cam.top + ROWS * cam.cell
+  if (cam.home < 1) {
+    // The shine of the floor.
+    const pool = new OffscreenCanvas(W, 420)
+    const p = pool.getContext("2d")
+    p.imageSmoothingEnabled = false
+    p.translate(0, ROWS * cam.cell)
+    p.scale(1, -1)
+    p.drawImage(cat, cam.left, 0, COLS * cam.cell, ROWS * cam.cell)
+    p.setTransform(1, 0, 0, 1, 0, 0)
+    p.globalCompositeOperation = "destination-in"
+    const fade = p.createLinearGradient(0, 0, 0, cam.cell * 7)
+    fade.addColorStop(0, `rgba(0,0,0,${(light ? 0.3 : 0.42) * (1 - cam.home) ** 3})`)
+    fade.addColorStop(1, "rgba(0,0,0,0)")
+    p.fillStyle = fade
+    p.fillRect(0, 0, W, 420)
+    g.drawImage(pool, 0, floor + cam.cell * 0.12)
+  }
+  put(cat)
+  const fly = (at, wear, long, draw) => { if (t >= at - long && t < at) draw(addition(view, wear), 1 - part(t, at - long, at) ** 2.2) }
+  fly(M.headphones, "headphones-max", 0.42, (image, k) => put(image, 0, -k * 24))
+  if (light) {
+    fly(M.airpods, "airpods", 0.45, (image, k) => { put(image, -k * 12, 0, 0, 8); put(image, k * 12, 0, 8, COLS - 8) })
+    fly(M.hat, "santa-hat", 0.4, (image, k) => put(image, 0, -k * 24))
+  }
+  if (light) twinkle(g, t, M.airpods, [[cam.left + 4 * cam.cell, cam.top + 13.5 * cam.cell], [cam.left + 13 * cam.cell, cam.top + 13.5 * cam.cell]], "#0070f3")
+  else {
+    if (t < M.sleep) smoke(g, t, 0.1, M.cut + 0.5, cam)
+    smoke(g, t, M.faster, M.fire, cam)
+    smoke(g, t, M.last + 0.5, M.home + 0.9, cam)
+    surprise(g, t, cam)
+    notes(g, t, cam)
+    alerts(g, t, cam)
+  }
+  arrow(g, t)
+  if (t < M.sleep || (t >= M.fire && t < M.home + 0.5)) {
+    // The words must be readable over the flames.
+    const dusk = g.createLinearGradient(0, 0, 0, 640)
+    dusk.addColorStop(0, "rgba(0,0,0,.92)")
+    dusk.addColorStop(0.62, "rgba(0,0,0,.7)")
+    dusk.addColorStop(1, "rgba(0,0,0,0)")
+    g.globalAlpha = 1 - part(t, M.home, M.home + 0.5)
+    g.fillStyle = dusk
+    g.fillRect(0, 0, W, 640)
+    g.globalAlpha = 1
+  }
+
+  const ink = light ? "#1d1d1f" : "#f5f5f7"
+  const punch = 1 + 0.07 * (1 - outExpo(part(t, 0, 0.5)))
+  title(g, t, ["Не печатай", "слишком быстро."], { from: 0, to: M.cut + 0.42, fade: 0.12, instant: true, size: 112 * punch, y: 300, weight: 700 })
+  title(g, t, ["Серьёзно."], { from: M.seriously, to: M.sleep, fade: 0, instant: true, y: 380, size: 128, weight: 700 })
+  title(g, t, ["Это LittleKitty."], { from: M.wake + 0.42, to: M.type - 0.16, y: 440, size: 116 })
+  typedTitle(g, t)
+  title(g, t, ["Следит", "за курсором."], { from: M.pointer, to: M.headphones - 0.5, y: 400, size: 112 })
+  title(g, t, ["Слышит", "твою музыку."], { from: M.headphones, to: M.light - 0.05, y: 370, size: 112 })
+  title(g, t, ["Узнаёт", "твои AirPods."], { from: M.light + 0.1, to: M.hat - 0.4, y: 380, size: 112, color: ink })
+  title(g, t, ["Готов", "к Новому году."], { from: M.hat, to: M.fast - 0.05, y: 360, size: 112, color: ink })
+  title(g, t, ["Быстрее."], { from: M.fast + 0.08, to: M.faster - 0.14, y: 440, size: 132 })
+  title(g, t, ["Ещё быстрее."], { from: M.faster, to: M.fire - 0.02, fade: 0, y: 440, size: 138 + 14 * part(t, M.faster, M.fire), stagger: 0.12 })
+  title(g, t, ["Что-то", "пошло не так."], { from: M.fire + 0.7, to: M.last + 0.55, y: 300, size: 118, weight: 700, stagger: 0.12 })
+  title(g, t, ["LittleKitty"], { from: M.home + 1.0, y: 470, size: 176 })
+  title(g, t, ["Живёт на твоём Mac."], { from: M.home + 1.45, y: 586, size: 68, weight: 500, color: "#a1a1a6", stagger: 0.09 })
+  free(g, t)
+  g.restore()
+}
+
+let drawn = -1
+/** Shows the moment t. The fire remembers its past, so a jump plays it from the start. */
+window.show = (t) => {
+  const tick = Math.floor(t * 10 + 1e-6)
+  if (drawn < 0 || tick < drawn || tick > drawn + 1) {
+    fires.end = new CatFire()
+    for (let i = 0; i <= tick; i++) paintCat(layers[0], viewAt(i / 10 + 1e-4))
+  }
+  drawn = tick
+  main.setTransform(1, 0, 0, 1, 0, 0)
+  // The theme changes in a circle that opens from the cat, and closes back.
+  const opened = t < (M.light + M.fast) / 2 ? inOut(part(t, M.light - 0.06, M.light + 0.42)) : 1 - inOut(part(t, M.fast - 0.36, M.fast + 0.04))
+  const radius = opened * 1500
+  if (opened < 1) scene(main, t, false)
+  if (opened > 0) {
+    main.save()
+    main.beginPath()
+    main.arc(512, 920, radius, 0, 7)
+    main.clip()
+    scene(main, t, true)
+    main.restore()
+  }
+}
+window.reelLength = M.end
+window.show(0)
+window.ready = true
+</script>
