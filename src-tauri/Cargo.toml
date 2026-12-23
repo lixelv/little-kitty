@@ -5,7 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 cat-core = { path = "../crates/cat-core" }

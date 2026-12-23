@@ -8,12 +8,12 @@ mod state;
 mod tray;
 
 use cat_core::ConfigStore;
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_nspanel::init())
-        .invoke_handler(tauri::generate_handler![commands::get_state, commands::save_config, commands::request_input])
+        .invoke_handler(tauri::generate_handler![commands::get_state, commands::save_config, commands::request_input, commands::show_menu])
         .setup(|app| {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let folder = app.path().app_data_dir()?;
@@ -25,6 +25,12 @@ fn main() {
             state::watch(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("the app could not start");
+        .build(tauri::generate_context!())
+        .expect("the app could not start")
+        .run(|app, event| {
+            // Started once more from Finder or Spotlight: the icon by the clock may be hidden or unnoticed.
+            if let RunEvent::Reopen { .. } = event {
+                tray::open_settings(app);
+            }
+        });
 }

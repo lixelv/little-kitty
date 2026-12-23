@@ -21,7 +21,7 @@ tauri_panel! {
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
     let panel = PanelBuilder::<_, CatPanel>::new(app, LABEL)
         .url(WebviewUrl::App("cat.html".into()))
-        .title("Desktop Cat")
+        .title("LittleKitty")
         .size(LogicalSize::new(SIZE.0, SIZE.1).into())
         .position(LogicalPosition::new(place.0, place.1).into())
         .level(PanelLevel::ScreenSaver)

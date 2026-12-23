@@ -1,21 +1,25 @@
-//! The menu by the clock, and the settings it opens.
+//! The menu, by the clock and on the cat, and the settings it opens.
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Wry};
 
+use crate::panel;
 use crate::state::{self, Core};
 
-struct ClickThrough(CheckMenuItem<Wry>);
+struct CatMenu {
+    menu: Menu<Wry>,
+    click_through: CheckMenuItem<Wry>,
+}
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
     let click_through = CheckMenuItem::with_id(app, "click-through", "Пропускать клики", true, false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings, &click_through, &PredefinedMenuItem::separator(app)?, &quit])?;
-    app.manage(ClickThrough(click_through));
+    app.manage(CatMenu { menu: menu.clone(), click_through });
     TrayIconBuilder::new()
         .icon_templated(tauri::include_image!("icons/tray.png"))
-        .tooltip("Desktop Cat")
+        .tooltip("LittleKitty")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
@@ -28,9 +32,17 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 }
 
 pub fn show_click_through(app: &AppHandle, on: bool) {
-    if let Some(item) = app.try_state::<ClickThrough>() {
-        let _ = item.0.set_checked(on);
+    if let Some(item) = app.try_state::<CatMenu>() {
+        let _ = item.click_through.set_checked(on);
     }
+}
+
+/// The same menu under the pointer, for a right click on the cat.
+pub fn pop_up(app: &AppHandle) -> tauri::Result<()> {
+    if let (Some(cat), Some(item)) = (app.get_webview_window(panel::LABEL), app.try_state::<CatMenu>()) {
+        cat.popup_menu(&item.menu)?;
+    }
+    Ok(())
 }
 
 fn toggle_click_through(app: &AppHandle) {
@@ -44,7 +56,7 @@ fn toggle_click_through(app: &AppHandle) {
     }
 }
 
-fn open_settings(app: &AppHandle) {
+pub fn open_settings(app: &AppHandle) {
     const LABEL: &str = "settings";
     let window = app.get_webview_window(LABEL).map_or_else(
         || WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into())).title("Настройки котика").inner_size(480., 640.).min_inner_size(400., 400.).build(),

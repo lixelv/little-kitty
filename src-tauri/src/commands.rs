@@ -4,6 +4,7 @@ use cat_core::{Config, Sensors};
 use tauri::{AppHandle, State};
 
 use crate::state::{self, AppState, Core, SENSORS};
+use crate::tray;
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> AppState {
@@ -20,4 +21,10 @@ pub fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
 pub fn request_input() -> Result<(), String> {
     SENSORS.request_input();
     Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent").spawn().map(drop).map_err(|e| e.to_string())
+}
+
+/// Async, so that the open menu does not hold up the page's other calls.
+#[tauri::command]
+pub async fn show_menu(app: AppHandle) -> Result<(), String> {
+    tray::pop_up(&app).map_err(|e| e.to_string())
 }
