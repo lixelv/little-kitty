@@ -1,0 +1,60 @@
+/// A screen's free area, in points, the main screen's top left corner being zero.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// From the corner, on the first start.
+const MARGIN: f64 = 24.;
+
+/// Where the window goes: where it was left, moved as little as needed to be whole on one of the screens. The first screen is the main one.
+pub fn visible_place(saved: Option<(f64, f64)>, size: (f64, f64), screens: &[Rect]) -> (f64, f64) {
+    let Some(main) = screens.first() else { return saved.unwrap_or((0., 0.)) };
+    let Some((x, y)) = saved else { return (main.x + main.w - size.0 - MARGIN, main.y + main.h - size.1 - MARGIN) };
+    let moved = |s: &Rect| (x.min(s.x + s.w - size.0).max(s.x), y.min(s.y + s.h - size.1).max(s.y));
+    let distance = |s: &Rect| (moved(s).0 - x).hypot(moved(s).1 - y);
+    let nearest = screens.iter().min_by(|a, b| distance(a).total_cmp(&distance(b))).unwrap_or(main);
+    moved(nearest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MAIN: Rect = Rect { x: 0., y: 0., w: 1440., h: 900. };
+    const LEFT: Rect = Rect { x: -1920., y: 0., w: 1920., h: 1080. };
+    const SIZE: (f64, f64) = (88., 124.);
+
+    #[test]
+    fn it_stays_where_it_was_put() {
+        assert_eq!(visible_place(Some((-500., 300.)), SIZE, &[MAIN, LEFT]), (-500., 300.));
+    }
+
+    #[test]
+    fn it_comes_back_when_its_screen_is_gone() {
+        assert_eq!(visible_place(Some((-500., 300.)), SIZE, &[MAIN]), (0., 300.));
+    }
+
+    #[test]
+    fn it_is_whole_on_the_screen() {
+        assert_eq!(visible_place(Some((1400., 880.)), SIZE, &[MAIN]), (1352., 776.));
+    }
+
+    #[test]
+    fn between_two_screens_it_goes_to_the_one_with_more_of_it() {
+        assert_eq!(visible_place(Some((-60., 300.)), SIZE, &[MAIN, LEFT]), (-88., 300.));
+    }
+
+    #[test]
+    fn at_first_it_sits_in_the_main_screens_corner() {
+        assert_eq!(visible_place(None, SIZE, &[MAIN, LEFT]), (1328., 752.));
+    }
+
+    #[test]
+    fn without_screens_it_does_not_move() {
+        assert_eq!(visible_place(Some((5., 6.)), SIZE, &[]), (5., 6.));
+    }
+}
