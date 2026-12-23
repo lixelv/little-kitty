@@ -11,7 +11,7 @@ tauri-build = "2"
 cat-core = { path = "../crates/cat-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri = { version = "2.13", features = ["macos-private-api", "tray-icon", "image-png"] }
+tauri = { version = "2.13", features = ["macos-private-api", "tray-icon"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-sensors = { path = "../crates/mac-sensors" }

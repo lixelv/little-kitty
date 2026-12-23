@@ -1,0 +1,58 @@
+//! The menu by the clock, and the settings it opens.
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Wry};
+
+use crate::state::{self, Core};
+
+struct ClickThrough(CheckMenuItem<Wry>);
+
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
+    let click_through = CheckMenuItem::with_id(app, "click-through", "Пропускать клики", true, false, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&settings, &click_through, &PredefinedMenuItem::separator(app)?, &quit])?;
+    app.manage(ClickThrough(click_through));
+    TrayIconBuilder::new()
+        .icon_templated(tauri::include_image!("icons/tray.png"))
+        .tooltip("Desktop Cat")
+        .menu(&menu)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "settings" => open_settings(app),
+            "click-through" => toggle_click_through(app),
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .build(app)?;
+    Ok(())
+}
+
+pub fn show_click_through(app: &AppHandle, on: bool) {
+    if let Some(item) = app.try_state::<ClickThrough>() {
+        let _ = item.0.set_checked(on);
+    }
+}
+
+fn toggle_click_through(app: &AppHandle) {
+    let mut config = app.state::<Core>().config();
+    let was = config.click_through;
+    config.click_through = !was;
+    if state::save(app, config).is_err() {
+        // The menu has already ticked it. The settings say what is wrong with the file.
+        show_click_through(app, was);
+        open_settings(app);
+    }
+}
+
+fn open_settings(app: &AppHandle) {
+    const LABEL: &str = "settings";
+    let window = app.get_webview_window(LABEL).map_or_else(
+        || WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into())).title("Настройки котика").inner_size(480., 640.).min_inner_size(400., 400.).build(),
+        Ok,
+    );
+    if let Ok(window) = window {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}

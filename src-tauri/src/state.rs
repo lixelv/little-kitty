@@ -8,7 +8,7 @@ use mac_sensors::MacSensors;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::panel;
+use crate::{panel, tray};
 
 pub const SENSORS: MacSensors = MacSensors;
 const POLL: Duration = Duration::from_secs(1);
@@ -73,7 +73,10 @@ pub fn tell(app: &AppHandle) {
     let click_through = state.config.click_through;
     if before.is_none_or(|b| b.config.click_through != click_through) {
         let handle = app.clone();
-        let _ = app.run_on_main_thread(move || panel::set_click_through(&handle, click_through));
+        let _ = app.run_on_main_thread(move || {
+            panel::set_click_through(&handle, click_through);
+            tray::show_click_through(&handle, click_through);
+        });
     }
     let _ = app.emit("state", state);
 }

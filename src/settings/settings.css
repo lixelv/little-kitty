@@ -1,0 +1,203 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fafafa, #111111);
+  --card: light-dark(#ffffff, #1f1f1f);
+  --line: light-dark(#e5e5e5, #333333);
+  --text: light-dark(#171717, #ededed);
+  --muted: light-dark(#666666, #a1a1a1);
+  --accent: #f5d90a;
+  font: 13px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
+  accent-color: light-dark(#171717, #ededed);
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+main,
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+main {
+  padding: 20px;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+fieldset:disabled {
+  opacity: 0.5;
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+code {
+  overflow-wrap: anywhere;
+  font: 12px ui-monospace, "SF Mono", monospace;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+input {
+  margin: 0;
+}
+
+button {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 10px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+button:enabled:hover {
+  border-color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.35;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--card);
+}
+
+.error {
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  border-left-color: light-dark(#da2f35, #ff6166);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0;
+}
+
+.accessories,
+.apps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accessories {
+  margin-top: 10px;
+}
+
+.accessories li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--card);
+}
+
+/* Greyed, not hidden: the conditions can still be read and changed. */
+.accessories .off {
+  background: none;
+  color: var(--muted);
+}
+
+.accessories .dragged {
+  border-color: var(--muted);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+
+.grip {
+  color: var(--muted);
+  font-size: 16px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.dragged .grip {
+  cursor: grabbing;
+}
+
+.rule {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.worn {
+  margin-left: 8px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: var(--accent);
+  color: #171717;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.arrows {
+  display: flex;
+  gap: 4px;
+}
+
+.arrows button {
+  padding: 2px 7px;
+}
+
+.apps li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.apps .off code {
+  color: var(--muted);
+  text-decoration: line-through;
+}

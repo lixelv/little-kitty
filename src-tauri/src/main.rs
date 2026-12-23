@@ -5,6 +5,7 @@ mod commands;
 mod follow;
 mod panel;
 mod state;
+mod tray;
 
 use cat_core::ConfigStore;
 use tauri::Manager;
@@ -19,6 +20,7 @@ fn main() {
             app.manage(state::Core::new(ConfigStore::open(folder.join("config.json"))));
             let place = folder.join("window.json");
             panel::open(app.handle(), follow::first_place(&place))?;
+            tray::create(app.handle())?;
             follow::watch(app.handle().clone(), place);
             state::watch(app.handle().clone());
             Ok(())
