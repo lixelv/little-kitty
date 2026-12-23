@@ -4,7 +4,7 @@ import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import path from "node:path"
 const [,, src, light, only] = process.argv
-const ts = createRequire(import.meta.url)(process.env.TS_LIB)
+const ts = createRequire(import.meta.url)(path.resolve(process.env.TS_LIB))
 const js = ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText
 const file = path.join(mkdtempSync(path.join(tmpdir(), "cat-")), "cat.mjs")
 writeFileSync(file, js)

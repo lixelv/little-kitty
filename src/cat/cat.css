@@ -1,0 +1,18 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+/* A cell of the canvas is a pixel of the cat: they stay sharp at any scale. */
+#cat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}

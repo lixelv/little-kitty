@@ -1,8 +1,8 @@
-"""Renders of the accessories on cat-art.ts, both cats side by side: TS_LIB=<path of the typescript package> python3 render.py"""
+"""Renders of the accessories on src/cat/cat-art.ts, both cats side by side: cd art && TS_LIB=../node_modules/typescript python3 render.py"""
 import json, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-data = {l: json.loads(subprocess.check_output(["node", "frames.mjs", "cat-art.ts", l])) for l in "01"}
+data = {l: json.loads(subprocess.check_output(["node", "frames.mjs", "../src/cat/cat-art.ts", l])) for l in "01"}
 W, H = data["0"]["cols"], data["0"]["rows"]  # in half cells
 PAD, BAR = 4, 24
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
