@@ -36,8 +36,8 @@ impl ConfigStore {
     pub fn reload(&mut self) -> bool {
         let read = match fs::read_to_string(&self.path) {
             Ok(text) => Config::parse(&text),
-            // Being replaced by an editor, or deleted: the next save writes it anew.
-            Err(e) if e.kind() == ErrorKind::NotFound => return false,
+            // Being replaced by an editor, or deleted: there is nothing to spoil, and the next save writes it anew.
+            Err(e) if e.kind() == ErrorKind::NotFound => return self.error.take().is_some(),
             Err(e) => Err(e.to_string()),
         };
         let (config, error) = match read {
@@ -183,6 +183,21 @@ mod tests {
         store.save(white()).unwrap();
         fs::remove_file(folder.file()).unwrap();
         assert!(!store.reload());
+        assert_eq!((store.config(), store.error()), (&white(), None));
+        store.save(Config::default()).unwrap();
+        assert!(folder.file().exists());
+    }
+
+    // The way to start over after breaking it.
+    #[test]
+    fn a_broken_file_can_be_deleted() {
+        let folder = Folder::new();
+        let mut store = ConfigStore::open(folder.file());
+        store.save(white()).unwrap();
+        fs::write(folder.file(), "{").unwrap();
+        store.reload();
+        fs::remove_file(folder.file()).unwrap();
+        assert!(store.reload());
         assert_eq!((store.config(), store.error()), (&white(), None));
         store.save(Config::default()).unwrap();
         assert!(folder.file().exists());

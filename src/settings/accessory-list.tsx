@@ -45,7 +45,7 @@ export function AccessoryList({ rules, supported, worn, disabled, onChange }: Pr
   }
 
   return (
-    <ol ref={list} className="accessories">
+    <ol ref={list} className="accessories" onPointerMove={follow} onPointerUp={drop} onPointerCancel={() => setDrag(null)}>
       {shown.map((rule, i) => (
         <li key={rule.id} className={[i > end && end >= 0 ? "off" : "", drag?.id === rule.id ? "dragged" : ""].join(" ")}>
           <span
@@ -53,12 +53,10 @@ export function AccessoryList({ rules, supported, worn, disabled, onChange }: Pr
             aria-hidden
             onPointerDown={(e) => {
               if (disabled || e.button !== 0) return
-              e.currentTarget.setPointerCapture(e.pointerId)
+              // By the list: a line that changes its place in the page would lose the pointer.
+              list.current!.setPointerCapture(e.pointerId)
               setDrag({ id: rule.id, rules })
             }}
-            onPointerMove={follow}
-            onPointerUp={drop}
-            onPointerCancel={() => setDrag(null)}
           >
             ⠿
           </span>
