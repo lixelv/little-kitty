@@ -6,10 +6,6 @@
  */
 
 export type CatState = "rest" | "idle" | "warm" | "flow"
-/** How it takes the end of a run or of the tests: it hops for joy, or is surprised. */
-export type Mood = "glad" | "startled"
-/** How long, in ticks. */
-export const MOOD_TICKS: Record<Mood, number> = { glad: 22, startled: 20 }
 /** Where it looks: each is -1, 0 or 1, so there are nine ways. */
 export type Look = readonly [x: number, y: number]
 /** A key's place on the keyboard: 0 (left) to 1 (right), or one of the bottom row. */
@@ -44,11 +40,6 @@ const SITTING = [
 const HEAD_ROWS = 8
 /** The top of the head with the ears held down. */
 const EARS_DOWN = [".............", "..ooooooooo..", "oosfffffffsoo", "osfffffffffso", ".offfffffffo."]
-/** Rows above the keyboard, tick by tick. */
-const HOPS = [1, 3, 4, 3, 1, 0, 0, 1, 3, 4, 3, 1, 0, 0, 1, 2, 2, 1]
-const START = [2, 3, 2]
-/** Where the sparks of joy come up: column, tick. */
-const SPARKS = [[2, 0], [18, 2], [10, 4], [1, 7], [16, 9], [6, 12], [19, 13]] as const
 /** The tail from the body's right edge, its last nine rows: how it sways. */
 const TAILS = {
   still: [".......", "...oo..", "..offo.", "..offo.", "..offo.", ".offfo.", ".sffo..", "ssso...", ".oo...."],
@@ -132,8 +123,8 @@ const KEYS = 8
 const BOTTOM = { ctrl: 1, alt: 3, space: 8, altRight: 13, ctrlRight: 15 } as const
 
 /* Only colours the site already has: the tokens of index.css and the Monaco themes. */
-const BLACK: Ink = { o: "#000000", x: "#000000", y: "#666666", f: "#1f1f1f", s: "#141414", d: "#000000", n: "#8f8f8f", "2": "#f5d90a", "4": "#f5d90a", "-": "#8f8f8f", j: "#f5d90a", h: "#da2f35", w: "#ededed", z: "#8f8f8f", k: "#1a1a1a", K: "#454545", P: "#3291ff", c: "#454545", g: "#62c073", r: "#ff6166", a: "#ffffff", e: "#a1a1a1", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#3291ff" }
-const WHITE: Ink = { o: "#a1a1a1", x: "#a1a1a1", y: "#a1a1a1", f: "#ffffff", s: "#e5e5e5", d: "#c9c9c9", n: "#f75f8f", "2": "#0070f3", "4": "#ff990a", "-": "#171717", j: "#171717", h: "#da2f35", w: "#ffffff", z: "#8f8f8f", k: "#e5e5e5", K: "#ffffff", P: "#0070f3", c: "#c9c9c9", g: "#297c3b", r: "#da2f35", a: "#171717", e: "#666666", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#0070f3" }
+const BLACK: Ink = { o: "#000000", x: "#000000", y: "#666666", f: "#1f1f1f", s: "#141414", d: "#000000", n: "#8f8f8f", "2": "#f5d90a", "4": "#f5d90a", "-": "#8f8f8f", h: "#da2f35", w: "#ededed", z: "#8f8f8f", k: "#1a1a1a", K: "#454545", P: "#3291ff", c: "#454545", a: "#ffffff", e: "#a1a1a1", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#3291ff" }
+const WHITE: Ink = { o: "#a1a1a1", x: "#a1a1a1", y: "#a1a1a1", f: "#ffffff", s: "#e5e5e5", d: "#c9c9c9", n: "#f75f8f", "2": "#0070f3", "4": "#ff990a", "-": "#171717", h: "#da2f35", w: "#ffffff", z: "#8f8f8f", k: "#e5e5e5", K: "#ffffff", P: "#0070f3", c: "#c9c9c9", a: "#171717", e: "#666666", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#0070f3" }
 /** Dark to bright. */
 const FIRE = ["#da2f35", "#ff6166", "#ff990a", "#f5d90a"]
 
@@ -148,12 +139,8 @@ export interface CatView {
   typing: boolean
   /** The key that is down. */
   press: KeyPlace | null
-  /** The end of a run, and ticks since it. */
-  mood: { kind: Mood; age: number } | null
   ears: Ears
   wear: readonly Accessory[]
-  /** Rows above the keyboard, for `import this`. */
-  lift: number
   light: boolean
   fire: CatFire | null
 }
@@ -183,11 +170,11 @@ export function keyPlace(code: string): KeyPlace | null {
     return modifier[2] === "Left" ? key : `${key}Right`
   }
   if (/^(Tab|Escape|Backquote|\w+Left)$/.test(code) && !/^(Arrow|Bracket)/.test(code)) return 0
-  if (/^(Enter|Backspace|Bracket\w+|Backslash|Delete|Arrow\w+|\w+Right|Home|End|Page\w+|Minus|Equal|Quote|Semicolon|Slash|Period|Comma)$/.test(code)) return 1
+  if (/^(Numpad\w+|Enter|Backspace|Bracket\w+|Backslash|Delete|Arrow\w+|\w+Right|Home|End|Page\w+|Minus|Equal|Quote|Semicolon|Slash|Period|Comma)$/.test(code)) return 1
   return code === "Space" ? "space" : null
 }
 
-function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood, ears, wear, lift }: CatView) {
+function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, ears, wear }: CatView) {
   const cells: Cells = Array(COLS * ROWS).fill(null)
   const eyes: number[] = []
   const put = (x: number, y: number, c: string) => {
@@ -197,19 +184,15 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
   const desk = ROWS - BOARD.length
   stamp(BOARD, 0, desk)
 
-  const glad = mood?.kind === "glad"
-  const startled = mood?.kind === "startled"
-  const hop = (glad ? HOPS : startled ? START : [])[mood?.age ?? 0] ?? 0
-
   // It nods off sitting, then lies down.
-  const lying = state === "rest" && (since > 12 || lift > 0)
+  const lying = state === "rest" && since > 12
   const drowsy = state === "rest" && !lying
   const shut = lying || drowsy
   const art = lying ? LYING : SITTING
   const left = LEFT
-  const top = desk + 1 - art.length - lift - hop
+  const top = desk + 1 - art.length
   const nod = drowsy && since % 6 >= 3 ? 1 : 0
-  const tail = glad ? TAILS[mood.age % 4 < 2 ? "up" : "curl"] : startled ? TAILS.up : TAILS[SWAY[Math.floor(tick / (state === "flow" ? 2 : 4)) % SWAY.length]]
+  const tail = TAILS[SWAY[Math.floor(tick / (state === "flow" ? 2 : 4)) % SWAY.length]]
 
   if (lying) {
     stamp(LYING, left, top)
@@ -220,16 +203,6 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
       put(left + 11, top + 3, "o")
     }
   } else {
-    if (glad) {
-      for (const [x, from] of SPARKS) {
-        const up = mood.age - from
-        if (up < 0 || up > 8) continue
-        const y = 11 - up
-        put(x, y, "g")
-        if (up > 1 && up < 6) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(x + dx, y + dy, "g")
-      }
-    }
-    if (startled) stamp(["rr", "rr", "rr", "..", "rr"], TAIL_LEFT + 4, top - 1)
     stamp(tail, TAIL_LEFT, top + 8)
     stamp(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS)
     const [leftDown, rightDown] = ears
@@ -242,9 +215,9 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
   const crown = top + nod
 
   // The face moves over the head as the cat looks around.
-  const fx = shut || mood ? 0 : lookX
-  const fy = shut || mood ? 0 : lookY
-  const blink = !shut && !mood && state !== "flow" && tick % 53 < 2
+  const fx = shut ? 0 : lookX
+  const fy = shut ? 0 : lookY
+  const blink = !shut && state !== "flow" && tick % 53 < 2
   for (const [i, column] of [4, 8].entries()) {
     const x = left + column + fx
     const y = crown + 5 + fy
@@ -253,21 +226,10 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
       put(x + (i ? 1 : -1), y + 1, "-")
       continue
     }
-    if (glad) {
-      // Squeezed with joy.
-      stamp([".j.", "j.j"], x - 1, y - 1)
-      continue
-    }
-    // Surprised, it blinks once in disbelief.
-    if (startled && (mood.age === 9 || mood.age === 10)) {
-      stamp(["--"], i ? x : x - 1, y)
-      continue
-    }
-    // Two solid cells, no pupils; a surprised cat's go up.
+    // Two solid cells, no pupils.
     for (const r of [0, 1]) {
-      const at = y + r - (startled ? 1 : 0)
-      put(x, at, i ? "4" : "2")
-      eyes.push(at * COLS + x)
+      put(x, y + r, i ? "4" : "2")
+      eyes.push((y + r) * COLS + x)
     }
   }
   put(left + 6 + fx, crown + 7 + Math.min(0, fy), "n")
@@ -295,7 +257,7 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
     stamp(AIRPOD, left + 2 - downL, crown + 2 + downL)
     stamp(mirror(AIRPOD), left + 9 + downR, crown + 2 + downR)
   }
-  if (lying && !lift) {
+  if (lying) {
     for (const late of [0, 22]) {
       const phase = (tick + late) % 44
       if (phase < 30) stamp(Z, left + 13 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4))
@@ -303,7 +265,7 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, mood
   }
   const tips = lying ? [] : [ears[0] ? (crown + 2) * COLS + left : crown * COLS + left + 1, ears[1] ? (crown + 2) * COLS + left + 12 : crown * COLS + left + 11]
   if (!lying) for (let r = 0; tips.length < 3; r++) if (tail[r].includes("o")) tips.push((top + 8 + r) * COLS + TAIL_LEFT + tail[r].indexOf("o"))
-  if (shut || hop) return { cells, eyes, tips, crown }
+  if (shut) return { cells, eyes, tips, crown }
 
   // The paws: on the desk, or over the keys while one types; the nearer one hits the key.
   const hit = press === null ? null : typeof press === "string" ? BOTTOM[press] : 1 + 2 * Math.round(press * (KEYS - 1))

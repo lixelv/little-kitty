@@ -8,11 +8,11 @@ const ts = createRequire(import.meta.url)(path.resolve(process.env.TS_LIB))
 const js = ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText
 const file = path.join(mkdtempSync(path.join(tmpdir(), "cat-")), "cat.mjs")
 writeFileSync(file, js)
-const { drawCat, CatFire, keyPlace, MOOD_TICKS, COLS, ROWS } = await import(file)
+const { drawCat, CatFire, keyPlace, COLS, ROWS } = await import(file)
 let seed = 7
 Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
 
-const base = { state: "idle", tick: 5, since: 100, look: [0, 0], typing: false, press: null, mood: null, ears: [false, false], wear: [], lift: 0, light: light === "1", fire: null }
+const base = { state: "idle", tick: 5, since: 100, look: [0, 0], typing: false, press: null, ears: [false, false], wear: [], light: light === "1", fire: null }
 function shot(view) {
   const cells = new Map()
   drawCat({ fillStyle: "", clearRect() { cells.clear() }, fillRect(x, y, w) { for (let j = 0; j < 2 * w; j++) for (let i = 0; i < 2 * w; i++) cells.set(2 * x + i + "," + (2 * y + j), this.fillStyle) } }, { ...base, ...view })
