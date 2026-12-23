@@ -49,11 +49,11 @@
 
 ## Версии
 
-Открытый репозиторий: https://github.com/lixelv/LittleKitty, основная ветка `main`. Лицензии нет, её пользователь не выбирал.
+Открытый репозиторий: https://github.com/lixelv/little-kitty, основная ветка `main`. Лицензии нет, её пользователь не выбирал.
 
 - Номер версии стоит в трёх местах, менять вместе: `package.json`, `src-tauri/tauri.conf.json`, `Cargo.toml` (`workspace.package`). После этого `npm install --package-lock-only` и `cargo check`, чтобы обновились оба lock-файла.
 - Версия это тег `v0.1.0` на `main` и выпуск на GitHub с тем же именем (моё).
-- Файл в выпуске всегда называется `LittleKitty.dmg`, без номера: тогда ссылка `https://github.com/lixelv/LittleKitty/releases/latest/download/LittleKitty.dmg` ведёт на последнюю версию и лендинг не нужно менять (моё).
+- Файл в выпуске всегда называется `LittleKitty.dmg`, без номера: тогда ссылка `https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg` ведёт на последнюю версию и лендинг не нужно менять (моё).
 
 ## Зачем
 
