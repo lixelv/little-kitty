@@ -110,7 +110,7 @@ const phonesOf = (wear: readonly Accessory[]): Phones | undefined => {
   return worn && HEADPHONES[worn.slice(11) as HeadphoneStyle]
 }
 /** The bud is greyer inside the ear, the stem goes down the outer side; the other is its mirror. */
-const AIRPOD = ["ae", "a.", "a."]
+const AIRPOD = ["ae", "a."]
 const mirror = (art: readonly string[]) => art.map((line) => [...line].reverse().join(""))
 const Z = ["zzz", ".z.", "zzz"]
 
@@ -123,7 +123,7 @@ const KEYS = 8
 const BOTTOM = { ctrl: 1, alt: 3, space: 8, altRight: 13, ctrlRight: 15 } as const
 
 /* Only colours the site already has: the tokens of index.css and the Monaco themes. */
-const BLACK: Ink = { o: "#000000", x: "#000000", y: "#666666", f: "#1f1f1f", s: "#141414", d: "#000000", n: "#8f8f8f", "2": "#f5d90a", "4": "#f5d90a", "-": "#8f8f8f", h: "#da2f35", w: "#ededed", z: "#8f8f8f", k: "#1a1a1a", K: "#454545", P: "#3291ff", c: "#454545", a: "#ffffff", e: "#a1a1a1", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#3291ff" }
+const BLACK: Ink = { o: "#000000", x: "#000000", y: "#666666", f: "#2e2e2e", s: "#1f1f1f", d: "#000000", n: "#8f8f8f", "2": "#f5d90a", "4": "#f5d90a", "-": "#8f8f8f", h: "#da2f35", w: "#ededed", z: "#8f8f8f", k: "#1a1a1a", K: "#454545", P: "#3291ff", c: "#454545", a: "#ffffff", e: "#a1a1a1", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#3291ff" }
 const WHITE: Ink = { o: "#a1a1a1", x: "#a1a1a1", y: "#a1a1a1", f: "#ffffff", s: "#e5e5e5", d: "#c9c9c9", n: "#f75f8f", "2": "#0070f3", "4": "#ff990a", "-": "#171717", h: "#da2f35", w: "#ffffff", z: "#8f8f8f", k: "#e5e5e5", K: "#ffffff", P: "#0070f3", c: "#c9c9c9", a: "#171717", e: "#666666", q: "#f5d90a", Q: "#ff990a", m: "#da2f35", l: "#0070f3" }
 /** Dark to bright. */
 const FIRE = ["#da2f35", "#ff6166", "#ff990a", "#f5d90a"]
@@ -218,9 +218,12 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, ears
   const fx = shut ? 0 : lookX
   const fy = shut ? 0 : lookY
   const blink = !shut && state !== "flow" && tick % 53 < 2
+  /** The cells of the open eyes and those beside, above and under them, not the corners. A blink changes nothing here, or what it wears would flicker. */
+  const nearEyes = new Set<number>()
   for (const [i, column] of [4, 8].entries()) {
     const x = left + column + fx
     const y = crown + 5 + fy
+    for (const [dx, dy] of [[0, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]) nearEyes.add((y + dy) * COLS + x + dx)
     if (shut || blink) {
       put(x, y + 1, "-")
       put(x + (i ? 1 : -1), y + 1, "-")
@@ -234,12 +237,16 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, ears
   }
   put(left + 6 + fx, crown + 7 + Math.min(0, fy), "n")
 
-  if (wear.includes("santa-hat")) stamp(HAT, left + 3, crown - 3)
-  if (wear.includes("crown")) stamp(CROWN, left + 3, crown - 4)
+  // Whatever it wears goes on through here: nothing touches the eyes.
+  const dress = (art: readonly string[], x: number, y: number) => art.forEach((line, r) => [...line].forEach((c, i) => {
+    if (!nearEyes.has((y + r) * COLS + x + i)) put(x + i, y + r, c)
+  }))
+  if (wear.includes("santa-hat")) dress(HAT, left + 3, crown - 3)
+  if (wear.includes("crown")) dress(CROWN, left + 3, crown - 4)
   const phones = phonesOf(wear)
   if (phones) {
     phones.band.forEach((line, y) => [...line].forEach((c, x) => {
-      if (!cells[(crown - 4 + y) * COLS + left - 2 + x]) put(left - 2 + x, crown - 4 + y, c)
+      if (!cells[(crown - 4 + y) * COLS + left - 2 + x]) dress([c], left - 2 + x, crown - 4 + y)
     }))
     // A cup goes down with its ear, and its side of the band gets longer.
     const rod = phones.band.at(-1)!.slice(0, 4)
@@ -247,15 +254,15 @@ function cellsOf({ state, tick, since, look: [lookX, lookY], typing, press, ears
       const flip = (art: readonly string[]) => (side ? mirror(art) : art)
       const x = side ? left + 11 : left - 2
       const y = crown + 2
-      if (down) stamp(flip(Array(CUP_DOWN).fill(rod)), x, y)
-      stamp(flip(phones.cup), x, y + (down ? CUP_DOWN : 0))
+      if (down) dress(flip(Array(CUP_DOWN).fill(rod)), x, y)
+      dress(flip(phones.cup), x, y + (down ? CUP_DOWN : 0))
     }
   }
   // Buds stay in the ears when those are held down.
   const [downL, downR] = ears.map(Number)
   if (wear.includes("airpods")) {
-    stamp(AIRPOD, left + 2 - downL, crown + 2 + downL)
-    stamp(mirror(AIRPOD), left + 9 + downR, crown + 2 + downR)
+    dress(AIRPOD, left + 2 - downL, crown + 2 + downL)
+    dress(mirror(AIRPOD), left + 9 + downR, crown + 2 + downR)
   }
   if (lying) {
     for (const late of [0, 22]) {
@@ -333,18 +340,16 @@ export class CatFire {
   }
 }
 
-/** Draws one frame, a cell being one pixel of the canvas. */
-export function drawCat(ctx: CanvasRenderingContext2D, view: CatView) {
+/** The colour of every cell in one frame. */
+function frameOf(view: CatView): Cells {
   const { cells, eyes, tips, crown } = cellsOf(view)
   const { fire, tick, state } = view
   const phones = phonesOf(view.wear)
   const ink = { ...(view.light ? WHITE : BLACK), ...(view.light ? phones?.light : phones?.dark) }
-  ctx.clearRect(0, 0, COLS, ROWS)
+  const frame: Cells = Array(COLS * ROWS).fill(null)
   fire?.step(cells, tick, crown)
   const dot = (at: number, color: string) => {
-    if (at < 0) return
-    ctx.fillStyle = color
-    ctx.fillRect(at % COLS, Math.floor(at / COLS), 1, 1)
+    if (at >= 0) frame[at] = color
   }
   for (let at = 0; at < cells.length; at++) {
     const c = cells[at]
@@ -371,5 +376,31 @@ export function drawCat(ctx: CanvasRenderingContext2D, view: CatView) {
       dot(at - COLS, FIRE[(tick + at) % 4 ? 2 : 1])
       if ((tick * 3 + at) % 5 < 2) dot(at - 2 * COLS, FIRE[1])
     })
+  }
+  return frame
+}
+
+function paint(ctx: CanvasRenderingContext2D, frame: Cells) {
+  ctx.clearRect(0, 0, COLS, ROWS)
+  frame.forEach((color, at) => {
+    if (!color) return
+    ctx.fillStyle = color
+    ctx.fillRect(at % COLS, Math.floor(at / COLS), 1, 1)
+  })
+}
+
+/** Draws one frame, a cell being one pixel of the canvas. */
+export function drawCat(ctx: CanvasRenderingContext2D, view: CatView) {
+  paint(ctx, frameOf(view))
+}
+
+/** Draws frame after frame, but not the same one twice: any painting wakes WebKit's whole pipeline. */
+export function createPainter(ctx: CanvasRenderingContext2D) {
+  let last: Cells = []
+  return (view: CatView) => {
+    const frame = frameOf(view)
+    if (last.length && frame.every((color, at) => color === last[at])) return
+    last = frame
+    paint(ctx, frame)
   }
 }

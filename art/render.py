@@ -1,11 +1,11 @@
 """Renders of the accessories on src/cat/cat-art.ts, both cats side by side: cd art && TS_LIB=../node_modules/typescript python3 render.py"""
-import json, subprocess
+import json, subprocess, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 data = {l: json.loads(subprocess.check_output(["node", "frames.mjs", "../src/cat/cat-art.ts", l])) for l in "01"}
 W, H = data["0"]["cols"], data["0"]["rows"]  # in half cells
 PAD, BAR = 4, 24
-FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
+FONT = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf" if sys.platform == "darwin" else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
 PANELS = (("0", "#26262b"), ("1", "#e9e9ee"))
 PHONES = (("минимализм", "headphones-mono"), ("AirPods Max", "headphones-max"))
 SMALL = (("ничего", "none"), ("AirPods", "airpods"), ("AirPods + шапка", "airpods+santa-hat"), ("шапка", "santa-hat"), ("корона", "crown"))

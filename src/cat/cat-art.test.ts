@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 
-import { CatFire, COLS, drawCat, keyPlace, lookAt, ROWS, type CatView } from "./cat-art"
+import { CatFire, COLS, createPainter, drawCat, keyPlace, lookAt, ROWS, type CatView } from "./cat-art"
 
 /** What is drawn, as "x,y" -> colour. */
 function drawn(view: Partial<CatView>) {
@@ -106,9 +106,9 @@ test("a cup goes down one cell with its ear, on its side only", () => {
 })
 
 test("AirPods are white on the black cat and black on the white one", () => {
-  expect(count(drawn({ wear: ["airpods"] }), "#ffffff")).toBe(6)
+  expect(count(drawn({ wear: ["airpods"] }), "#ffffff")).toBe(4)
   const black = (wear: CatView["wear"]) => count(drawn({ light: true, wear }), "#171717")
-  expect(black(["airpods"]) - black([])).toBe(6)
+  expect(black(["airpods"]) - black([])).toBe(4)
 })
 
 test("every accessory stays on the canvas in every state", () => {
@@ -121,4 +121,38 @@ test("every accessory stays on the canvas in every state", () => {
           expect([...cells.values()].every(Boolean)).toBe(true)
         }
       }
+})
+
+// In peace nothing else makes WebKit work, and the cat must cost almost nothing.
+test("a frame like the one before is not painted again", () => {
+  let painted = 0
+  const paint = createPainter({ fillStyle: "", clearRect: () => painted++, fillRect() {} } as unknown as CanvasRenderingContext2D)
+  const still: CatView = { state: "idle", tick: 4, since: 100, look: [0, 0], typing: false, press: null, ears: [false, false], wear: [], light: false, fire: null }
+  for (const tick of [4, 5, 6, 7]) paint({ ...still, tick })
+  expect(painted).toBe(1)
+  // The tail has moved.
+  paint({ ...still, tick: 8 })
+  expect(painted).toBe(2)
+  paint({ ...still, tick: 8, look: [1, 0] })
+  expect(painted).toBe(3)
+})
+
+// Otherwise a white bud grows into the eye when the cat looks aside.
+test("nothing it wears touches its eyes", () => {
+  const sets: CatView["wear"][] = [["airpods"], ["airpods", "santa-hat"], ["headphones-max"], ["headphones-mono"], ["santa-hat"], ["crown"]]
+  for (const wear of sets) for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const left of [false, true]) for (const right of [false, true]) {
+    const pose: Partial<CatView> = { look: [x, y], ears: [left, right] }
+    const bare = drawn(pose)
+    const eyes = [...bare].filter(([, c]) => c === "#f5d90a").map(([at]) => at.split(",").map(Number))
+    expect(eyes).toHaveLength(4)
+    const dressed = drawn({ ...pose, wear })
+    for (const [ex, ey] of eyes) for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const at = `${ex + dx},${ey + dy}`
+      expect(dressed.get(at), `${wear} looking ${x},${y} at ${at}`).toBe(bare.get(at))
+    }
+  }
+})
+
+test("the buds are whole wherever it looks, a blink too", () => {
+  for (const tick of [0, 5]) for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) expect(count(drawn({ tick, look: [x, y], wear: ["airpods"] }), "#ffffff")).toBe(4)
 })

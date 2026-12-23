@@ -4,12 +4,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 
 import { activeEvents, drawnAs, worn, type AppState } from "../rules"
 import { createBrain, type InputEvent } from "./brain"
-import { COLS, drawCat, ROWS } from "./cat-art"
+import { COLS, createPainter, ROWS } from "./cat-art"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#cat")!
 canvas.width = COLS
 canvas.height = ROWS
-const ctx = canvas.getContext("2d")!
+const paint = createPainter(canvas.getContext("2d")!)
 const lightTheme = matchMedia("(prefers-color-scheme: light)")
 const brain = createBrain(performance.now())
 /** Null until the app has answered. */
@@ -20,7 +20,7 @@ function draw() {
   const { accessories, color } = state.config
   // Asked every time, so the hat comes at midnight.
   const wear = drawnAs(accessories, worn(accessories, activeEvents(state.events, new Date())))
-  drawCat(ctx, brain.view(performance.now(), wear, color === "system" ? lightTheme.matches : color === "white"))
+  paint(brain.view(performance.now(), wear, color === "system" ? lightTheme.matches : color === "white"))
 }
 
 await Promise.all([
@@ -47,4 +47,7 @@ setInterval(() => {
 addEventListener("pointerdown", (e) => {
   if (e.button === 0) void getCurrentWindow().startDragging()
 })
-addEventListener("contextmenu", (e) => e.preventDefault())
+addEventListener("contextmenu", (e) => {
+  e.preventDefault()
+  void invoke("show_menu")
+})
