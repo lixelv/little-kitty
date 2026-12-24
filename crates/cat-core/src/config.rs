@@ -59,6 +59,8 @@ pub struct AudioConfig {
 pub struct Config {
     pub color: Color,
     pub click_through: bool,
+    /// Start with the system.
+    pub autostart: bool,
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
 }
@@ -71,6 +73,7 @@ impl Default for Config {
         Config {
             color: Color::System,
             click_through: false,
+            autostart: true,
             audio: AudioConfig::default(),
             accessories: vec![
                 rule(Airpods, &[Ears], Event::AirpodsConnected, None),
@@ -131,6 +134,7 @@ mod tests {
     const APPROVED: &str = r#"{
         "color": "system",
         "clickThrough": false,
+        "autostart": true,
         "audio": { "ignore": [] },
         "accessories": [
             { "id": "airpods",    "parts": ["ears"],        "when": ["airpods-connected"] },

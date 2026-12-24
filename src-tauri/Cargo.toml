@@ -9,6 +9,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 cat-core = { path = "../crates/cat-core" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2.13", features = ["macos-private-api", "tray-icon"] }
@@ -19,3 +20,8 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2 = { version = "0.6", default-features = false, features = ["std"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSGeometry", "NSThread"] }
 tauri-nspanel = "2.1"
+
+[target.'cfg(windows)'.dependencies]
+win-sensors = { path = "../crates/win-sensors" }
+tauri-plugin-single-instance = "2"
+windows-registry = "0.6"

@@ -34,7 +34,7 @@ pub enum InputEvent {
     KeyUp {
         code: &'static str,
     },
-    /// 1 is the left button, 2 the right one, as in `PointerEvent.buttons`.
+    /// 1 is the left button, 2 the right one, 4 the middle one, 8 back, 16 forward, as in `PointerEvent.buttons`.
     Buttons {
         held: u8,
     },
@@ -42,7 +42,10 @@ pub enum InputEvent {
     Reset,
 }
 
-/// What a system must tell about itself. macOS is `mac-sensors`; Windows will be another crate.
+/// Told about an event and the text the key writes in the current layout, empty when it writes none. The text is for `StatsStore` alone.
+pub type OnInput = Box<dyn Fn(InputEvent, &str) + Send>;
+
+/// What a system must tell about itself: macOS in `mac-sensors`, Windows in `win-sensors`.
 pub trait Sensors: Send + Sync + 'static {
     /// The events this system can notice.
     fn supported(&self) -> &'static [Event];
@@ -50,8 +53,10 @@ pub trait Sensors: Send + Sync + 'static {
     fn airpods_connected(&self) -> bool;
     fn input_allowed(&self) -> bool;
     fn request_input(&self);
-    /// A password is being typed: no key reaches us, and neither do releases.
+    /// A password is being typed and the system hides it: no key reaches us, and neither do releases.
     fn secure_input(&self) -> bool;
+    /// Whether the focus is in a password field. True when that cannot be told.
+    fn password_field(&self) -> bool;
     /// False without the permission.
-    fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
+    fn start_input(&self, on: OnInput) -> bool;
 }

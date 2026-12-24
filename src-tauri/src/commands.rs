@@ -1,5 +1,3 @@
-use std::process::Command;
-
 use cat_core::{Config, Sensors};
 use tauri::{AppHandle, State};
 
@@ -20,7 +18,9 @@ pub fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
 #[tauri::command]
 pub fn request_input() -> Result<(), String> {
     SENSORS.request_input();
-    Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent").spawn().map(drop).map_err(|e| e.to_string())
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent").spawn().map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// Async, so that the open menu does not hold up the page's other calls.

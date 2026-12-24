@@ -11,7 +11,8 @@ import { fit } from "@/lib/fitting"
 import { useMedia } from "@/lib/use-media"
 import { cn } from "cn"
 
-const DOWNLOAD = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
+const MAC = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
+const WINDOWS = downloadUrl(import.meta.env.VITE_WINDOWS_DOWNLOAD_URL)
 const WIDTH = "mx-auto w-full max-w-5xl px-5 sm:px-8"
 
 const today = activeEvents([], new Date())
@@ -38,12 +39,10 @@ function Hero() {
         <div className={cn(WIDTH, "grid items-end gap-x-12 pt-14 md:min-h-[min(78svh,44rem)] md:grid-cols-[1fr_auto]")}>
           <div className="md:self-center md:pb-8">
             <h1 className="text-5xl font-semibold tracking-[-0.03em] sm:text-7xl lg:text-8xl">LittleKitty</h1>
-            <p className="mt-4 max-w-md text-xl text-balance text-muted-foreground sm:text-2xl">Котик, который живёт на твоём Mac.</p>
-            <div className="mt-8">
-              <DownloadButton url={DOWNLOAD} />
-            </div>
+            <p className="mt-4 max-w-md text-xl text-balance text-muted-foreground sm:text-2xl">Котик, который живёт на твоём компьютере.</p>
+            <Downloads />
             <p className="mt-4 text-sm text-muted-foreground">
-              {!DOWNLOAD && "Файл скоро появится. "}Бесплатно, macOS 14.2+, Apple Silicon. Windows позже.
+              Бесплатно. Нужны macOS 14.2+ и Apple Silicon или 64-битная Windows 10 либо 11.
             </p>
           </div>
           <Cat wear={TODAY} light={light} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
@@ -67,7 +66,7 @@ function Hero() {
 
 const EVENTS: { id: EventId; name: string; what: string }[] = [
   { id: "audio-playing", name: "Играет музыка", what: "Наушники. Звонки и уведомления не считаются." },
-  { id: "airpods-connected", name: "Подключены AirPods", what: "AirPods в ушках, даже без музыки." },
+  { id: "airpods-connected", name: "Подключены AirPods", what: "AirPods в ушках, даже без музыки. Только на Mac." },
   { id: "new-year", name: "Новый год", what: "Шапка, с 1 декабря по 10 января." },
 ]
 const COLORS = { system: "Как в системе", black: "Чёрный", white: "Белый" }
@@ -86,7 +85,7 @@ function Fitting() {
   }
 
   return (
-    <Section title="Переодевается сам" lead="Котик замечает, что происходит на Mac, и подбирает, что надеть. Попробуй за него.">
+    <Section title="Переодевается сам" lead="Котик замечает, что происходит на компьютере, и подбирает, что надеть. Попробуй за него.">
       <div className="grid overflow-hidden rounded-xl border md:grid-cols-2">
         <div className="flex flex-col divide-y">
           {EVENTS.map(({ id, name, what }) => (
@@ -128,15 +127,22 @@ function Fitting() {
 }
 
 const PRIVACY = [
-  { title: "Нажатия нигде не остаются", text: "Они нужны, только чтобы двигать лапами: ни в файл, ни в журнал приложение их не пишет." },
+  {
+    title: "Считает, а не записывает подряд",
+    text: "В файл на твоём компьютере попадает, сколько раз нажаты каждая клавиша и кнопка мыши и сколько раз набрано каждое слово. Ни порядка, ни времени там нет.",
+  },
+  {
+    title: "Пароли пропускает, но не всегда",
+    text: "Слова из полей для пароля в счёт не идут, а на Mac система скрывает там и сами нажатия. Но пароль из одних букв, набранный в обычном поле или в терминале, котик примет за слово.",
+  },
   { title: "Ничего не уходит в интернет", text: "Приложение вообще не выходит в сеть. Эта страница тоже никуда не отправляет то, что ты здесь печатаешь." },
-  { title: "Звук никто не слушает", text: "Котик только спрашивает у macOS, играет ли сейчас какая-то программа. Сам звук он не записывает." },
+  { title: "Звук никто не слушает", text: "Котик только спрашивает у системы, играет ли сейчас какая-то программа. Сам звук он не записывает." },
 ]
 
 function Privacy() {
   return (
-    <Section title="Видит нажатия и сразу забывает" lead="Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата. Больше ни для чего.">
-      <dl className="grid gap-8 md:grid-cols-3">
+    <Section title="Всё остаётся на твоём компьютере" lead="Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата. Ещё он ведёт счёт нажатиям, кликам и словам.">
+      <dl className="grid gap-8 md:grid-cols-2">
         {PRIVACY.map(({ title, text }) => (
           <div key={title}>
             <dt className="font-medium">{title}</dt>
@@ -148,23 +154,43 @@ function Privacy() {
   )
 }
 
-const STEPS: { title: string; text: ReactNode }[] = [
-  { title: "Перетащи в «Программы»", text: "Открой скачанный файл и перенеси LittleKitty в папку «Программы»." },
-  {
-    title: "Разреши первый запуск",
-    text: "Приложение не проверено Apple, поэтому macOS сначала откажется его открывать. Закрой предупреждение, зайди в «Системные настройки», «Конфиденциальность и безопасность» и внизу нажми «Все равно открыть». Это нужно один раз.",
-  },
-  {
-    title: "Включи «Мониторинг ввода»",
-    text: "Он там же, в «Конфиденциальности и безопасности». Без него котик живёт и следит за курсором, но не печатает.",
-  },
-]
+const SYSTEMS = { mac: "macOS", windows: "Windows" }
+type System = keyof typeof SYSTEMS
+
+const STEPS: Record<System, { title: string; text: string }[]> = {
+  mac: [
+    { title: "Перетащи в «Программы»", text: "Открой скачанный файл и перенеси LittleKitty в папку «Программы»." },
+    {
+      title: "Разреши первый запуск",
+      text: "Приложение не проверено Apple, поэтому macOS сначала откажется его открывать. Закрой предупреждение, зайди в «Системные настройки», «Конфиденциальность и безопасность» и внизу нажми «Все равно открыть». Это нужно один раз.",
+    },
+    {
+      title: "Включи «Мониторинг ввода»",
+      text: "Он там же, в «Конфиденциальности и безопасности». Без него котик живёт и следит за курсором, но не печатает.",
+    },
+  ],
+  windows: [
+    { title: "Запусти установщик", text: "Открой скачанный файл LittleKitty-setup.exe. Права администратора не нужны." },
+    {
+      title: "Разреши первый запуск",
+      text: "У приложения нет платной подписи, поэтому Windows может показать синее окно с предупреждением. Нажми «Подробнее», затем «Выполнить в любом случае».",
+    },
+  ],
+}
 
 function Install() {
+  const [system, setSystem] = useState<System>(() => (/Windows/.test(navigator.userAgent) ? "windows" : "mac"))
   return (
-    <Section title="Как поселить" lead="Три шага, и он сидит поверх всех окон. Перетащи его, куда удобно: место он запомнит.">
+    <Section title="Как поселить" lead="Пара шагов, и он сидит поверх всех окон. Перетащи его, куда удобно: место он запомнит.">
+      <ToggleGroup type="single" variant="outline" spacing={0} aria-label="Система" value={system} onValueChange={(next) => next && setSystem(next as System)} className="mb-6">
+        {Object.entries(SYSTEMS).map(([id, name]) => (
+          <ToggleGroupItem key={id} value={id}>
+            {name}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
       <ol className="divide-y border-y">
-        {STEPS.map(({ title, text }, i) => (
+        {STEPS[system].map(({ title, text }, i) => (
           <li key={title} className="grid gap-x-8 gap-y-1 py-6 md:grid-cols-[1.5rem_16rem_1fr]">
             <span aria-hidden className="font-mono text-muted-foreground">
               {i + 1}
@@ -174,10 +200,17 @@ function Install() {
           </li>
         ))}
       </ol>
-      <div className="mt-8">
-        <DownloadButton url={DOWNLOAD} />
-      </div>
+      <Downloads />
     </Section>
+  )
+}
+
+function Downloads() {
+  return (
+    <div className="mt-8 flex flex-wrap gap-3">
+      <DownloadButton system="Mac" url={MAC} />
+      <DownloadButton system="Windows" url={WINDOWS} />
+    </div>
   )
 }
 

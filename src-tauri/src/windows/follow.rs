@@ -1,0 +1,104 @@
+//! Follows the pointer, the screens and the cat's window, and remembers where the window is. Everything is in pixels: each screen has points of its own.
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use cat_core::{Rect, visible_place};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
+
+use crate::panel::{LABEL, SIZE};
+
+/// Where the window was left, in window.json: its top left corner.
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct Place {
+    x: f64,
+    y: f64,
+}
+
+fn rect(at: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> Rect {
+    Rect { x: at.x.into(), y: at.y.into(), w: size.width.into(), h: size.height.into() }
+}
+
+/// Every screen, the main one first: whole, or without the taskbar.
+fn screens(app: &AppHandle, free: bool) -> Vec<Rect> {
+    let main = app.primary_monitor().ok().flatten().map(|m| *m.position());
+    let mut all: Vec<Monitor> = app.available_monitors().unwrap_or_default();
+    all.sort_by_key(|m| Some(*m.position()) != main);
+    all.iter().map(|m| if free { rect(m.work_area().position, m.work_area().size) } else { rect(*m.position(), *m.size()) }).collect()
+}
+
+/// Where the window goes at the start. `file` is window.json.
+pub fn first_place(app: &AppHandle, file: &Path) -> (f64, f64) {
+    let saved: Option<Place> = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok());
+    let scale = app.primary_monitor().ok().flatten().map_or(1., |m| m.scale_factor());
+    // By hand it may be put over the taskbar, at first it stands beside it.
+    visible_place(saved.map(|p| (p.x, p.y)), (SIZE.0 * scale, SIZE.1 * scale), &screens(app, saved.is_none()))
+}
+
+/// How far the pointer is from the middle of the cat's face, in points.
+#[derive(Clone, Serialize)]
+struct Pointer {
+    dx: f64,
+    dy: f64,
+}
+
+struct Watch {
+    file: PathBuf,
+    /// The pointer and the window, as they were.
+    seen: Option<((f64, f64), Rect)>,
+    screens: Vec<Rect>,
+    moved: Option<Instant>,
+}
+
+impl Watch {
+    fn look(&mut self, app: &AppHandle) -> tauri::Result<()> {
+        let Some(cat) = app.get_webview_window(LABEL) else { return Ok(()) };
+        let window = rect(cat.outer_position()?, cat.outer_size()?);
+        // The lock screen has the pointer to itself.
+        let mouse = app.cursor_position().map(|at| (at.x, at.y)).or_else(|e| self.seen.map(|(mouse, _)| mouse).ok_or(e))?;
+
+        let before = self.seen.replace((mouse, window));
+        if before != Some((mouse, window)) {
+            let scale = cat.scale_factor()?;
+            let pointer = Pointer { dx: (mouse.0 - window.x - window.w * 0.39) / scale, dy: (mouse.1 - window.y - window.h * 0.5) / scale };
+            let _ = app.emit_to(LABEL, "pointer", pointer);
+        }
+
+        let screens = screens(app, false);
+        // Between two screens there may be none for a moment.
+        if !screens.is_empty() && screens != self.screens {
+            let (x, y) = visible_place(Some((window.x, window.y)), (window.w, window.h), &screens);
+            if (x, y) != (window.x, window.y) {
+                cat.set_position(PhysicalPosition::new(x, y))?;
+            }
+            self.screens = screens;
+        }
+
+        if before.is_some_and(|(_, was)| was != window) {
+            self.moved = Some(Instant::now());
+        } else if self.moved.is_some_and(|at| at.elapsed() >= SETTLED) {
+            self.moved = None;
+            // Without the file the cat starts in the corner next time, nothing worse.
+            let _ = fs::write(&self.file, serde_json::to_string(&Place { x: window.x, y: window.y }).unwrap_or_default());
+        }
+        Ok(())
+    }
+}
+
+const LOOK: Duration = Duration::from_millis(100);
+/// The window has stayed still this long: its place can be written down.
+const SETTLED: Duration = Duration::from_millis(500);
+
+pub fn watch(app: AppHandle, file: PathBuf) {
+    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None }));
+    thread::spawn(move || {
+        loop {
+            let (handle, watch) = (app.clone(), watch.clone());
+            let _ = app.run_on_main_thread(move || drop(watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle)));
+            thread::sleep(LOOK);
+        }
+    });
+}

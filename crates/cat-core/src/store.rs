@@ -1,6 +1,6 @@
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::Config;
 
@@ -61,31 +61,35 @@ impl ConfigStore {
         Ok(())
     }
 
-    /// Whole or not at all: beside it first, then in its place.
     fn write(&self, config: &Config) -> io::Result<()> {
-        // The file may be a link to where the user keeps their settings.
-        let path = fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
-        if let Some(folder) = path.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let beside = path.with_extension("json.new");
-        fs::write(&beside, config.to_text())?;
-        fs::rename(beside, path)
+        write_whole(&self.path, &config.to_text())
     }
 }
 
+/// Whole or not at all: beside it first, then in its place.
+pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
+    // The file may be a link to where the user keeps it.
+    let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let beside = path.with_extension("json.new");
+    fs::write(&beside, text)?;
+    fs::rename(beside, path)
+}
+
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use super::*;
     use crate::Color;
 
     /// A folder of its own for each test, gone at the end.
-    struct Folder(PathBuf);
+    pub struct Folder(pub PathBuf);
 
     impl Folder {
-        fn new() -> Folder {
+        pub fn new() -> Folder {
             static COUNT: AtomicU32 = AtomicU32::new(0);
             let path = std::env::temp_dir().join(format!("desktop-cat-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
             fs::create_dir_all(&path).unwrap();

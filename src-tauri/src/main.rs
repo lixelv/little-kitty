@@ -1,25 +1,37 @@
-#[cfg(not(target_os = "macos"))]
-compile_error!("only macOS for now: Windows needs its own Sensors and window");
+// No console window beside the cat.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[cfg(not(any(target_os = "macos", windows)))]
+compile_error!("only macOS and Windows: another system needs its own Sensors and window");
+
+mod autostart;
 mod commands;
+#[cfg_attr(windows, path = "windows/follow.rs")]
 mod follow;
+#[cfg_attr(windows, path = "windows/panel.rs")]
 mod panel;
 mod state;
 mod tray;
 
-use cat_core::ConfigStore;
+use cat_core::{ConfigStore, StatsStore};
 use tauri::{Manager, RunEvent};
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_nspanel::init())
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.plugin(tauri_nspanel::init());
+    // Started once more: the icon by the clock may be hidden or unnoticed. macOS tells of it by `Reopen`.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app)));
+    builder
         .invoke_handler(tauri::generate_handler![commands::get_state, commands::save_config, commands::request_input, commands::show_menu])
         .setup(|app| {
+            #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let folder = app.path().app_data_dir()?;
-            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json"))));
+            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), StatsStore::open(folder.clone(), state::year())));
             let place = folder.join("window.json");
-            panel::open(app.handle(), follow::first_place(&place))?;
+            panel::open(app.handle(), follow::first_place(app.handle(), &place))?;
             tray::create(app.handle())?;
             follow::watch(app.handle().clone(), place);
             state::watch(app.handle().clone());
@@ -27,10 +39,13 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("the app could not start")
-        .run(|app, event| {
-            // Started once more from Finder or Spotlight: the icon by the clock may be hidden or unnoticed.
-            if let RunEvent::Reopen { .. } = event {
-                tray::open_settings(app);
-            }
+        .run(|app, event| match event {
+            RunEvent::Exit => state::save_stats(app),
+            // Closing the settings is not quitting.
+            #[cfg(windows)]
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => tray::open_settings(app),
+            _ => {}
         });
 }

@@ -35,7 +35,7 @@ fn screens(mtm: MainThreadMarker, free: bool) -> Vec<Rect> {
 }
 
 /// Where the window goes at the start. `file` is window.json.
-pub fn first_place(file: &Path) -> (f64, f64) {
+pub fn first_place(_: &AppHandle, file: &Path) -> (f64, f64) {
     let mtm = MainThreadMarker::new().expect("windows are opened on the main thread");
     let saved: Option<Place> = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok());
     // By hand it may be put over the Dock, at first it stands beside it.

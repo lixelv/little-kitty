@@ -17,6 +17,8 @@ export interface AccessoryRule {
 export interface Config {
   color: "system" | "black" | "white"
   clickThrough: boolean
+  /** Start with the system. */
+  autostart: boolean
   audio: { ignore: string[] }
   accessories: AccessoryRule[]
 }

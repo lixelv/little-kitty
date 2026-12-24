@@ -1,17 +1,28 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, AudioTracker, Config, ConfigStore, Event, InputEvent, Sensors};
+use cat_core::{AudioApp, AudioTracker, Config, ConfigStore, Event, InputEvent, Sensors, StatsStore};
+use chrono::Datelike;
+#[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::{panel, tray};
+#[cfg(windows)]
+use win_sensors::WinSensors;
 
+use crate::{autostart, panel, tray};
+
+#[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
+#[cfg(windows)]
+pub const SENSORS: WinSensors = WinSensors;
 const POLL: Duration = Duration::from_secs(1);
+/// The totals are written this often, and at the exit.
+const WRITE: Duration = Duration::from_secs(60);
 
 /// The same as `AppState` in src/rules.ts.
 #[derive(Clone, PartialEq, Serialize)]
@@ -35,6 +46,7 @@ struct Seen {
 
 pub struct Core {
     store: Mutex<ConfigStore>,
+    stats: Mutex<StatsStore>,
     seen: Mutex<Seen>,
     told: Mutex<Option<AppState>>,
 }
@@ -44,8 +56,8 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore) -> Core {
-        Core { store: Mutex::new(store), seen: Mutex::default(), told: Mutex::default() }
+    pub fn new(store: ConfigStore, stats: StatsStore) -> Core {
+        Core { store: Mutex::new(store), stats: Mutex::new(stats), seen: Mutex::default(), told: Mutex::default() }
     }
 
     pub fn config(&self) -> Config {
@@ -71,6 +83,10 @@ pub fn tell(app: &AppHandle) {
         return;
     }
     let click_through = state.config.click_through;
+    // Not while the app is being developed: it would be the unfinished one that starts.
+    if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
+        let _ = autostart::set(state.config.autostart);
+    }
     if before.is_none_or(|b| b.config.click_through != click_through) {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || {
@@ -96,7 +112,38 @@ fn playing(apps: &[AudioApp]) -> Vec<String> {
     ids
 }
 
-fn send(app: &AppHandle, event: InputEvent) {
+pub fn year() -> i32 {
+    chrono::Local::now().year()
+}
+
+/// What cannot be written now is written next time: the totals are still in memory.
+pub fn save_stats(app: &AppHandle) {
+    let _ = lock(&app.state::<Core>().stats).save(year());
+}
+
+/// Counts away from the keyboard's own thread: asking about a password field may take a while.
+fn count(app: AppHandle) -> mpsc::Sender<(InputEvent, String)> {
+    let (tell, told) = mpsc::channel::<(InputEvent, String)>();
+    thread::spawn(move || {
+        let mut written = Instant::now();
+        loop {
+            match told.recv_timeout(WRITE) {
+                Ok((event, text)) => lock(&app.state::<Core>().stats).hear(&event, &text, || SENSORS.password_field()),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return save_stats(&app),
+            }
+            if written.elapsed() >= WRITE {
+                save_stats(&app);
+                written = Instant::now();
+            }
+        }
+    });
+    tell
+}
+
+/// The page is told only of the event: what was written is none of its business.
+fn send(app: &AppHandle, counter: &mpsc::Sender<(InputEvent, String)>, event: InputEvent, text: &str) {
+    let _ = counter.send((event.clone(), text.to_owned()));
     let _ = app.emit_to(panel::LABEL, "input", event);
 }
 
@@ -104,6 +151,7 @@ fn send(app: &AppHandle, event: InputEvent) {
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         let start = Instant::now();
+        let counter = count(app.clone());
         let mut audio = AudioTracker::default();
         let mut listening = false;
         let mut secure = false;
@@ -122,13 +170,13 @@ pub fn watch(app: AppHandle) {
             let input_allowed = SENSORS.input_allowed();
             *lock(&core.seen) = Seen { events, input_allowed, playing_apps: playing(&apps) };
             if input_allowed && !listening {
-                let handle = app.clone();
-                listening = SENSORS.start_input(Box::new(move |event| send(&handle, event)));
+                let (handle, counter) = (app.clone(), counter.clone());
+                listening = SENSORS.start_input(Box::new(move |event, text| send(&handle, &counter, event, text)));
             }
             // In a password field macOS gives no keys, releases neither.
             let was = std::mem::replace(&mut secure, SENSORS.secure_input());
             if secure && !was {
-                send(&app, InputEvent::Reset);
+                send(&app, &counter, InputEvent::Reset, "");
             }
             tell(&app);
             thread::sleep(POLL);

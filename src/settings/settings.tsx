@@ -66,6 +66,10 @@ export function Settings() {
             Пропускать клики
           </label>
           <p className="hint">Мышь его не замечает, и перетащить его нельзя.</p>
+          <label>
+            <input type="checkbox" checked={config.autostart} onChange={() => void save({ autostart: !config.autostart })} />
+            Запускать вместе с системой
+          </label>
         </section>
         <section>
           <h2>Звук</h2>

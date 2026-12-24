@@ -5,7 +5,7 @@ mod audio;
 mod bluetooth;
 mod input;
 
-use cat_core::{AudioApp, Event, InputEvent, Sensors};
+use cat_core::{AudioApp, Event, OnInput, Sensors};
 
 pub use bluetooth::bluetooth_models;
 
@@ -36,7 +36,11 @@ impl Sensors for MacSensors {
         input::secure()
     }
 
-    fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
+    fn password_field(&self) -> bool {
+        input::secure()
+    }
+
+    fn start_input(&self, on: OnInput) -> bool {
         input::start(on)
     }
 }

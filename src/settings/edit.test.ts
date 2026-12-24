@@ -40,7 +40,7 @@ test("only headphones have a style", () => {
 })
 
 test("an app is an exception once, until it is taken off", () => {
-  const config: Config = { color: "system", clickThrough: false, audio: { ignore: [] }, accessories: rules }
+  const config: Config = { color: "system", clickThrough: false, autostart: true, audio: { ignore: [] }, accessories: rules }
   const once = setIgnored(setIgnored(config, "a.b", true), "a.b", true)
   expect(once.audio.ignore).toEqual(["a.b"])
   expect(setIgnored(once, "a.b", false).audio.ignore).toEqual([])
