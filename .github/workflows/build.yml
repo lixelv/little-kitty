@@ -8,10 +8,11 @@ permissions:
   contents: read
 jobs:
   macos:
-    runs-on: macos-15
+    # Так у GitHub называется образ с macOS 27.
+    runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: rustup toolchain install stable --profile minimal -c clippy && rustup default stable
       - run: npm ci && npm test && npx tsc -b && npm run build
@@ -41,19 +42,19 @@ jobs:
       - run: npm run tauri build -- --bundles app,dmg
         env: { CI: "true" }
       - run: codesign -dv --verbose=2 target/release/bundle/macos/LittleKitty.app && mv target/release/bundle/dmg/*.dmg LittleKitty.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: "${{ env.DMG_NAME }}", path: LittleKitty.dmg, if-no-files-found: error }
   windows:
     runs-on: windows-2022
     defaults: { run: { shell: bash } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: rustup toolchain install stable --profile minimal -c clippy && rustup default stable
       - run: npm ci && npm test && npm run build
       - run: cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
       - run: npm run tauri build
       - run: mv target/release/bundle/nsis/*-setup.exe LittleKitty-setup.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: windows, path: LittleKitty-setup.exe, if-no-files-found: error }
