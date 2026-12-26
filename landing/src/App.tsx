@@ -2,9 +2,12 @@ import { activeEvents } from "@app/rules"
 import { Check } from "lucide-react"
 import { useCallback, useState, type ReactNode } from "react"
 
+import { version } from "../../package.json"
+
 import { Cat, type Trick } from "@/components/cat"
 import { DownloadButton } from "@/components/download-button"
 import { FittingRoom } from "@/components/fitting-room"
+import { Gifts } from "@/components/gifts"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { downloadUrl } from "@/lib/download"
 import { fittingOf, outfit } from "@/lib/fitting"
@@ -13,6 +16,7 @@ import { cn } from "cn"
 
 const MAC = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
 const WINDOWS = downloadUrl(import.meta.env.VITE_WINDOWS_DOWNLOAD_URL)
+const NEWS = "https://github.com/lixelv/little-kitty/releases/latest"
 const WIDTH = "mx-auto w-full max-w-5xl px-5 sm:px-8"
 
 /** By the date, as in the app: in December it wears the hat. */
@@ -23,6 +27,7 @@ const TRICKS: { id: Trick; mouse: string; touch?: string; what: string; classNam
   { id: "type", mouse: "Печатай", touch: "Тапай по клавиатуре", what: "Лапы бьют по клавишам вместе с тобой." },
   { id: "look", mouse: "Двигай курсор", what: "Котик следит за ним взглядом." },
   { id: "ear", mouse: "Нажми кнопку мыши", what: "Ушко с той же стороны прижмётся." },
+  { id: "pet", mouse: "Погладь по голове", what: "Поводи курсором туда-сюда, и котик зажмурится." },
   { id: "burn", mouse: "Печатай быстро", touch: "Тапай быстро", what: KIND === "snow" ? "Через несколько секунд пойдёт снег." : "Через несколько секунд он загорится.", className: "motion-reduce:hidden" },
 ]
 
@@ -44,11 +49,17 @@ function Hero() {
             <p className="mt-4 text-sm text-muted-foreground">
               Бесплатно. Нужны macOS 14.2+ и Apple Silicon или 64-битная Windows 10 либо 11.
             </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Версия {version}.{" "}
+              <a href={NEWS} className="text-foreground underline underline-offset-4">
+                Что нового
+              </a>
+            </p>
           </div>
           <Cat wear={WEAR} kind={KIND} light={light} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
         </div>
       </div>
-      <ul className={cn(WIDTH, "grid gap-x-8 gap-y-6 py-8 sm:grid-cols-2 lg:grid-cols-4")}>
+      <ul className={cn(WIDTH, "grid gap-x-8 gap-y-6 py-8 sm:grid-cols-2 lg:grid-cols-5")}>
         {TRICKS.map(({ id, mouse, touch, what, className }) => (
           <li key={id} className={cn(className, !touch && "pointer-coarse:hidden")}>
             <p className="flex items-center gap-1.5 font-medium">
@@ -69,7 +80,18 @@ function Fitting() {
     <Section title="Переодевается сам" lead="Котик замечает праздники, зиму и музыку. Примерь на него всё, что у него есть.">
       <FittingRoom today={TODAY} />
       <p className="mt-4 max-w-prose text-sm text-muted-foreground">
-        В приложении сезонные вещи, наушники, снег и красное пламя есть с самого начала. Остальное открывается, пока ты печатаешь: бантик через 15 минут, лёд через 100 часов. Что и когда надевать, выбирается в настройках.
+        В приложении сезонные вещи, наушники, снег и красное пламя есть с самого начала. Что и когда надевать, выбирается в настройках.
+      </p>
+    </Section>
+  )
+}
+
+function Prizes() {
+  return (
+    <Section title="Новое приходит в коробке" lead="Чем больше ты печатаешь, тем больше у котика вещей. Выбери любую и посмотри, как он её получит.">
+      <Gifts />
+      <p className="mt-4 max-w-prose text-sm text-muted-foreground">
+        Считается только время, когда ты и правда печатаешь: 20 нажатий за минуту это целая минута, и больше за неё не набрать. Другие цвета и виды приходят отдельно.
       </p>
     </Section>
   )
@@ -177,6 +199,7 @@ export function App() {
     <main>
       <Hero />
       <Fitting />
+      <Prizes />
       <Privacy />
       <Install />
     </main>

@@ -1,7 +1,7 @@
 import { createBrain, type InputEvent } from "@app/cat/brain"
 import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
 import { createMotion, FRAME_MS } from "@app/cat/motion"
-import type { FireKind } from "@app/rules"
+import type { FireKind, Prize } from "@app/rules"
 import { useEffect, useRef, type PointerEvent } from "react"
 
 import { listenPage, tapCode } from "@/lib/page-input"
@@ -9,14 +9,14 @@ import { useMedia } from "@/lib/use-media"
 import { cn } from "cn"
 
 /** What a visitor has already made the cat do. */
-export type Trick = "type" | "look" | "ear" | "burn"
+export type Trick = "type" | "look" | "ear" | "pet" | "burn"
 
 /** The cat's keyboard is this wide; the tail is beside it. */
 const BOARD_COLS = 17
 /** The width of the app's window: distances are counted as there. */
 const APP_WIDTH = 88
 /** Nothing sways, blinks or burns; the paws, the ears and the eyes still answer. */
-const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, since: 1000 })
+const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, gift: undefined, lift: undefined, since: 1000 })
 
 /** So long it types by itself, a key so often: enough to burn. */
 const RUSH_MS = 3000
@@ -29,17 +29,20 @@ interface Props {
   light: boolean
   /** Every time this grows, the cat types fast by itself to show how it burns. */
   rush?: number
+  /** Comes in a box as soon as the cat is there. For another box take another cat. */
+  gift?: Prize | null
   onTrick?: (trick: Trick) => void
   className?: string
 }
 
 /** The cat of the app. It hears the keyboard and the mouse of the whole page. */
-export function Cat({ wear, kind, light, rush = 0, onTrick, className }: Props) {
+export function Cat({ wear, kind, light, rush = 0, gift = null, onTrick, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useMedia("(prefers-reduced-motion: reduce)")
   const input = useRef<(e: InputEvent) => void>(() => {})
   const props = useRef({ wear, kind, light, onTrick, still })
   const redraw = useRef(() => {})
+  const due = useRef(gift)
 
   useEffect(() => {
     const el = canvas.current!
@@ -53,6 +56,7 @@ export function Cat({ wear, kind, light, rush = 0, onTrick, className }: Props) 
       const now = performance.now()
       const view = brain.view(now, wear, light, kind)
       if (view.state === "flow") onTrick?.("burn")
+      if (view.act?.kind === "pet") onTrick?.("pet")
       if (still) return paint(calm(view))
       const drawn = motion(view, now)
       paint(drawn.view)
@@ -80,7 +84,7 @@ export function Cat({ wear, kind, light, rush = 0, onTrick, className }: Props) 
       { signal: gone.signal, passive: true },
     )
     const timer = setInterval(() => {
-      brain.tick(performance.now())
+      if (brain.tick(performance.now(), false, due.current)) due.current = null
       draw()
     }, 100)
     draw()
