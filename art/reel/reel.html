@@ -58,7 +58,7 @@ function viewAt(t, light = false) {
   // While the theme changes, each side keeps what it wears.
   if (!light && t >= M.headphones && t < M.light + 1) wear = ["headphones-max"]
   if (light) {
-    if (t >= M.airpods) wear.push("airpods")
+    if (t >= M.airpods) wear.push("airpod-left", "airpod-right")
     if (t >= M.hat) wear.push("santa-hat")
     else if (t > M.hat - 0.34) look = [0, -1]
   }
@@ -66,19 +66,16 @@ function viewAt(t, light = false) {
   if (t >= M.fire && !fires.end.lit) {
     // It flares up at once, on the blow of the whole orchestra.
     fires.end.lit = true
-    fires.end.power = 1
-    for (let i = 2000; i < 2008; i++) paintCat(layers[1], { state: "flow", tick: i, since: 9, look, typing: true, press: null, ears: [false, false], wear, light, fire: fires.end })
+    for (let i = 2000; i < 2030; i++) paintCat(layers[1], { state: "flow", tick: i, since: 9, look, press: null, ears: [false, false], wear, light, fire: fires.end })
   }
   if (t >= M.fire) { fire = fires.end; if (t < M.last + 0.45) state = "flow"; fires.end.burning = t < M.last + 0.45 }
   if (t >= DOZE) { state = "rest"; since = Math.floor((t - DOZE) * 10) }
   const now = Math.max(t, keys[0].t)
   const key = keys.findLast((k) => k.t <= now && now < k.t + k.d)
-  const near = stare || keys.some((k) => t > k.t - 0.25 && t < k.t + 0.5)
   const asleep = state === "rest"
   const click = M.clicks.find((c) => c.t <= t && t < c.t + c.d)
   return {
     state, tick, since, look, fire, wear, light,
-    typing: near && !asleep,
     press: !key || asleep ? null : key.code ? keyPlace(key.code) : key.place,
     ears: [click?.side === 0, click?.side === 1],
   }
@@ -96,7 +93,7 @@ function paintCat(ctx, view) {
 function addition(view, wear) {
   const [, bare, dressed] = layers
   paintCat(bare, view)
-  paintCat(dressed, { ...view, wear: [...view.wear, wear] })
+  paintCat(dressed, { ...view, wear: [...view.wear, ...[wear].flat()] })
   const a = bare.getImageData(0, 0, COLS, ROWS).data
   const b = dressed.getImageData(0, 0, COLS, ROWS)
   for (let i = 0; i < a.length; i += 4) if ([0, 1, 2, 3].every((c) => a[i + c] === b.data[i + c])) b.data[i + 3] = 0
@@ -619,7 +616,7 @@ function scene(g, t, light) {
   const fly = (at, wear, long, draw) => { if (t >= at - long && t < at) draw(addition(view, wear), 1 - part(t, at - long, at) ** 2.2) }
   fly(M.headphones, "headphones-max", 0.42, (image, k) => put(image, 0, -k * 24))
   if (light) {
-    fly(M.airpods, "airpods", 0.45, (image, k) => { put(image, -k * 12, 0, 0, 8); put(image, k * 12, 0, 8, COLS - 8) })
+    fly(M.airpods, ["airpod-left", "airpod-right"], 0.45, (image, k) => { put(image, -k * 12, 0, 0, 8); put(image, k * 12, 0, 8, COLS - 8) })
     fly(M.hat, "santa-hat", 0.4, (image, k) => put(image, 0, -k * 24))
   }
   if (light) twinkle(g, t, M.airpods, [[cam.left + 4 * cam.cell, cam.top + 13.5 * cam.cell], [cam.left + 13 * cam.cell, cam.top + 13.5 * cam.cell]], "#0070f3")

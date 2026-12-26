@@ -1,11 +1,10 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::cell::Cell;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, AudioTracker, Config, ConfigStore, Event, InputEvent, Sensors, StatsStore};
-use chrono::Datelike;
+use cat_core::{AudioApp, AudioTracker, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, PRIZES, Prize, ProgressStore, Sensors};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -14,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 #[cfg(windows)]
 use win_sensors::WinSensors;
 
+use crate::update::{self, Check, Update};
 use crate::{autostart, panel, tray};
 
 #[cfg(target_os = "macos")]
@@ -21,8 +21,6 @@ pub const SENSORS: MacSensors = MacSensors;
 #[cfg(windows)]
 pub const SENSORS: WinSensors = WinSensors;
 const POLL: Duration = Duration::from_secs(1);
-/// The totals are written this often, and at the exit.
-const WRITE: Duration = Duration::from_secs(60);
 
 /// The same as `AppState` in src/rules.ts.
 #[derive(Clone, PartialEq, Serialize)]
@@ -31,23 +29,46 @@ pub struct AppState {
     config: Config,
     config_error: Option<String>,
     events: Vec<Event>,
+    buds: Buds,
+    bluetooth: Bluetooth,
     supported: &'static [Event],
     input_allowed: bool,
     playing_apps: Vec<String>,
+    update: Option<Update>,
+    check: Check,
+    progress: Opened,
+    prizes: &'static [Prize],
+}
+
+/// What typing has opened. The same as `Progress` in src/rules.ts.
+#[derive(Clone, PartialEq, Serialize)]
+struct Opened {
+    /// Whole ones: the pages are told no oftener.
+    minutes: u32,
+    open: Vec<String>,
+    all: bool,
+    /// Earned, but the user has not seen it come yet.
+    due: Option<&'static str>,
 }
 
 /// What the sensors said last.
 #[derive(Default)]
 struct Seen {
     events: Vec<Event>,
+    buds: Buds,
+    bluetooth: Bluetooth,
     input_allowed: bool,
     playing_apps: Vec<String>,
 }
 
 pub struct Core {
     store: Mutex<ConfigStore>,
-    stats: Mutex<StatsStore>,
+    progress: Mutex<ProgressStore>,
+    /// When keys went down since the last look, not which: the keyboard does not wait while the progress is written.
+    pressed: Mutex<Vec<Duration>>,
     seen: Mutex<Seen>,
+    update: Mutex<Option<Update>>,
+    check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
 }
 
@@ -56,8 +77,16 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, stats: StatsStore) -> Core {
-        Core { store: Mutex::new(store), stats: Mutex::new(stats), seen: Mutex::default(), told: Mutex::default() }
+    pub fn new(store: ConfigStore, progress: ProgressStore) -> Core {
+        Core {
+            store: Mutex::new(store),
+            progress: Mutex::new(progress),
+            pressed: Mutex::default(),
+            seen: Mutex::default(),
+            update: Mutex::default(),
+            check: Mutex::default(),
+            told: Mutex::default(),
+        }
     }
 
     pub fn config(&self) -> Config {
@@ -69,8 +98,26 @@ impl Core {
             let store = lock(&self.store);
             (store.config().clone(), store.error().map(str::to_owned))
         };
+        let progress = {
+            let store = lock(&self.progress);
+            let progress = store.progress();
+            Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
+        };
         let seen = lock(&self.seen);
-        AppState { config, config_error, events: seen.events.clone(), supported: SENSORS.supported(), input_allowed: seen.input_allowed, playing_apps: seen.playing_apps.clone() }
+        AppState {
+            config,
+            config_error,
+            events: seen.events.clone(),
+            buds: seen.buds,
+            bluetooth: seen.bluetooth,
+            supported: SENSORS.supported(),
+            input_allowed: seen.input_allowed,
+            playing_apps: seen.playing_apps.clone(),
+            update: lock(&self.update).clone(),
+            check: *lock(&self.check),
+            progress,
+            prizes: PRIZES,
+        }
     }
 }
 
@@ -97,11 +144,113 @@ pub fn tell(app: &AppHandle) {
     let _ = app.emit("state", state);
 }
 
+/// Asks GitHub for a newer version. The pages see that it is being asked only when the user did it: without a network
+/// it is tried too often. Whether there was an answer.
+pub fn check(app: &AppHandle, by_user: bool) -> bool {
+    let core = app.state::<Core>();
+    if by_user && std::mem::replace(&mut *lock(&core.check), Check::Checking) == Check::Checking {
+        return true;
+    }
+    tell(app);
+    let start = Instant::now();
+    let found = update::look(&app.package_info().version.to_string());
+    if by_user {
+        // Too quick an answer looks as if nothing was pressed.
+        thread::sleep(Duration::from_millis(500).saturating_sub(start.elapsed()));
+    }
+    {
+        let mut check = lock(&core.check);
+        // The user's own question is answered by its own answer.
+        if by_user || *check != Check::Checking {
+            *check = match found {
+                Ok(Some(_)) => Check::Idle,
+                Ok(None) => Check::Latest,
+                Err(_) => Check::Failed,
+            };
+        }
+    }
+    let answered = found.is_ok();
+    if let Ok(Some(version)) = found {
+        offer(app, version);
+    }
+    tell(app);
+    answered
+}
+
+/// There is a newer version. One that is being installed is left in peace.
+fn offer(app: &AppHandle, version: String) {
+    {
+        let core = app.state::<Core>();
+        let mut update = lock(&core.update);
+        if update.as_ref().is_some_and(|u| u.installing || u.version == version) {
+            return;
+        }
+        *update = Some(Update { version: version.clone(), installing: false, error: None });
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || tray::show_update(&handle, &version));
+    tell(app);
+}
+
+/// Installs what was offered, once at a time. On success the app does not come back from here.
+pub fn install(app: &AppHandle) {
+    let change = |installing, error| {
+        let core = app.state::<Core>();
+        let mut update = lock(&core.update);
+        let offered = update.as_mut().filter(|u| u.installing != installing)?;
+        (offered.installing, offered.error) = (installing, error);
+        Some(offered.version.clone())
+    };
+    let Some(version) = change(true, None) else { return };
+    tell(app);
+    if let Err(error) = update::install(app, &version) {
+        change(false, Some(error));
+        tell(app);
+    }
+}
+
 pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
     let saved = lock(&app.state::<Core>().store).save(config);
     // Told after a failure too: it may have found the file broken.
     tell(app);
     saved
+}
+
+/// The cat has shown the user what they have earned.
+pub fn take(app: &AppHandle, prize: &str) {
+    lock(&app.state::<Core>().progress).take(prize);
+    tell(app);
+}
+
+/// Opens everything with the secret, without one goes back to what was earned. Whether it was right.
+pub fn open_all(app: &AppHandle, secret: Option<&str>) -> bool {
+    let right = {
+        let core = app.state::<Core>();
+        let mut progress = lock(&core.progress);
+        match secret {
+            Some(secret) => progress.enter(secret),
+            None => {
+                progress.leave();
+                true
+            }
+        }
+    };
+    tell(app);
+    right
+}
+
+/// The last minutes, before the app quits.
+pub fn save_progress(app: &AppHandle) {
+    save_minutes(&app.state::<Core>(), Duration::MAX);
+}
+
+fn save_minutes(core: &Core, now: Duration) {
+    let pressed = std::mem::take(&mut *lock(&core.pressed));
+    let mut progress = lock(&core.progress);
+    for at in pressed {
+        progress.key(at);
+    }
+    progress.save_at_times(now);
 }
 
 /// The apps with music in them, for the list of exceptions.
@@ -112,38 +261,10 @@ fn playing(apps: &[AudioApp]) -> Vec<String> {
     ids
 }
 
-pub fn year() -> i32 {
-    chrono::Local::now().year()
-}
+/// The page hears of the wheel no more often.
+const SCROLL: Duration = Duration::from_millis(100);
 
-/// What cannot be written now is written next time: the totals are still in memory.
-pub fn save_stats(app: &AppHandle) {
-    let _ = lock(&app.state::<Core>().stats).save(year());
-}
-
-/// Counts away from the keyboard's own thread: asking about a password field may take a while.
-fn count(app: AppHandle) -> mpsc::Sender<(InputEvent, String)> {
-    let (tell, told) = mpsc::channel::<(InputEvent, String)>();
-    thread::spawn(move || {
-        let mut written = Instant::now();
-        loop {
-            match told.recv_timeout(WRITE) {
-                Ok((event, text)) => lock(&app.state::<Core>().stats).hear(&event, &text, || SENSORS.password_field()),
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return save_stats(&app),
-            }
-            if written.elapsed() >= WRITE {
-                save_stats(&app);
-                written = Instant::now();
-            }
-        }
-    });
-    tell
-}
-
-/// The page is told only of the event: what was written is none of its business.
-fn send(app: &AppHandle, counter: &mpsc::Sender<(InputEvent, String)>, event: InputEvent, text: &str) {
-    let _ = counter.send((event.clone(), text.to_owned()));
+fn send(app: &AppHandle, event: InputEvent) {
     let _ = app.emit_to(panel::LABEL, "input", event);
 }
 
@@ -151,7 +272,6 @@ fn send(app: &AppHandle, counter: &mpsc::Sender<(InputEvent, String)>, event: In
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         let start = Instant::now();
-        let counter = count(app.clone());
         let mut audio = AudioTracker::default();
         let mut listening = false;
         let mut secure = false;
@@ -164,20 +284,36 @@ pub fn watch(app: AppHandle) {
             if audio.update(&apps, &ignore, start.elapsed()) {
                 events.push(Event::AudioPlaying);
             }
-            if SENSORS.airpods_connected() {
+            let buds = SENSORS.airpods();
+            if buds.is_some() {
                 events.push(Event::AirpodsConnected);
             }
             let input_allowed = SENSORS.input_allowed();
-            *lock(&core.seen) = Seen { events, input_allowed, playing_apps: playing(&apps) };
+            *lock(&core.seen) = Seen { events, buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
             if input_allowed && !listening {
-                let (handle, counter) = (app.clone(), counter.clone());
-                listening = SENSORS.start_input(Box::new(move |event, text| send(&handle, &counter, event, text)));
+                let handle = app.clone();
+                let scrolled = Cell::new(None::<Instant>);
+                listening = SENSORS.start_input(Box::new(move |event| {
+                    // Counted, not remembered: which key it was does not matter.
+                    if matches!(event, InputEvent::KeyDown { repeat: false, .. }) {
+                        lock(&handle.state::<Core>().pressed).push(start.elapsed());
+                    }
+                    // A trackpad tells of it a hundred times a second.
+                    if event == InputEvent::Scroll {
+                        if scrolled.get().is_some_and(|at| at.elapsed() < SCROLL) {
+                            return;
+                        }
+                        scrolled.set(Some(Instant::now()));
+                    }
+                    send(&handle, event);
+                }));
             }
             // In a password field macOS gives no keys, releases neither.
             let was = std::mem::replace(&mut secure, SENSORS.secure_input());
             if secure && !was {
-                send(&app, &counter, InputEvent::Reset, "");
+                send(&app, InputEvent::Reset);
             }
+            save_minutes(&core, start.elapsed());
             tell(&app);
             thread::sleep(POLL);
         }

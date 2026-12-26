@@ -1,8 +1,24 @@
-use std::fs;
-use std::io::{self, ErrorKind};
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use crate::Config;
+
+/// Whole or not at all: beside it first, then in its place.
+pub(crate) fn write_whole(path: &Path, text: &str) -> io::Result<()> {
+    // The file may be a link to where the user keeps their settings.
+    let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let beside = path.with_extension("json.new");
+    let mut file = File::create(&beside)?;
+    file.write_all(text.as_bytes())?;
+    // On the disk before it takes the place: the power may go.
+    file.sync_all()?;
+    drop(file);
+    fs::rename(beside, path)
+}
 
 /// config.json and the last good settings read from it.
 pub struct ConfigStore {
@@ -66,30 +82,18 @@ impl ConfigStore {
     }
 }
 
-/// Whole or not at all: beside it first, then in its place.
-pub fn write_whole(path: &Path, text: &str) -> io::Result<()> {
-    // The file may be a link to where the user keeps it.
-    let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder)?;
-    }
-    let beside = path.with_extension("json.new");
-    fs::write(&beside, text)?;
-    fs::rename(beside, path)
-}
-
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
     use super::*;
     use crate::Color;
 
     /// A folder of its own for each test, gone at the end.
-    pub struct Folder(pub PathBuf);
+    struct Folder(PathBuf);
 
     impl Folder {
-        pub fn new() -> Folder {
+        fn new() -> Folder {
             static COUNT: AtomicU32 = AtomicU32::new(0);
             let path = std::env::temp_dir().join(format!("desktop-cat-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
             fs::create_dir_all(&path).unwrap();

@@ -2,7 +2,7 @@ use cat_core::{Config, Sensors};
 use tauri::{AppHandle, State};
 
 use crate::state::{self, AppState, Core, SENSORS};
-use crate::tray;
+use crate::{follow, tray, update};
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> AppState {
@@ -23,8 +23,54 @@ pub fn request_input() -> Result<(), String> {
     Ok(())
 }
 
+/// Asked by the system once, too.
+#[tauri::command]
+pub fn request_bluetooth() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if SENSORS.bluetooth() == cat_core::Bluetooth::Denied {
+        std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth").spawn().map_err(|e| e.to_string())?;
+    }
+    SENSORS.request_bluetooth();
+    Ok(())
+}
+
 /// Async, so that the open menu does not hold up the page's other calls.
 #[tauri::command]
 pub async fn show_menu(app: AppHandle) -> Result<(), String> {
     tray::pop_up(&app).map_err(|e| e.to_string())
+}
+
+/// The answer comes with the state.
+#[tauri::command]
+pub fn check_update(app: AppHandle) {
+    std::thread::spawn(move || state::check(&app, true));
+}
+
+/// What went wrong comes with the state.
+#[tauri::command]
+pub fn install_update(app: AppHandle) {
+    std::thread::spawn(move || state::install(&app));
+}
+
+#[tauri::command]
+pub fn open_releases() -> Result<(), String> {
+    update::open_page()
+}
+
+/// The user has seen it come: from now on it can be worn. Written down off the main thread, the window must not wait.
+#[tauri::command(async)]
+pub fn take_prize(app: AppHandle, prize: String) {
+    state::take(&app, &prize);
+}
+
+/// Whether it was the secret. Without one everything that was not earned is locked again.
+#[tauri::command(async)]
+pub fn open_all(app: AppHandle, secret: Option<String>) -> bool {
+    state::open_all(&app, secret.as_deref())
+}
+
+/// The cat was pressed: it hangs at once, and `follow` tells when it is let go.
+#[tauri::command]
+pub fn grab(count: u32) {
+    follow::GRABS.store(count, std::sync::atomic::Ordering::Relaxed);
 }

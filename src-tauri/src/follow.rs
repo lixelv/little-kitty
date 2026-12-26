@@ -1,6 +1,7 @@
 //! Follows the pointer, the screens and the cat's window, and remembers where the window is.
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -42,12 +43,18 @@ pub fn first_place(_: &AppHandle, file: &Path) -> (f64, f64) {
     visible_place(saved.map(|p| (p.x, p.y)), SIZE, &screens(mtm, saved.is_none()))
 }
 
-/// How far the pointer is from the middle of the cat's face, in points.
+/// How far the pointer is from the middle of the cat's face, and where the window is while the user drags it, in points.
 #[derive(Clone, Serialize)]
 struct Pointer {
     dx: f64,
     dy: f64,
+    carried: Option<f64>,
+    grabs: u32,
 }
+
+/// How many times the page has felt a press on the cat. It is told back, so that the page knows which press an answer is about:
+/// a click may be over before anyone looks.
+pub static GRABS: AtomicU32 = AtomicU32::new(0);
 
 struct Watch {
     file: PathBuf,
@@ -55,6 +62,8 @@ struct Watch {
     seen: Option<((f64, f64), Rect)>,
     screens: Vec<Rect>,
     moved: Option<Instant>,
+    carried: bool,
+    grabs: u32,
 }
 
 impl Watch {
@@ -68,8 +77,14 @@ impl Watch {
         let mouse = (mouse.x, main.h - mouse.y);
 
         let before = self.seen.replace((mouse, window));
-        if before != Some((mouse, window)) {
-            let pointer = Pointer { dx: mouse.0 - window.x - window.w * 0.39, dy: mouse.1 - window.y - window.h * 0.5 };
+        // This needs no permission, unlike the buttons that mac-sensors tells about.
+        let pressed = NSEvent::pressedMouseButtons() & 1 != 0;
+        let grabs = GRABS.load(Ordering::Relaxed);
+        let grabbed = std::mem::replace(&mut self.grabs, grabs) != grabs;
+        let was_carried = self.carried;
+        self.carried = pressed && (was_carried || grabbed || before.is_some_and(|(_, was)| (was.x, was.y) != (window.x, window.y)));
+        if before != Some((mouse, window)) || self.carried != was_carried || grabbed {
+            let pointer = Pointer { dx: mouse.0 - window.x - window.w * 0.39, dy: mouse.1 - window.y - window.h * 0.5, carried: self.carried.then_some(window.x), grabs };
             let _ = app.emit_to(LABEL, "pointer", pointer);
         }
 
@@ -94,20 +109,23 @@ impl Watch {
 }
 
 const LOOK: Duration = Duration::from_millis(100);
+/// In the user's hand it is looked at oftener: it must feel at once that it was let go.
+const HELD: Duration = Duration::from_millis(33);
 /// The window has stayed still this long: its place can be written down.
 const SETTLED: Duration = Duration::from_millis(500);
 
 pub fn watch(app: AppHandle, file: PathBuf) {
-    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None }));
+    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None, carried: false, grabs: 0 }));
     thread::spawn(move || {
         loop {
+            let held = watch.lock().unwrap_or_else(PoisonError::into_inner).carried;
             let (handle, watch) = (app.clone(), watch.clone());
             let _ = app.run_on_main_thread(move || {
                 if let Some(mtm) = MainThreadMarker::new() {
                     watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle, mtm);
                 }
             });
-            thread::sleep(LOOK);
+            thread::sleep(if held { HELD } else { LOOK });
         }
     });
 }

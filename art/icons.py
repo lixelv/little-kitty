@@ -1,10 +1,9 @@
 """The app's icon and the menu bar's, from the cat's own drawing: python3 art/icons.py, then npx tauri icon art/icon.png"""
-import json, os, subprocess
+import json, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw
 here = Path(__file__).parent
-env = {"TS_LIB": str(here.parent / "node_modules/typescript"), **os.environ}
-shot = json.loads(subprocess.check_output(["node", "frames.mjs", "../src/cat/cat-art.ts", "0", "none/sit"], cwd=here, env=env))
+shot = json.loads(subprocess.check_output(["node", "frames.mjs", "../src/cat/cat-art.ts", "0", "none/sit"], cwd=here))
 cells = {(x // 2, y // 2): c for x, y, c in shot["scenes"]["none/sit"][5][1]}
 
 # The cat without its keyboard on a yellow tile, in Apple's proportions: 824 of 1024, corners of 185.

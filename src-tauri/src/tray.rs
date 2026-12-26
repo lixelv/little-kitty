@@ -1,7 +1,8 @@
 //! The menu, by the clock and on the cat, and the settings it opens.
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, Wry};
+use tauri::webview::PageLoadEvent;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
 
 use crate::panel;
 use crate::state::{self, Core};
@@ -9,6 +10,8 @@ use crate::state::{self, Core};
 struct CatMenu {
     menu: Menu<Wry>,
     click_through: CheckMenuItem<Wry>,
+    /// In the menu only when there is a newer version.
+    update: MenuItem<Wry>,
 }
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -16,7 +19,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let click_through = CheckMenuItem::with_id(app, "click-through", "Пропускать клики", true, false, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings, &click_through, &PredefinedMenuItem::separator(app)?, &quit])?;
-    app.manage(CatMenu { menu: menu.clone(), click_through });
+    let update = MenuItem::with_id(app, "update", "", true, None::<&str>)?;
+    app.manage(CatMenu { menu: menu.clone(), click_through, update });
     let icon = TrayIconBuilder::new();
     #[cfg(target_os = "macos")]
     let icon = icon.icon_templated(tauri::include_image!("icons/tray.png"));
@@ -28,6 +32,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "settings" => open_settings(app),
             "click-through" => toggle_click_through(app),
+            "update" => {
+                // They show how it goes.
+                open_settings(app);
+                let app = app.clone();
+                std::thread::spawn(move || state::install(&app));
+            }
             "quit" => app.exit(0),
             _ => {}
         })
@@ -38,6 +48,15 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 pub fn show_click_through(app: &AppHandle, on: bool) {
     if let Some(item) = app.try_state::<CatMenu>() {
         let _ = item.click_through.set_checked(on);
+    }
+}
+
+pub fn show_update(app: &AppHandle, version: &str) {
+    if let Some(item) = app.try_state::<CatMenu>() {
+        let _ = item.update.set_text(format!("Обновить до {version}"));
+        if item.menu.get("update").is_none() {
+            let _ = item.menu.insert(&item.update, 0);
+        }
     }
 }
 
@@ -70,15 +89,27 @@ pub fn open_settings(app: &AppHandle) {
     }
 }
 
+fn bring_up(window: &WebviewWindow) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 fn show_settings(app: &AppHandle) {
     const LABEL: &str = "settings";
-    let window = app.get_webview_window(LABEL).map_or_else(
-        || WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into())).title("Настройки котика").inner_size(480., 640.).min_inner_size(400., 400.).build(),
-        Ok,
-    );
-    if let Ok(window) = window {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+    if let Some(window) = app.get_webview_window(LABEL) {
+        return bring_up(&window);
     }
+    // Shown once it is drawn: an empty white window would flash in the dark.
+    let _ = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
+        .title("Настройки котика")
+        .inner_size(480., 640.)
+        .min_inner_size(400., 400.)
+        .visible(false)
+        .on_page_load(|window, page| {
+            if page.event() == PageLoadEvent::Finished {
+                bring_up(&window);
+            }
+        })
+        .build();
 }

@@ -1,5 +1,7 @@
 import { createBrain, type InputEvent } from "@app/cat/brain"
 import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
+import { createMotion, FRAME_MS } from "@app/cat/motion"
+import type { FireKind } from "@app/rules"
 import { useEffect, useRef, type PointerEvent } from "react"
 
 import { listenPage, tapCode } from "@/lib/page-input"
@@ -14,31 +16,53 @@ const BOARD_COLS = 17
 /** The width of the app's window: distances are counted as there. */
 const APP_WIDTH = 88
 /** Nothing sways, blinks or burns; the paws, the ears and the eyes still answer. */
-const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null })
+const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, since: 1000 })
+
+/** So long it types by itself, a key so often: enough to burn. */
+const RUSH_MS = 3000
+const RUSH_KEY_MS = 65
+
+interface Props {
+  wear: readonly Accessory[]
+  /** How it burns when one types fast; with null it does not. */
+  kind: FireKind | null
+  light: boolean
+  /** Every time this grows, the cat types fast by itself to show how it burns. */
+  rush?: number
+  onTrick?: (trick: Trick) => void
+  className?: string
+}
 
 /** The cat of the app. It hears the keyboard and the mouse of the whole page. */
-export function Cat({ wear, light, onTrick, className }: { wear: readonly Accessory[]; light: boolean; onTrick?: (trick: Trick) => void; className?: string }) {
+export function Cat({ wear, kind, light, rush = 0, onTrick, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useMedia("(prefers-reduced-motion: reduce)")
   const input = useRef<(e: InputEvent) => void>(() => {})
-  const props = useRef({ wear, light, onTrick, still })
+  const props = useRef({ wear, kind, light, onTrick, still })
   const redraw = useRef(() => {})
 
   useEffect(() => {
     const el = canvas.current!
     const paint = createPainter(el.getContext("2d")!)
     const brain = createBrain(performance.now())
+    const motion = createMotion()
+    let next = 0
     const gone = new AbortController()
     const draw = () => {
-      const { wear, light, still, onTrick } = props.current
-      const view = brain.view(performance.now(), wear, light)
+      const { wear, kind, light, still, onTrick } = props.current
+      const now = performance.now()
+      const view = brain.view(now, wear, light, kind)
       if (view.state === "flow") onTrick?.("burn")
-      paint(still ? calm(view) : view)
+      if (still) return paint(calm(view))
+      const drawn = motion(view, now)
+      paint(drawn.view)
+      clearTimeout(next)
+      if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)
     }
     input.current = (e) => {
       brain.input(e, performance.now())
-      const { onTrick } = props.current
-      if (e.kind === "key-down" && brain.view(performance.now(), [], false).press !== null) onTrick?.("type")
+      const { kind, onTrick } = props.current
+      if (e.kind === "key-down" && brain.view(performance.now(), [], false, kind).press !== null) onTrick?.("type")
       if (e.kind === "buttons" && e.held & 3) onTrick?.("ear")
       draw()
     }
@@ -51,6 +75,7 @@ export function Cat({ wear, light, onTrick, className }: { wear: readonly Access
         const scale = APP_WIDTH / box.width
         brain.pointer((e.clientX - box.left - box.width * 0.39) * scale, (e.clientY - box.top - box.height * 0.5) * scale, performance.now())
         props.current.onTrick?.("look")
+        draw()
       },
       { signal: gone.signal, passive: true },
     )
@@ -62,13 +87,26 @@ export function Cat({ wear, light, onTrick, className }: { wear: readonly Access
     return () => {
       gone.abort()
       clearInterval(timer)
+      clearTimeout(next)
     }
   }, [])
 
   useEffect(() => {
-    props.current = { wear, light, onTrick, still }
+    props.current = { wear, kind, light, onTrick, still }
     redraw.current()
-  }, [wear, light, onTrick, still])
+  }, [wear, kind, light, onTrick, still])
+
+  useEffect(() => {
+    if (!rush || still) return
+    const keys = Array.from({ length: Math.floor(RUSH_MS / RUSH_KEY_MS) }, (_, i) =>
+      window.setTimeout(() => {
+        const code = tapCode(Math.random())
+        input.current({ kind: "key-down", code, repeat: false, meta: false, ctrl: false, alt: false })
+        input.current({ kind: "key-up", code })
+      }, i * RUSH_KEY_MS),
+    )
+    return () => keys.forEach(clearTimeout)
+  }, [rush, still])
 
   // A finger has no keyboard and no mouse: it types on the cat's own one.
   const tap = (e: PointerEvent<HTMLCanvasElement>) => {

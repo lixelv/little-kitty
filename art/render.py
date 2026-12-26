@@ -1,4 +1,4 @@
-"""Renders of the accessories on src/cat/cat-art.ts, both cats side by side: cd art && TS_LIB=../node_modules/typescript python3 render.py"""
+"""Renders of the accessories on src/cat/cat-art.ts, both cats side by side: cd art && python3 render.py"""
 import json, subprocess, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont

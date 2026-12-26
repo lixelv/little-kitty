@@ -2,7 +2,7 @@ use crate::InputEvent;
 
 /// macOS virtual key codes (HIToolbox/Events.h) as the browser's `KeyboardEvent.code`. By place, so any layout will do.
 #[rustfmt::skip]
-const CODES: [(u16, &str); 114] = [
+const CODES: [(u16, &str); 87] = [
     (0, "KeyA"), (1, "KeyS"), (2, "KeyD"), (3, "KeyF"), (4, "KeyH"), (5, "KeyG"), (6, "KeyZ"), (7, "KeyX"),
     (8, "KeyC"), (9, "KeyV"), (10, "IntlBackslash"), (11, "KeyB"), (12, "KeyQ"), (13, "KeyW"), (14, "KeyE"), (15, "KeyR"),
     (16, "KeyY"), (17, "KeyT"), (18, "Digit1"), (19, "Digit2"), (20, "Digit3"), (21, "Digit4"), (22, "Digit6"), (23, "Digit5"),
@@ -14,9 +14,6 @@ const CODES: [(u16, &str); 114] = [
     (65, "NumpadDecimal"), (67, "NumpadMultiply"), (69, "NumpadAdd"), (75, "NumpadDivide"), (76, "NumpadEnter"), (78, "NumpadSubtract"), (81, "NumpadEqual"),
     (82, "Numpad0"), (83, "Numpad1"), (84, "Numpad2"), (85, "Numpad3"), (86, "Numpad4"), (87, "Numpad5"), (88, "Numpad6"), (89, "Numpad7"), (91, "Numpad8"), (92, "Numpad9"),
     (115, "Home"), (116, "PageUp"), (117, "Delete"), (119, "End"), (121, "PageDown"), (123, "ArrowLeft"), (124, "ArrowRight"), (125, "ArrowDown"), (126, "ArrowUp"),
-    (122, "F1"), (120, "F2"), (99, "F3"), (118, "F4"), (96, "F5"), (97, "F6"), (98, "F7"), (100, "F8"), (101, "F9"), (109, "F10"), (103, "F11"), (111, "F12"),
-    (105, "F13"), (107, "F14"), (113, "F15"), (106, "F16"), (64, "F17"), (79, "F18"), (80, "F19"), (90, "F20"),
-    (57, "CapsLock"), (63, "Fn"), (71, "NumLock"), (110, "ContextMenu"), (114, "Insert"), (93, "IntlYen"), (94, "IntlRo"),
 ];
 
 pub fn code_of(keycode: u16) -> Option<&'static str> {
@@ -55,7 +52,6 @@ const SHIFT: u64 = 0x2_0000;
 const CONTROL: u64 = 0x4_0000;
 const ALT: u64 = 0x8_0000;
 const COMMAND: u64 = 0x10_0000;
-const FN: u64 = 0x80_0000;
 
 /// A key going down, with the modifiers held at that moment (`CGEventFlags`).
 pub fn key_down(code: &'static str, repeat: bool, flags: u64) -> InputEvent {
@@ -75,7 +71,6 @@ impl Modifiers {
             56 | 60 => SHIFT,
             58 | 61 => ALT,
             59 | 62 => CONTROL,
-            63 => FN,
             _ => return None,
         };
         let code = code_of(keycode)?;
@@ -169,10 +164,9 @@ mod tests {
     }
 
     #[test]
-    fn caps_lock_is_not_held() {
+    fn caps_lock_and_fn_are_not_keys_of_the_cat() {
         let mut m = Modifiers::default();
         assert_eq!(m.changed(57, 0x1_0000), None);
-        assert!(matches!(m.changed(63, FN), Some(InputEvent::KeyDown { code: "Fn", .. })));
-        assert_eq!(m.changed(63, 0), up("Fn"));
+        assert_eq!(m.changed(63, 0x80_0000), None);
     }
 }

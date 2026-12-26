@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::Event;
@@ -16,6 +18,10 @@ pub enum Color {
 pub enum Part {
     Ears,
     Top,
+    Paws,
+    Neck,
+    /// What typing fast does to it.
+    Fire,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,15 +30,51 @@ pub enum AccessoryId {
     Airpods,
     Headphones,
     SantaHat,
+    GraduationCap,
+    Pumpkin,
+    Mittens,
+    Ushanka,
+    Antlers,
+    BunnyEars,
+    Bow,
+    Sprout,
+    Halo,
+    Kitten,
+    Mouse,
+    Parrot,
+    Octopus,
+    Cactus,
+    Sushi,
+    Toaster,
+    Scarf,
+    BowTie,
+    Bell,
+    /// It burns, or snow falls on it, or it turns to ice.
+    FireRed,
+    FireBlue,
+    FireSnow,
+    FireIce,
     None,
     Crown,
 }
 
+/// How a thing looks, if there is a choice. Without one it looks as it did at first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum HeadphoneStyle {
-    Max,
+pub enum Style {
     Mono,
+    Max,
+    Marshall,
+    Retro,
+    Gaming,
+    BlackWhite,
+    Red,
+    Pink,
+    Orange,
+    Yellow,
+    Green,
+    Blue,
+    Ghost,
 }
 
 /// The first of the list is on top: the page puts them on (`src/rules.ts`).
@@ -43,7 +85,10 @@ pub struct AccessoryRule {
     pub parts: Vec<Part>,
     pub when: Vec<Event>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub style: Option<HeadphoneStyle>,
+    pub style: Option<Style>,
+    /// How it looks while one of its conditions holds, if not as usual; without a style, as it did at first.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub styles: BTreeMap<Event, Option<Style>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,52 +110,73 @@ pub struct Config {
     pub accessories: Vec<AccessoryRule>,
 }
 
-impl Default for Config {
-    fn default() -> Self {
-        use AccessoryId::{Airpods, Crown, Headphones, SantaHat};
-        use Part::{Ears, Top};
-        let rule = |id, parts: &[Part], when, style| AccessoryRule { id, parts: parts.to_vec(), when: vec![when], style };
-        Config {
-            color: Color::System,
-            click_through: false,
-            autostart: true,
-            audio: AudioConfig::default(),
-            accessories: vec![
-                rule(Airpods, &[Ears], Event::AirpodsConnected, None),
-                rule(Headphones, &[Ears, Top], Event::AudioPlaying, Some(HeadphoneStyle::Max)),
-                rule(SantaHat, &[Top], Event::NewYear, None),
-                rule(AccessoryId::None, &[Ears, Top], Event::Always, None),
-                rule(Crown, &[Top], Event::Always, None),
-            ],
-        }
-    }
+/// The approved list, the same one that the site shows.
+const ACCESSORIES: &str = include_str!("../../../src/accessories.json");
+
+fn accessories() -> Vec<AccessoryRule> {
+    serde_json::from_str(ACCESSORIES).expect("the list is read by a test")
 }
 
 impl AccessoryId {
-    /// As it is written in the file.
-    fn name(self) -> &'static str {
+    /// Was it there before 0.3.0? Then a file that has no line for it is meant so.
+    fn is_old(self) -> bool {
+        use AccessoryId::*;
+        matches!(self, Airpods | Headphones | SantaHat | None | Crown)
+    }
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config { color: Color::System, click_through: false, autostart: true, audio: AudioConfig::default(), accessories: accessories() }
+    }
+}
+
+/// As it is written in the file.
+fn name(what: impl Serialize) -> String {
+    serde_json::to_value(what).ok().and_then(|name| name.as_str().map(str::to_owned)).unwrap_or_default()
+}
+
+impl AccessoryId {
+    /// The looks to choose from.
+    pub(crate) fn styles(self) -> &'static [Style] {
+        use Style::*;
         match self {
-            AccessoryId::Airpods => "airpods",
-            AccessoryId::Headphones => "headphones",
-            AccessoryId::SantaHat => "santa-hat",
-            AccessoryId::None => "none",
-            AccessoryId::Crown => "crown",
+            AccessoryId::Headphones => &[Mono, Max, Marshall, Retro, Gaming, Red, Pink, Blue],
+            AccessoryId::Mittens => &[Red, Pink, Orange, Yellow, Green, Blue],
+            AccessoryId::Octopus => &[Red, Orange, Yellow, Green, Blue, Ghost],
+            AccessoryId::Scarf => &[BlackWhite],
+            AccessoryId::BowTie => &[BlackWhite, Pink, Yellow, Green, Blue],
+            _ => &[],
         }
     }
 }
 
 impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
-        let config: Config = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let mut config: Config = serde_json::from_str(text).map_err(|e| e.to_string())?;
         config.check()?;
+        // Older files do not know the new things. Whoever wants one never leaves it without conditions.
+        for new in accessories().into_iter().filter(|rule| !rule.id.is_old()) {
+            if let Some(none) = config.accessories.iter().position(|rule| rule.id == AccessoryId::None)
+                && config.accessories.iter().all(|rule| rule.id != new.id)
+            {
+                config.accessories.insert(none, new);
+            }
+        }
         Ok(config)
     }
 
     pub fn check(&self) -> Result<(), String> {
         for (i, rule) in self.accessories.iter().enumerate() {
             if self.accessories[..i].iter().any(|other| other.id == rule.id) {
-                return Err(format!("«{}» в списке дважды", rule.id.name()));
+                return Err(format!("«{}» в списке дважды", name(rule.id)));
             }
+            if let Some(style) = rule.styles.values().chain([&rule.style]).flatten().find(|style| !rule.id.styles().contains(style)) {
+                return Err(format!("у «{}» нет вида «{}»", name(rule.id), name(style)));
+            }
+        }
+        if let Some(rule) = self.accessories.iter().find(|rule| rule.styles.contains_key(&Event::Always)) {
+            return Err(format!("у «{}» вид на «always» пишется в «style»", name(rule.id)));
         }
         match self.accessories.iter().find(|rule| rule.id == AccessoryId::None) {
             Some(none) if none.when == [Event::Always] => Ok(()),
@@ -131,28 +197,26 @@ impl Config {
 mod tests {
     use super::*;
 
-    const APPROVED: &str = r#"{
-        "color": "system",
-        "clickThrough": false,
-        "autostart": true,
-        "audio": { "ignore": [] },
-        "accessories": [
-            { "id": "airpods",    "parts": ["ears"],        "when": ["airpods-connected"] },
-            { "id": "headphones", "parts": ["ears", "top"], "when": ["audio-playing"], "style": "max" },
-            { "id": "santa-hat",  "parts": ["top"],         "when": ["new-year"] },
-            { "id": "none",       "parts": ["ears", "top"], "when": ["always"] },
-            { "id": "crown",      "parts": ["top"],         "when": ["always"] }
-        ]
-    }"#;
+    /// The whole file as it is written at first.
+    fn approved() -> String {
+        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
+    }
 
     fn error(from: &str, to: &str) -> String {
-        assert!(APPROVED.contains(from));
-        Config::parse(&APPROVED.replacen(from, to, 1)).unwrap_err()
+        assert!(approved().contains(from));
+        Config::parse(&approved().replacen(from, to, 1)).unwrap_err()
     }
 
     #[test]
     fn the_default_is_the_approved_list() {
-        assert_eq!(Config::parse(APPROVED).unwrap(), Config::default());
+        assert_eq!(Config::parse(&approved()).unwrap(), Config::default());
+        let on = |event: Event| Config::default().accessories.into_iter().filter(|rule| rule.when.contains(&event)).map(|rule| rule.id).collect::<Vec<_>>();
+        use AccessoryId::*;
+        assert_eq!(on(Event::NewYear), [SantaHat, Mittens]);
+        assert_eq!(on(Event::Winter), [Mittens, Scarf, FireSnow]);
+        assert_eq!(on(Event::Always), [FireRed, None, Crown]);
+        let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
+        assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear, Some(Style::Red))])));
     }
 
     #[test]
@@ -166,13 +230,52 @@ mod tests {
     }
 
     #[test]
+    fn an_older_file_gets_the_new_things_and_keeps_the_rest() {
+        let new = approved();
+        let (from, to) = (new.find(r#"{ "id": "graduation-cap""#).unwrap(), new.find(r#"{ "id": "none""#).unwrap());
+        let old = format!("{}{}", &new[..from], &new[to..]);
+        assert_eq!(Config::parse(&old).unwrap(), Config::default());
+        // The crown was there: whoever took its line out does not get it back on the head.
+        let bare = Config::parse(&old.replacen(
+            r#",
+  { "id": "crown", "parts": ["top"], "when": ["always"] }"#,
+            "",
+            1,
+        ))
+        .unwrap();
+        assert!(bare.accessories.iter().all(|rule| rule.id != AccessoryId::Crown));
+        // Those taken off stay off.
+        let off = Config::parse(&approved().replacen(r#"["new-year", "winter"]"#, "[]", 1)).unwrap();
+        assert!(off.accessories.iter().any(|rule| rule.id == AccessoryId::Mittens && rule.when.is_empty()));
+    }
+
+    #[test]
     fn a_bad_file_says_what_is_wrong() {
         assert!(error("new-year", "birthday").contains("birthday"));
         assert!(error("clickThrough", "clickTrough").contains("clickTrough"));
         assert!(error(r#""id": "crown""#, r#""id": "airpods""#).contains("airpods"));
         assert!(error(r#""id": "none""#, r#""id": "crown""#).contains("crown"));
-        assert!(error(r#"{ "id": "none",       "parts": ["ears", "top"], "when": ["always"] },"#, "").contains("none"));
-        assert!(error(r#""parts": ["ears", "top"], "when": ["always"]"#, r#""parts": ["ears", "top"], "when": []"#).contains("none"));
+        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "paws", "neck", "fire"], "when": ["always"] },"#, "").contains("none"));
+        assert!(error(r#""neck", "fire"], "when": ["always"]"#, r#""neck", "fire"], "when": []"#).contains("none"));
         assert!(!Config::parse("").unwrap_err().is_empty());
+    }
+
+    #[test]
+    fn a_thing_has_only_its_own_looks() {
+        let scarf = r#""parts": ["neck"], "when": ["winter"] }"#;
+        let styled = |style: &str| approved().replacen(scarf, &format!(r#""parts": ["neck"], "when": ["winter"], "style": "{style}" }}"#), 1);
+        let config = Config::parse(&styled("black-white")).unwrap();
+        assert!(config.accessories.iter().any(|rule| rule.id == AccessoryId::Scarf && rule.style == Some(Style::BlackWhite)));
+        assert!(Config::parse(&styled("max")).unwrap_err().contains("scarf"));
+        // As it was before 0.3.0.
+        assert!(Config::parse(&approved().replacen(r#""style": "mono""#, r#""style": "max""#, 1)).is_ok());
+        // The same for a look of its own on some days, and it may be the first one again.
+        let mittens = r#"{ "new-year": "red" }"#;
+        assert!(error(mittens, r#"{ "new-year": "max" }"#).contains("max"));
+        assert!(error(mittens, r#"{ "always": "red" }"#).contains("style"));
+        assert!(error(mittens, r#"{ "birthday": "red" }"#).contains("birthday"));
+        let plain = Config::parse(&approved().replacen(mittens, r#"{ "new-year": null }"#, 1)).unwrap();
+        assert_eq!(Config::parse(&plain.to_text()).unwrap(), plain);
+        assert!(plain.accessories.iter().any(|rule| rule.styles.get(&Event::NewYear) == Some(&None)));
     }
 }

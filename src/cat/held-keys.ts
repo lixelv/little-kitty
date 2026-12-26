@@ -6,12 +6,13 @@ export const PRESS_MS = 130
 const MODIFIER = /^(Meta|Control|Alt|Shift)/
 
 /**
- * The key the cat's paw is on: of the keys held down, the one pressed last. When it goes
- * up, the paw goes back to the one before it, if that is still held.
+ * The keys the cat's paws are on: of the keys held down, the two pressed last. When one goes
+ * up, its paw goes to the one before them, if that is still held.
  */
 export function createHeldKeys() {
   let held: { code: string; place: KeyPlace }[] = []
-  let last: { at: number; place: KeyPlace } | null = null
+  /** The presses, the last one first, while they are to be seen. */
+  let taps: { at: number; code: string; place: KeyPlace }[] = []
   return {
     /** False for a key that has no place on the cat's keyboard. */
     down(e: { code: string; meta: boolean; repeat: boolean }, now: number): boolean {
@@ -19,7 +20,7 @@ export function createHeldKeys() {
       if (place === null) return false
       // A key held down repeats: that is not a new press.
       if (e.repeat && held.some((k) => k.code === e.code)) return true
-      last = { at: now, place }
+      taps = [{ at: now, code: e.code, place }, ...taps.filter((t) => t.code !== e.code && now - t.at < PRESS_MS)]
       held = held.filter((k) => k.code !== e.code)
       // macOS sends no keyup for a key let go while Cmd is down: such a key is only tapped.
       if (!e.meta || MODIFIER.test(e.code)) held.push({ code: e.code, place })
@@ -36,8 +37,11 @@ export function createHeldKeys() {
     get any() {
       return held.length > 0
     },
-    at(now: number): KeyPlace | null {
-      return last && now - last.at < PRESS_MS ? last.place : (held.at(-1)?.place ?? null)
+    /** Two at the most, the last one first. Cmd is where Alt is, so together they are one. */
+    at(now: number): KeyPlace[] {
+      const down = [...taps.filter((t) => now - t.at < PRESS_MS), ...held.toReversed()]
+      const each = down.filter((k, i) => down.findIndex((other) => other.code === k.code || (typeof k.place === "string" && other.place === k.place)) === i)
+      return each.slice(0, 2).map((k) => k.place)
     },
   }
 }

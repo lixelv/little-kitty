@@ -1,0 +1,44 @@
+import { HEADPHONES, isThing, MITTENS, split, THINGS, type Style, type Styled, type Thing, type ThingId, type Variants } from "../cat/things"
+import type { AccessoryId, EventId, Part, Prize, PrizeId, Rarity } from "../rules"
+
+/** Those that are not simple things. */
+const NAMES: Record<Exclude<AccessoryId, ThingId>, string> = { airpods: "AirPods", headphones: "Наушники", mittens: MITTENS.title, none: "Ничего", "fire-red": "Красное пламя", "fire-blue": "Синее пламя", "fire-snow": "Снег", "fire-ice": "Лёд" }
+export const nameOf = (id: AccessoryId) => (isThing(id) ? THINGS[id].title : NAMES[id])
+export const EVENTS: Record<EventId, string> = { always: "Всегда", "new-year": "Новый год", winter: "Зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "Играет музыка", "airpods-connected": "AirPods подключены" }
+/** Why something is on now, after "потому что". */
+export const BECAUSE: Record<Exclude<EventId, "always">, string> = { "new-year": "Новый год", winter: "зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "играет музыка", "airpods-connected": "AirPods подключены" }
+/** From the head down. */
+export const PARTS: Record<Part, string> = { top: "Голова", ears: "Уши", neck: "Шея", paws: "Лапки", fire: "От быстрой печати" }
+export const RARITIES: Record<Rarity, string> = { common: "обычная", rare: "редкая", epic: "эпическая", legendary: "легендарная" }
+
+export interface Look {
+  /** Without it the thing is as it came. */
+  style?: Style
+  title: string
+}
+/** The looks a thing can have, the one it comes with first. */
+export function looksOf(id: AccessoryId): Look[] {
+  const named = (variants: Variants): Look[] => Object.entries(variants).map(([style, { title }]) => ({ style: style as Style, title }))
+  if (id === "headphones") return named(HEADPHONES)
+  const { plain, variants } = id === "mittens" ? MITTENS : isThing(id) ? (THINGS[id] as Thing) : { plain: null, variants: {} }
+  return plain === null ? [] : [{ title: plain }, ...named(variants)]
+}
+
+/** What a prize is called: a style with its thing. */
+export function titleOf(prize: PrizeId): string {
+  const { id, style } = split(prize as AccessoryId | Styled)
+  const name = id === "airpods" ? nameOf(id) : nameOf(id).toLowerCase()
+  const look = style && looksOf(id).find((look) => look.style === style)?.title
+  return look ? `${name} «${look}»` : name
+}
+
+/** So many minutes of typing in words. */
+export function long(minutes: number): string {
+  const whole = Math.max(1, Math.ceil(minutes))
+  const [h, m] = [Math.floor(whole / 60), whole % 60]
+  // Far off, nobody counts minutes.
+  return [h && `${h} ч`, m && h < 10 && `${m} мин`].filter(Boolean).join(" ")
+}
+/** When a prize comes; `brief` is for narrow places. */
+export const comes = ({ at, rarity }: Prize, minutes: number, brief = false) =>
+  brief ? (at > minutes ? `через ${long(at - minutes)}` : "вот-вот") : `${RARITIES[rarity]}, ${at > minutes ? `откроется через ${long(at - minutes)}` : "котик вот-вот откроет"}`

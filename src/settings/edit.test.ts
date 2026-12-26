@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 
-import type { AccessoryRule, Config } from "../rules"
-import { move, setIgnored, setStyle, toggleEvent } from "./edit"
+import { activeEvents, asToday, drawnAs, lookOn, openedBy, type AccessoryRule, type Config } from "../rules"
+import { choose, chosen, move, setIgnored, setStyle, toggleEvent } from "./edit"
 
 const rules: AccessoryRule[] = [
   { id: "headphones", parts: ["ears", "top"], when: ["audio-playing"], style: "max" },
@@ -33,10 +33,92 @@ test("`none` keeps its condition", () => {
   expect(toggleEvent(rules, "none", "always")).toEqual(rules)
 })
 
-test("only headphones have a style", () => {
-  const styled = setStyle(rules, "mono")
+const wardrobe: AccessoryRule[] = [
+  { id: "headphones", parts: ["ears", "top"], when: ["audio-playing"] },
+  { id: "santa-hat", parts: ["top"], when: ["new-year"] },
+  { id: "sprout", parts: ["top"], when: ["always"] },
+  { id: "airpods", parts: ["ears"], when: ["airpods-connected", "always"] },
+  { id: "scarf", parts: ["neck"], when: ["winter", "always"] },
+  { id: "none", parts: ["ears", "top", "paws", "neck"], when: ["always"] },
+  { id: "crown", parts: ["top"], when: ["always"] },
+]
+const always = (list: AccessoryRule[]) => list.filter((r) => r.when.includes("always")).map((r) => r.id)
+
+test("a part of the body has one thing for always", () => {
+  // Headphones are on the ears and on the head.
+  expect(always(toggleEvent(wardrobe, "headphones", "always"))).toEqual(["headphones", "scarf", "none"])
+  expect(always(toggleEvent(wardrobe, "santa-hat", "always"))).toEqual(["santa-hat", "airpods", "scarf", "none"])
+  // Other conditions may meet.
+  expect(toggleEvent(wardrobe, "sprout", "new-year").filter((r) => r.when.includes("new-year"))).toHaveLength(2)
+})
+
+test("what is under `none` is not chosen, and choosing it brings it up", () => {
+  expect(chosen(wardrobe, "top")).toBe("sprout")
+  expect(chosen(wardrobe, "paws")).toBeNull()
+  const crowned = choose(wardrobe, "top", "crown")
+  expect(chosen(crowned, "top")).toBe("crown")
+  // Under what comes with the holidays and music.
+  expect(ids(crowned)).toEqual(["headphones", "santa-hat", "sprout", "airpods", "scarf", "crown", "none"])
+  // The order that the user gave stays.
+  expect(ids(choose(wardrobe, "top", "sprout"))).toEqual(ids(wardrobe))
+})
+
+test("nothing is nothing on that part alone, and holidays come all the same", () => {
+  const bare = choose(wardrobe, "top", null)
+  expect(chosen(bare, "top")).toBeNull()
+  expect(always(bare)).toEqual(["airpods", "scarf", "none"])
+  expect(bare[1].when).toEqual(["new-year"])
+  // Headphones for always are off both parts at once.
+  expect(always(choose(choose(wardrobe, "ears", "headphones"), "top", null))).toEqual(["scarf", "none"])
+})
+
+test("a thing takes a style and gives it back", () => {
+  const styled = setStyle(rules, "headphones", "mono")
   expect(styled[0].style).toBe("mono")
   expect(styled.slice(1)).toEqual(rules.slice(1))
+  expect(setStyle(styled, "headphones")[0]).toEqual({ id: "headphones", parts: ["ears", "top"], when: ["audio-playing"] })
+  expect(setStyle(styled, "crown")[0].style).toBe("mono")
+})
+
+test("a day may have a look of its own", () => {
+  const plain: AccessoryRule[] = [{ id: "mittens", parts: ["paws"], when: ["new-year", "winter"] }]
+  const red = setStyle(plain, "mittens", "red", "new-year")
+  expect(red[0]).toEqual({ ...plain[0], styles: { "new-year": "red" } })
+  expect([lookOn(red[0]), lookOn(red[0], "winter"), lookOn(red[0], "new-year")]).toEqual([undefined, undefined, "red"])
+  // The usual look changes, the day's stays; the plain one may be a day's too.
+  const blue = setStyle(red, "mittens", "blue")
+  expect(blue[0]).toEqual({ ...plain[0], style: "blue", styles: { "new-year": "red" } })
+  const bare = setStyle(blue, "mittens", undefined, "new-year")
+  expect(bare[0]).toEqual({ ...plain[0], style: "blue", styles: { "new-year": null } })
+  expect(lookOn(bare[0], "new-year")).toBeUndefined()
+  // The same as usual: nothing of its own is left.
+  expect(setStyle(bare, "mittens", "blue", "new-year")[0]).toEqual({ ...plain[0], style: "blue" })
+})
+
+test("what is chosen for a day is what the cat wears on it", () => {
+  const list: AccessoryRule[] = [{ id: "mittens", parts: ["paws"], when: ["new-year", "winter"], styles: { "new-year": "red" } }]
+  const christmas = activeEvents([], new Date("2026-12-26T12:00"))
+  const plain = setStyle(setStyle(list, "mittens", "red", "winter"), "mittens", undefined, "new-year")
+  expect(lookOn(plain[0], "new-year")).toBeUndefined()
+  expect(drawnAs(asToday(plain, christmas), ["mittens"])).toEqual(["mittens"])
+  expect(drawnAs(asToday(plain, activeEvents([], new Date("2027-02-01T12:00"))), ["mittens"])).toEqual(["mittens-red"])
+  // A locked look is the usual one, in the settings too.
+  const opened = openedBy({ all: false, open: [] }, [{ id: "mittens-blue", rarity: "common", at: 1 }])
+  const blue = setStyle(setStyle(list, "mittens", "red"), "mittens", "blue", "new-year")
+  expect(lookOn(blue[0], "new-year", opened)).toBe("red")
+  expect(drawnAs(asToday(blue, christmas, opened), ["mittens"], "both", opened)).toEqual(["mittens-red"])
+})
+
+test("fire is a part like any other", () => {
+  const fires: AccessoryRule[] = [
+    { id: "fire-snow", parts: ["fire"], when: ["winter"] },
+    { id: "fire-red", parts: ["fire"], when: ["always"] },
+    { id: "fire-ice", parts: ["fire"], when: [] },
+    { id: "none", parts: ["ears", "top", "paws", "neck", "fire"], when: ["always"] },
+  ]
+  expect(chosen(fires, "fire")).toBe("fire-red")
+  expect(always(choose(fires, "fire", "fire-ice"))).toEqual(["fire-ice", "none"])
+  expect(chosen(choose(fires, "fire", null), "fire")).toBeNull()
 })
 
 test("an app is an exception once, until it is taken off", () => {

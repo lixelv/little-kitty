@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 
-import { activeEvents, drawnAs, worn, type AccessoryRule, type EventId } from "./rules"
+import list from "./accessories.json"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, type AccessoryRule, type EventId, type Prize, type Progress } from "./rules"
 
 const rules: AccessoryRule[] = [
   { id: "airpods", parts: ["ears"], when: ["airpods-connected"] },
@@ -39,8 +40,89 @@ test("an accessory without conditions is never worn", () => {
   expect(wear([], "2026-12-20", list)).toEqual([])
 })
 
-test("headphones are drawn in the style chosen, AirPods Max by default", () => {
+test("a thing is drawn in the style chosen, headphones without one are the plain ones", () => {
   const styled = (style?: "max" | "mono") => drawnAs(rules.map((r) => (r.id === "headphones" ? { ...r, style } : r)), ["headphones", "airpods"])
-  expect(styled("mono")).toEqual(["headphones-mono", "airpods"])
-  expect(styled()).toEqual(["headphones-max", "airpods"])
+  expect(styled("max")).toEqual(["headphones-max", "airpod-left", "airpod-right"])
+  expect(styled()).toEqual(["headphones-mono", "airpod-left", "airpod-right"])
+  const list: AccessoryRule[] = [{ id: "octopus", parts: ["top"], when: ["always"], style: "blue" }, { id: "mittens", parts: ["paws"], when: ["always"] }]
+  expect(drawnAs(list, ["octopus", "mittens"])).toEqual(["octopus-blue", "mittens"])
+})
+
+const prizes: Prize[] = [
+  { id: "bow", rarity: "common", at: 15 },
+  { id: "headphones-max", rarity: "epic", at: 2310 },
+  { id: "fire-blue", rarity: "epic", at: 3300 },
+  { id: "airpods", rarity: "legendary", at: 5400 },
+]
+const opened = (open: Progress["open"], all = false) => openedBy({ open, all }, prizes)
+
+test("what has not been opened is not worn, and what is under it is", () => {
+  const list: AccessoryRule[] = [{ id: "bow", parts: ["top"], when: ["always"] }, ...rules]
+  const all: EventId[] = ["airpods-connected", "audio-playing"]
+  const put = (open: Progress["open"], everything = false) => worn(list, activeEvents(all, new Date("2026-12-20T12:00")), opened(open, everything))
+  // With AirPods in, music puts on the plain headphones until the AirPods are opened.
+  expect(put([])).toEqual(["headphones"])
+  expect(put(["airpods"])).toEqual(["airpods", "santa-hat"])
+  expect(put(["airpods", "bow"])).toEqual(["bow", "airpods"])
+  expect(put([], true)).toEqual(["bow", "airpods"])
+})
+
+test("a style that has not been opened is the plain one", () => {
+  expect(drawnAs(rules, ["headphones"], "both", opened([]))).toEqual(["headphones-mono"])
+  expect(drawnAs(rules, ["headphones"], "both", opened(["headphones-max"]))).toEqual(["headphones-max"])
+})
+
+/** What a new cat has on, and how it burns. */
+function newCat(date: string, system: EventId[] = [], open: Progress["open"] = []) {
+  const active = activeEvents(system, new Date(`${date}T12:00`))
+  const on = worn(list as AccessoryRule[], active, opened(open))
+  return { wear: drawnAs(asToday(list as AccessoryRule[], active, opened(open)), on), fire: fireOf(on) }
+}
+
+test("a new cat over the year", () => {
+  expect(newCat("2026-12-26")).toEqual({ wear: ["santa-hat", "mittens-red", "scarf"], fire: "snow" })
+  expect(newCat("2026-12-26", ["audio-playing"])).toEqual({ wear: ["headphones-mono", "mittens-red", "scarf"], fire: "snow" })
+  // After the holidays the mittens are plain again.
+  expect(newCat("2027-01-11")).toEqual({ wear: ["mittens", "scarf"], fire: "snow" })
+  expect(newCat("2027-03-01")).toEqual({ wear: [], fire: "red" })
+  expect(newCat("2027-09-01").wear).toEqual(["graduation-cap"])
+  expect(newCat("2027-10-31").wear).toEqual(["pumpkin"])
+})
+
+test("a day's look counts only while its condition holds and it is open", () => {
+  const mittens = (rule: Partial<AccessoryRule>, active: EventId[], open?: Progress["open"]) =>
+    drawnAs(asToday([{ id: "mittens", parts: ["paws"], when: ["winter", "new-year"], style: "green", ...rule }], new Set(active), open && openedBy({ all: false, open }, [{ id: "mittens-red", rarity: "common", at: 1 }])), ["mittens"])[0]
+  const styles = { winter: "blue", "new-year": "red" } as const
+  expect(mittens({ styles }, ["always"])).toBe("mittens-green")
+  expect(mittens({ styles }, ["always", "winter"])).toBe("mittens-blue")
+  // A holiday is rarer than the winter, whatever the order of the conditions.
+  expect(mittens({ styles }, ["always", "winter", "new-year"])).toBe("mittens-red")
+  expect(mittens({ styles }, ["always", "winter", "new-year"], [])).toBe("mittens-green")
+  // A holiday without a look of its own is as usual, even in the winter.
+  expect(mittens({ styles: { winter: "blue" } }, ["winter", "new-year"])).toBe("mittens-green")
+  expect(mittens({ styles: { "new-year": null } }, ["new-year"])).toBe("mittens")
+  expect(mittens({ styles, when: ["winter"] }, ["new-year", "winter"])).toBe("mittens-blue")
+})
+
+test("without a rule for it the cat does not burn", () => {
+  const none = (list as AccessoryRule[]).map((rule) => (rule.id.startsWith("fire-") ? { ...rule, when: [] } : rule))
+  expect(fireOf(worn(none, activeEvents([], new Date("2026-12-26T12:00"))))).toBeNull()
+})
+
+test("mittens are for the whole winter, with a hat or headphones", () => {
+  const list: AccessoryRule[] = [...rules.slice(0, 3), { id: "mittens", parts: ["paws"], when: ["winter"] }, ...rules.slice(3)]
+  expect(["2026-11-30", "2027-01-20", "2028-02-29", "2027-03-01"].map((day) => wear([], day, list))).toEqual([[], ["mittens"], ["mittens"], []])
+  expect(wear([], "2026-12-20", list)).toEqual(["santa-hat", "mittens"])
+  expect(wear(["audio-playing"], "2026-12-20", list)).toEqual(["headphones", "mittens"])
+})
+
+test("only the bud that is in an ear is drawn", () => {
+  expect(drawnAs(rules, ["airpods", "santa-hat"], "left")).toEqual(["airpod-left", "santa-hat"])
+  expect(drawnAs(rules, ["airpods"], "right")).toEqual(["airpod-right"])
+})
+
+test("the cap is for the first of September, the pumpkin for the last three days of October", () => {
+  const list: AccessoryRule[] = [{ id: "graduation-cap", parts: ["top"], when: ["knowledge-day"] }, { id: "pumpkin", parts: ["top"], when: ["halloween"] }, ...rules]
+  expect(["2027-08-31", "2027-09-01", "2027-09-02"].map((day) => wear([], day, list))).toEqual([[], ["graduation-cap"], []])
+  expect(["2027-10-28", "2027-10-29", "2027-10-30", "2027-10-31", "2027-11-01"].map((day) => wear([], day, list))).toEqual([[], ["pumpkin"], ["pumpkin"], ["pumpkin"], []])
 })

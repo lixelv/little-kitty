@@ -3,9 +3,10 @@
 
 mod audio;
 mod bluetooth;
+mod buds;
 mod input;
 
-use cat_core::{AudioApp, Event, OnInput, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Sensors};
 
 pub use bluetooth::bluetooth_models;
 
@@ -13,15 +14,28 @@ pub struct MacSensors;
 
 impl Sensors for MacSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::AudioPlaying, Event::AirpodsConnected]
+        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::AirpodsConnected]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
         audio::apps()
     }
 
-    fn airpods_connected(&self) -> bool {
-        bluetooth_models().iter().any(|uid| cat_core::is_airpods(uid))
+    fn airpods(&self) -> Option<Buds> {
+        let models: Vec<u16> = bluetooth_models().iter().filter(|uid| cat_core::is_airpods(uid)).filter_map(|uid| cat_core::model_of(uid)).collect();
+        if models.is_empty() {
+            buds::forget();
+            return None;
+        }
+        buds::in_ears(&models)
+    }
+
+    fn bluetooth(&self) -> Bluetooth {
+        buds::bluetooth()
+    }
+
+    fn request_bluetooth(&self) {
+        buds::request();
     }
 
     fn input_allowed(&self) -> bool {
@@ -36,11 +50,7 @@ impl Sensors for MacSensors {
         input::secure()
     }
 
-    fn password_field(&self) -> bool {
-        input::secure()
-    }
-
-    fn start_input(&self, on: OnInput) -> bool {
+    fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         input::start(on)
     }
 }

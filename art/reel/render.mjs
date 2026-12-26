@@ -8,10 +8,10 @@ import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { createRequire } from "node:module"
 import path from "node:path"
+import { bundle } from "../bundle.mjs"
 
 const here = import.meta.dirname
 const require = createRequire(import.meta.url)
-const ts = require("typescript")
 const { chromium } = require(path.resolve(process.env.PLAYWRIGHT))
 const [, , score, sound, out, moments] = process.argv
 const FPS = 60, WORKERS = 4
@@ -21,7 +21,7 @@ const files = {
   "/score.json": ["application/json", readFileSync(score)],
   // mix.py leaves the loudness of every band beside the sound.
   "/bands.json": ["application/json", readFileSync(sound + ".json")],
-  "/cat.js": ["text/javascript", ts.transpileModule(readFileSync(path.join(here, "../../src/cat/cat-art.ts"), "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText],
+  "/cat.js": ["text/javascript", await bundle(path.join(here, "../../src/cat/cat-art.ts"))],
 }
 const server = createServer((req, res) => {
   const file = files[req.url]

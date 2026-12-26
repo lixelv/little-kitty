@@ -2,11 +2,12 @@
 #![cfg(windows)]
 
 mod audio;
-mod focus;
 mod input;
 
-use cat_core::{AudioApp, Event, OnInput, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Sensors};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+
+pub use input::left_button;
 
 pub struct WinSensors;
 
@@ -21,16 +22,22 @@ fn com() {
 
 impl Sensors for WinSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::AudioPlaying]
+        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
         audio::apps().unwrap_or_default()
     }
 
-    fn airpods_connected(&self) -> bool {
-        false
+    fn airpods(&self) -> Option<Buds> {
+        None
     }
+
+    fn bluetooth(&self) -> Bluetooth {
+        Bluetooth::default()
+    }
+
+    fn request_bluetooth(&self) {}
 
     /// Windows asks for no permission.
     fn input_allowed(&self) -> bool {
@@ -39,16 +46,12 @@ impl Sensors for WinSensors {
 
     fn request_input(&self) {}
 
-    /// Windows hides nothing: see `password_field`.
+    /// Windows hides nothing.
     fn secure_input(&self) -> bool {
         false
     }
 
-    fn password_field(&self) -> bool {
-        focus::password()
-    }
-
-    fn start_input(&self, on: OnInput) -> bool {
+    fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         input::start(on)
     }
 }

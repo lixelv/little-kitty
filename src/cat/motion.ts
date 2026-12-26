@@ -1,0 +1,105 @@
+import { eyesOf, pawPlaces, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
+
+/*
+ * Between two poses. The brain says where things belong at once; here they get there: a paw
+ * goes over to its key, the lids meet halfway, the tail and the eyes pass what lies between.
+ */
+
+/** How often to draw while something is on its way. Otherwise the brain's ticks are enough. */
+export const FRAME_MS = 33
+/** A paw is on its key by the second frame, and takes its time coming back. */
+const HIT_MS = 45
+const BACK_MS = 110
+/** Two paws side by side share an outline. */
+const PAW_COLS = 3
+/** Each step of the lids, the eyes and the tail. */
+const LID_MS = 60
+const LOOK_MS = 45
+const TAIL_MS = 70
+/** What it wears comes from this many cells above, and goes up there. */
+const HIGH = 12
+const ON_MS = 280
+const OFF_MS = 200
+
+const NEAR: Record<Tail, readonly Tail[]> = { still: ["right", "left", "up"], left: ["still"], right: ["still", "curl"], up: ["still", "curl"], curl: ["up", "right"] }
+const toward = (from: Tail, to: Tail): Tail => (NEAR[from].includes(to) ? to : (NEAR[from].find((next) => NEAR[next].includes(to)) ?? "still"))
+const closed = (eyes: Eyes) => eyes !== "open" && eyes !== "half"
+const same = (a: Place, b: Place) => a[0] === b[0] && a[1] === b[1]
+
+/** Takes the brain's view and gives the one to draw now; `moving` while the next frame will differ. */
+export function createMotion() {
+  let first = true
+  let eyes: Eyes = "open"
+  let look: Look = [0, 0]
+  let tail: Tail = "still"
+  const changed = { eyes: 0, look: 0, tail: 0 }
+  const rest = pawPlaces(null).places
+  const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0 }))
+  /** `up` is how high each was when it began to come or to go. */
+  const worn = new Map<Accessory, { since: number; leaving: boolean; up: number }>()
+  let hot = -Infinity
+
+  /** One step at a time, and no sooner than after `ms`. */
+  const step = (what: keyof typeof changed, ms: number, now: number, move: () => void) => {
+    if (now - changed[what] < ms) return
+    changed[what] = now
+    move()
+  }
+
+  return (view: CatView, now: number): { view: CatView; moving: boolean } => {
+    const { act, state } = view
+    let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "stretch" || act?.kind === "carry" || !!view.gift
+
+    const lids = view.eyes ?? eyesOf(view)
+    const swish = view.tail ?? tailOf(view)
+    if (first) {
+      eyes = lids
+      tail = swish
+      look = view.look
+      for (const what of view.wear) worn.set(what, { since: -Infinity, leaving: false, up: 0 })
+      first = false
+    }
+    if (eyes !== lids) step("eyes", LID_MS, now, () => (eyes = eyes !== "half" && lids !== "half" && closed(eyes) !== closed(lids) ? "half" : lids))
+    if (tail !== swish) step("tail", TAIL_MS, now, () => (tail = toward(tail, swish)))
+    if (!same(look, view.look)) step("look", LOOK_MS, now, () => (look = [look[0] + Math.sign(view.look[0] - look[0]), look[1] + Math.sign(view.look[1] - look[1])]))
+    moving ||= eyes !== lids || tail !== swish || !same(look, view.look)
+
+    pawPlaces(view.press, view.second).places.forEach((to, i) => {
+      const paw = paws[i]
+      if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, rest[i]) ? BACK_MS : HIT_MS })
+      // The first frame already shows it on its way.
+      const p = paw.ms ? Math.min(1, (now - paw.began + FRAME_MS / 2) / paw.ms) : 1
+      const eased = 1 - (1 - p) ** 2
+      const [x, y] = [0, 1].map((axis) => Math.round(paw.from[axis] + (paw.to[axis] - paw.from[axis]) * eased))
+      // From key to key it is lifted, not dragged.
+      paw.at = p === 1 ? paw.to : [x, paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
+      moving ||= p < 1
+    })
+    // Two that set out at different moments could meet: the one on its way keeps clear of the other.
+    const [a, b] = paws
+    if (b.at[0] - a.at[0] < PAW_COLS) {
+      if (b.at === b.to) a.at = [b.at[0] - PAW_COLS, a.at[1]]
+      else b.at = [a.at[0] + PAW_COLS, b.at[1]]
+    }
+
+    const lift: Partial<Record<Accessory, number>> = {}
+    // Whatever comes out of a box is where the view says.
+    for (const what of view.wear) if (view.lift?.[what] !== undefined) worn.set(what, { since: -Infinity, leaving: false, up: view.lift[what] })
+    for (const [what, it] of worn) {
+      if (!it.leaving && !view.wear.includes(what)) Object.assign(it, { leaving: true, since: now })
+      if (it.leaving && now - it.since >= OFF_MS) worn.delete(what)
+    }
+    // One thing makes room before another comes.
+    if (![...worn.values()].some((it) => it.leaving)) for (const what of view.wear) if (!worn.has(what)) worn.set(what, { since: now, leaving: false, up: HIGH })
+    for (const [what, it] of worn) {
+      const p = Math.min(1, (now - it.since) / (it.leaving ? OFF_MS : ON_MS))
+      const up = view.lift?.[what] ?? Math.round(it.leaving ? it.up + (HIGH - it.up) * p * p : it.up * (1 - p * p))
+      if (up) lift[what] = up
+      if (!it.leaving && p === 1) it.up = up
+      moving ||= it.leaving || p < 1
+    }
+
+    if (state === "warm" || state === "flow") hot = now
+    return { view: { ...view, eyes, tail, look, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, cooled: (now - hot) / 100 }, moving }
+  }
+}

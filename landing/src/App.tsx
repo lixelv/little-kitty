@@ -1,13 +1,13 @@
-import { activeEvents, type EventId } from "@app/rules"
+import { activeEvents } from "@app/rules"
 import { Check } from "lucide-react"
 import { useCallback, useState, type ReactNode } from "react"
 
 import { Cat, type Trick } from "@/components/cat"
 import { DownloadButton } from "@/components/download-button"
-import { Switch } from "@/components/ui/switch"
+import { FittingRoom } from "@/components/fitting-room"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { downloadUrl } from "@/lib/download"
-import { fit } from "@/lib/fitting"
+import { fittingOf, outfit } from "@/lib/fitting"
 import { useMedia } from "@/lib/use-media"
 import { cn } from "cn"
 
@@ -15,15 +15,15 @@ const MAC = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
 const WINDOWS = downloadUrl(import.meta.env.VITE_WINDOWS_DOWNLOAD_URL)
 const WIDTH = "mx-auto w-full max-w-5xl px-5 sm:px-8"
 
-const today = activeEvents([], new Date())
 /** By the date, as in the app: in December it wears the hat. */
-const TODAY = fit(today).wear
+const TODAY = [...activeEvents([], new Date())]
+const { wear: WEAR, kind: KIND } = outfit(fittingOf(TODAY))
 
 const TRICKS: { id: Trick; mouse: string; touch?: string; what: string; className?: string }[] = [
   { id: "type", mouse: "Печатай", touch: "Тапай по клавиатуре", what: "Лапы бьют по клавишам вместе с тобой." },
   { id: "look", mouse: "Двигай курсор", what: "Котик следит за ним взглядом." },
   { id: "ear", mouse: "Нажми кнопку мыши", what: "Ушко с той же стороны прижмётся." },
-  { id: "burn", mouse: "Печатай быстро", touch: "Тапай быстро", what: "Через несколько секунд он загорится.", className: "motion-reduce:hidden" },
+  { id: "burn", mouse: "Печатай быстро", touch: "Тапай быстро", what: KIND === "snow" ? "Через несколько секунд пойдёт снег." : "Через несколько секунд он загорится.", className: "motion-reduce:hidden" },
 ]
 
 function Hero() {
@@ -45,7 +45,7 @@ function Hero() {
               Бесплатно. Нужны macOS 14.2+ и Apple Silicon или 64-битная Windows 10 либо 11.
             </p>
           </div>
-          <Cat wear={TODAY} light={light} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
+          <Cat wear={WEAR} kind={KIND} light={light} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
         </div>
       </div>
       <ul className={cn(WIDTH, "grid gap-x-8 gap-y-6 py-8 sm:grid-cols-2 lg:grid-cols-4")}>
@@ -64,84 +64,30 @@ function Hero() {
   )
 }
 
-const EVENTS: { id: EventId; name: string; what: string }[] = [
-  { id: "audio-playing", name: "Играет музыка", what: "Наушники. Звонки и уведомления не считаются." },
-  { id: "airpods-connected", name: "Подключены AirPods", what: "AirPods в ушках, даже без музыки. Только на Mac." },
-  { id: "new-year", name: "Новый год", what: "Шапка, с 1 декабря по 10 января." },
-]
-const COLORS = { system: "Как в системе", black: "Чёрный", white: "Белый" }
-type Color = keyof typeof COLORS
-
 function Fitting() {
-  const systemLight = useMedia("(prefers-color-scheme: light)")
-  const [events, setEvents] = useState<ReadonlySet<EventId>>(new Set([...today, "audio-playing"]))
-  const [color, setColor] = useState<Color>("system")
-  const { wear, names } = fit(events)
-  const toggle = (id: EventId, on: boolean) => {
-    const next = new Set(events)
-    if (on) next.add(id)
-    else next.delete(id)
-    setEvents(next)
-  }
-
   return (
-    <Section title="Переодевается сам" lead="Котик замечает, что происходит на компьютере, и подбирает, что надеть. Попробуй за него.">
-      <div className="grid overflow-hidden rounded-xl border md:grid-cols-2">
-        <div className="flex flex-col divide-y">
-          {EVENTS.map(({ id, name, what }) => (
-            <label key={id} htmlFor={id} className="flex flex-1 cursor-pointer items-center justify-between gap-6 p-5">
-              <span>
-                <span className="block font-medium">{name}</span>
-                <span id={`${id}-what`} className="mt-0.5 block text-sm text-muted-foreground">
-                  {what}
-                </span>
-              </span>
-              <Switch id={id} aria-describedby={`${id}-what`} checked={events.has(id)} onCheckedChange={(on) => toggle(id, on)} />
-            </label>
-          ))}
-          <div className="flex flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5">
-            <span id="color" className="font-medium">
-              Цвет
-            </span>
-            <ToggleGroup type="single" variant="outline" spacing={0} aria-labelledby="color" value={color} onValueChange={(next) => next && setColor(next as Color)}>
-              {Object.entries(COLORS).map(([id, name]) => (
-                <ToggleGroupItem key={id} value={id}>
-                  {name}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
-        </div>
-        <div className="flex flex-col border-t bg-card md:border-t-0 md:border-l">
-          <div className="flex flex-1 items-end justify-center border-b pt-6">
-            <Cat wear={wear} light={color === "system" ? systemLight : color === "white"} className="w-[198px] sm:w-[242px]" />
-          </div>
-          <p aria-live="polite" className="p-4 text-center text-sm text-muted-foreground">
-            Сейчас надето: <span className="text-foreground">{names}</span>
-          </p>
-        </div>
-      </div>
-      <p className="mt-4 text-sm text-muted-foreground">Порядок, условия, цвет и вид наушников меняются в настройках.</p>
+    <Section title="Переодевается сам" lead="Котик замечает праздники, зиму и музыку. Примерь на него всё, что у него есть.">
+      <FittingRoom today={TODAY} />
+      <p className="mt-4 max-w-prose text-sm text-muted-foreground">
+        В приложении сезонные вещи, наушники, снег и красное пламя есть с самого начала. Остальное открывается, пока ты печатаешь: бантик через 15 минут, лёд через 100 часов. Что и когда надевать, выбирается в настройках.
+      </p>
     </Section>
   )
 }
 
 const PRIVACY = [
+  { title: "Нажатия не сохраняются", text: "Котик узнаёт о нажатии, двигает лапой и забывает. Ни клавиши, ни слова, ни их число в файл не попадают. Записывается только, сколько минут ты печатал и что за это открылось." },
+  { title: "Пароли", text: "Когда ты вводишь пароль, на Mac система скрывает нажатия и от котика." },
   {
-    title: "Считает, а не записывает подряд",
-    text: "В файл на твоём компьютере попадает, сколько раз нажаты каждая клавиша и кнопка мыши и сколько раз набрано каждое слово. Ни порядка, ни времени там нет.",
+    title: "Нажатия не уходят в интернет",
+    text: "В сеть приложение выходит только за новой версией: спрашивает у GitHub, не вышла ли она, и скачивает её, если ты нажмёшь «Обновить». Эта страница тоже никуда не отправляет то, что ты здесь печатаешь.",
   },
-  {
-    title: "Пароли пропускает, но не всегда",
-    text: "Слова из полей для пароля в счёт не идут, а на Mac система скрывает там и сами нажатия. Но пароль из одних букв, набранный в обычном поле или в терминале, котик примет за слово.",
-  },
-  { title: "Ничего не уходит в интернет", text: "Приложение вообще не выходит в сеть. Эта страница тоже никуда не отправляет то, что ты здесь печатаешь." },
   { title: "Звук никто не слушает", text: "Котик только спрашивает у системы, играет ли сейчас какая-то программа. Сам звук он не записывает." },
 ]
 
 function Privacy() {
   return (
-    <Section title="Всё остаётся на твоём компьютере" lead="Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата. Ещё он ведёт счёт нажатиям, кликам и словам.">
+    <Section title="Всё остаётся на твоём компьютере" lead="Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата.">
       <dl className="grid gap-8 md:grid-cols-2">
         {PRIVACY.map(({ title, text }) => (
           <div key={title}>

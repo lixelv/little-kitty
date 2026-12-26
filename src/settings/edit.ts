@@ -1,4 +1,5 @@
-import type { AccessoryId, AccessoryRule, Config, EventId, HeadphoneStyle } from "../rules"
+import { isThing, type Style } from "../cat/things"
+import type { AccessoryId, AccessoryRule, Config, EventId, Part } from "../rules"
 
 /* What the settings do to config.json. Each gives a new copy. */
 
@@ -8,14 +9,52 @@ export function move(rules: readonly AccessoryRule[], from: number, to: number):
   return [...rest.slice(0, to), rules[from], ...rest.slice(to)]
 }
 
+const shares = (a: AccessoryRule, b: AccessoryRule) => a.id !== b.id && b.id !== "none" && a.parts.some((part) => b.parts.includes(part))
+const never = (rule: AccessoryRule, event: EventId): AccessoryRule => ({ ...rule, when: rule.when.filter((e) => e !== event) })
+
+/** Only one thing can be on a part of the body always: whatever was there gives way. */
+const wearAlways = (rules: readonly AccessoryRule[], rule: AccessoryRule): AccessoryRule[] =>
+  rules.map((r) => (r === rule ? { ...r, when: [...never(r, "always").when, "always"] } : shares(rule, r) ? never(r, "always") : r))
+
 export function toggleEvent(rules: readonly AccessoryRule[], id: AccessoryId, event: EventId): AccessoryRule[] {
-  return rules.map((r) => {
-    if (r.id !== id || id === "none") return r
-    return { ...r, when: r.when.includes(event) ? r.when.filter((e) => e !== event) : [...r.when, event] }
-  })
+  const rule = rules.find((r) => r.id === id)
+  if (!rule || id === "none") return [...rules]
+  if (!rule.when.includes(event) && event === "always") return wearAlways(rules, rule)
+  return rules.map((r) => (r !== rule ? r : r.when.includes(event) ? never(r, event) : { ...r, when: [...r.when, event] }))
 }
 
-export const setStyle = (rules: readonly AccessoryRule[], style: HeadphoneStyle): AccessoryRule[] => rules.map((r) => (r.id === "headphones" ? { ...r, style } : r))
+/** Where a thing is chosen, if it takes more than one part: a hat with ears is a hat, headphones are for the ears. */
+export const homeOf = ({ id, parts }: AccessoryRule): Part => (isThing(id) && parts.includes("top") ? "top" : parts[0])
+
+/** What the cat always has on this part of the body, unless something above it in the list takes its place. */
+export function chosen(rules: readonly AccessoryRule[], part: Part): AccessoryId | null {
+  const end = rules.findIndex((r) => r.id === "none")
+  return rules.slice(0, end < 0 ? undefined : end).find((r) => r.parts.includes(part) && r.when.includes("always"))?.id ?? null
+}
+
+/** From now on it always wears this there, or nothing. */
+export function choose(rules: readonly AccessoryRule[], part: Part, id: AccessoryId | null): AccessoryRule[] {
+  if (id === null) return rules.map((r) => (r.id !== "none" && r.parts.includes(part) ? never(r, "always") : r))
+  const picked = wearAlways(rules, rules.find((r) => r.id === id)!)
+  // Under `none` nothing is worn: it comes up, but not over what the holidays, the winter and music bring.
+  const [at, end] = [id, "none"].map((what) => picked.findIndex((r) => r.id === what))
+  return end >= 0 && at > end ? move(picked, at, end) : picked
+}
+
+/** How a thing looks on such a day, or as a rule. The same look as usual is no look of its own. */
+export function setStyle(rules: readonly AccessoryRule[], id: AccessoryId, look?: Style, day?: EventId): AccessoryRule[] {
+  return rules.map((rule) => {
+    if (rule.id !== id) return rule
+    const { style, styles, ...rest } = rule
+    const usual = day ? style : look
+    const own = { ...styles }
+    if (day) {
+      delete own[day]
+      if (look !== style) own[day] = look ?? null
+    }
+    return { ...rest, ...(usual && { style: usual }), ...(Object.keys(own).length > 0 && { styles: own }) }
+  })
+}
 
 export function setIgnored(config: Config, bundleId: string, on: boolean): Config {
   const others = config.audio.ignore.filter((id) => id !== bundleId)

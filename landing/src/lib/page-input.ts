@@ -20,6 +20,7 @@ export function listenPage(input: (e: InputEvent) => void, signal: AbortSignal) 
     input({ kind: "buttons", held })
   }
   for (const type of ["pointerdown", "pointermove", "pointerup"] as const) addEventListener(type, buttons, on)
+  addEventListener("wheel", () => input({ kind: "scroll" }), on)
   // Neither another window nor the system's menu says when the key or the button is let go.
   const reset = () => {
     held = 0

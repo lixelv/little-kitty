@@ -12,8 +12,9 @@ mod follow;
 mod panel;
 mod state;
 mod tray;
+mod update;
 
-use cat_core::{ConfigStore, StatsStore};
+use cat_core::{ConfigStore, ProgressStore};
 use tauri::{Manager, RunEvent};
 
 fn main() {
@@ -24,23 +25,36 @@ fn main() {
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app)));
     builder
-        .invoke_handler(tauri::generate_handler![commands::get_state, commands::save_config, commands::request_input, commands::show_menu])
+        .invoke_handler(tauri::generate_handler![
+            commands::get_state,
+            commands::save_config,
+            commands::request_input,
+            commands::request_bluetooth,
+            commands::show_menu,
+            commands::check_update,
+            commands::install_update,
+            commands::open_releases,
+            commands::take_prize,
+            commands::open_all,
+            commands::grab
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let folder = app.path().app_data_dir()?;
-            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), StatsStore::open(folder.clone(), state::year())));
+            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json"))));
             let place = folder.join("window.json");
             panel::open(app.handle(), follow::first_place(app.handle(), &place))?;
             tray::create(app.handle())?;
             follow::watch(app.handle().clone(), place);
             state::watch(app.handle().clone());
+            update::watch(app.handle().clone());
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("the app could not start")
         .run(|app, event| match event {
-            RunEvent::Exit => state::save_stats(app),
+            RunEvent::Exit => state::save_progress(app),
             // Closing the settings is not quitting.
             #[cfg(windows)]
             RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),

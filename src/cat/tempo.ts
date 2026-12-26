@@ -15,8 +15,8 @@ export function createTempo() {
   let heat = 0
   let last = 0
   let tempo: Tempo = "idle"
-  const cool = (now: number) => {
-    heat *= Math.exp(-(now - last) / FADE_MS)
+  const cool = (now: number, haste = 1) => {
+    heat *= Math.exp((-(now - last) * haste) / FADE_MS)
     last = now
   }
   return {
@@ -27,8 +27,9 @@ export function createTempo() {
       else if (heat >= WARM.enter && tempo === "idle") tempo = "warm"
       return tempo
     },
-    check(now: number) {
-      cool(now)
+    /** `haste`: since the last time it cooled that many times faster. */
+    check(now: number, haste = 1) {
+      cool(now, haste)
       if (tempo === "flow" && heat < FLOW.leave) tempo = "warm"
       if (tempo === "warm" && heat < WARM.leave) tempo = "idle"
       return tempo

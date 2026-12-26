@@ -1,16 +1,22 @@
 import type { Accessory } from "./cat/cat-art"
+import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
-export type EventId = "always" | "new-year" | "audio-playing" | "airpods-connected"
-export type Part = "ears" | "top"
-export type AccessoryId = "airpods" | "headphones" | "santa-hat" | "none" | "crown"
-export type HeadphoneStyle = "max" | "mono"
+export type EventId = "always" | "new-year" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "airpods-connected"
+/** "fire" is what typing fast does to it. */
+export type Part = "ears" | "top" | "paws" | "neck" | "fire"
+export type FireKind = "red" | "blue" | "snow" | "ice"
+export type FireId = `fire-${FireKind}`
+export type AccessoryId = "airpods" | "headphones" | "mittens" | "none" | ThingId | FireId
 
 /** One line of the list in config.json. */
 export interface AccessoryRule {
   id: AccessoryId
   parts: Part[]
   when: EventId[]
-  style?: HeadphoneStyle
+  /** Without it the thing looks as it did at first. */
+  style?: Style
+  /** How it looks while one of its conditions holds, if not as usual; null is as it did at first. */
+  styles?: Partial<Record<EventId, Style | null>>
 }
 
 /** config.json, the same as `Config` in cat-core. */
@@ -23,47 +29,137 @@ export interface Config {
   accessories: AccessoryRule[]
 }
 
+/** A newer version of the app. */
+export interface Update {
+  version: string
+  installing: boolean
+  /** Why the last try failed. */
+  error: string | null
+}
+
+/** How the last question about a newer version went. "idle": not asked yet, or there is an `Update`. */
+export type Check = "idle" | "checking" | "latest" | "failed"
+
+/** Which AirPods are in the ears; "both" also when nobody knows. */
+export type Buds = "both" | "left" | "right"
+/** May the app listen to Bluetooth? Without it nobody knows which bud is in an ear. "unasked": the user has not been asked yet. */
+export type Bluetooth = "unasked" | "denied" | "allowed"
+
+export type Rarity = "common" | "rare" | "epic" | "legendary"
+/** What typing opens: an accessory or its style. */
+export type PrizeId = Exclude<AccessoryId, "none"> | Styled
+/** `at` is after how many minutes of typing it comes. */
+export interface Prize {
+  id: PrizeId
+  rarity: Rarity
+  at: number
+}
+
+/** What typing has opened. */
+export interface Progress {
+  minutes: number
+  open: PrizeId[]
+  /** The secret was entered: nothing is locked. */
+  all: boolean
+  /** Earned, but the cat has not shown it yet. */
+  due: PrizeId | null
+}
+
 /** What the app tells its pages. */
 export interface AppState {
   config: Config
   /** What is wrong with the file; `config` is then the last good one. */
   configError: string | null
-  /** The system's events that are on: "always" and "new-year" are ours. */
+  /** The system's events that are on: "always" and those of the calendar are ours. */
   events: EventId[]
+  buds: Buds
+  bluetooth: Bluetooth
   /** The events this system can notice. */
   supported: EventId[]
   inputAllowed: boolean
   /** Bundle ids of the apps that play now. */
   playingApps: string[]
+  update: Update | null
+  check: Check
+  progress: Progress
+  /** All there is to open, in the order in which it comes. */
+  prizes: Prize[]
 }
 
 /** December and the first ten days of January. */
 const newYear = (date: Date) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 10)
 
+/** December, January and February. */
+const winter = (date: Date) => [11, 0, 1].includes(date.getMonth())
+
 export function activeEvents(system: readonly EventId[], date: Date): Set<EventId> {
   const active = new Set<EventId>(["always", ...system])
   if (newYear(date)) active.add("new-year")
+  if (winter(date)) active.add("winter")
+  if (date.getMonth() === 8 && date.getDate() === 1) active.add("knowledge-day")
+  if (date.getMonth() === 9 && date.getDate() >= 29) active.add("halloween")
   return active
 }
 
-/** Down the list: an accessory is worn when one of its conditions holds and all its parts are still free. `none` ends the list. */
-export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<EventId>): AccessoryId[] {
+/** Is it open? What is no prize always was. */
+export type Opened = (id: PrizeId) => boolean
+const everything: Opened = () => true
+
+export function openedBy({ all, open }: Pick<Progress, "all" | "open">, prizes: readonly Prize[]): Opened {
+  const locked = new Set(all ? [] : prizes.map((prize) => prize.id).filter((id) => !open.includes(id)))
+  return (id) => !locked.has(id)
+}
+
+/** Down the list: an accessory is worn when one of its conditions holds and all its parts are still free. `none` ends the list, what is locked is not there. */
+export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<EventId>, opened = everything): AccessoryId[] {
   const taken = new Set<Part>()
   const on: AccessoryId[] = []
   for (const { id, parts, when } of rules) {
     if (id === "none") break
-    if (!when.some((event) => active.has(event)) || parts.some((part) => taken.has(part))) continue
+    if (!opened(id) || !when.some((event) => active.has(event)) || parts.some((part) => taken.has(part))) continue
     for (const part of parts) taken.add(part)
     on.push(id)
   }
   return on
 }
 
-/** The accessories as the drawing knows them. */
-export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[]): Accessory[] {
+/** The fewer days an event has, the more its look counts. */
+const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "audio-playing", "winter"]
+
+/** The conditions of a thing that may have a look of their own, the one that counts first. */
+export const ownDays = ({ when }: AccessoryRule): EventId[] => RAREST.filter((event) => when.includes(event))
+
+/** How a thing looks on such a day, or as a rule. Without a style it is as it came, and a locked one is as usual. */
+export function lookOn({ id, style, styles }: AccessoryRule, day?: EventId, opened = everything): Style | undefined {
+  const own = day && styles?.[day]
+  return own === undefined || (own && !opened(`${id}-${own}` as PrizeId)) ? style : (own ?? undefined)
+}
+
+/** The rules with the look that each thing has now: what a holiday brings may be another one than usual. */
+export const asToday = (rules: readonly AccessoryRule[], active: ReadonlySet<EventId>, opened = everything): AccessoryRule[] =>
+  rules.map((rule) => ({ ...rule, style: lookOn(rule, ownDays(rule).find((event) => active.has(event)), opened) }))
+
+/** Something new is on the cat, or in a box on its head: without the rules for what is in its way. */
+export function roomFor(rules: readonly AccessoryRule[], { id, boxed }: { id: PrizeId; boxed: boolean }): AccessoryRule[] {
+  const parts: Part[] = [...(boxed ? (["top"] as const) : []), ...(rules.find((rule) => rule.id === split(id).id)?.parts ?? [])]
+  return rules.filter((rule) => rule.id === "none" || !rule.parts.some((part) => parts.includes(part)))
+}
+
+/** The accessories as the drawing knows them, a locked style as the plain one. A bud is on the same side as the user's own, as in a mirror. */
+export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything): Accessory[] {
   return ids.flatMap((id): Accessory[] => {
-    if (id === "none") return []
-    if (id !== "headphones") return [id]
-    return [`headphones-${rules.find((r) => r.id === id)?.style ?? "max"}`]
+    if (id === "none" || isFire(id)) return []
+    if (id === "airpods") return buds === "both" ? ["airpod-left", "airpod-right"] : [`airpod-${buds}`]
+    const style = rules.find((r) => r.id === id)?.style
+    const styled = `${id}-${style}` as Styled
+    if (style && opened(styled)) return [styled]
+    return [id === "headphones" ? "headphones-mono" : id]
   })
 }
+
+const isFire = (id: AccessoryId | PrizeId): id is FireId => id.startsWith("fire-")
+/** The kind of fire, if it is one. */
+export const fireIn = (id: AccessoryId | PrizeId) => (isFire(id) ? (id.slice(5) as FireKind) : null)
+
+/** How the cat burns, of what is on: null is not at all. */
+export const fireOf = (on: readonly AccessoryId[]): FireKind | null => on.map(fireIn).find(Boolean) ?? null

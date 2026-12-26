@@ -1,18 +1,12 @@
-// Transpiles a cat-art file and plays scenes through its real drawCat. Prints JSON: {scene: [[ms, [[x,y,color]…]]…], in half cells}
-import { readFileSync, writeFileSync, mkdtempSync } from "node:fs"
-import { createRequire } from "node:module"
-import { tmpdir } from "node:os"
+// Takes a cat-art file and plays scenes through its real drawCat. Prints JSON: {scene: [[ms, [[x,y,color]…]]…], in half cells}
 import path from "node:path"
+import { load } from "./bundle.mjs"
 const [,, src, light, only] = process.argv
-const ts = createRequire(import.meta.url)(path.resolve(process.env.TS_LIB))
-const js = ts.transpileModule(readFileSync(src, "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText
-const file = path.join(mkdtempSync(path.join(tmpdir(), "cat-")), "cat.mjs")
-writeFileSync(file, js)
-const { drawCat, CatFire, keyPlace, COLS, ROWS } = await import(file)
+const { drawCat, CatFire, keyPlace, COLS, ROWS } = await load(path.resolve(src))
 let seed = 7
 Math.random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
 
-const base = { state: "idle", tick: 5, since: 100, look: [0, 0], typing: false, press: null, ears: [false, false], wear: [], light: light === "1", fire: null }
+const base = { state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: light === "1", fire: null }
 function shot(view) {
   const cells = new Map()
   drawCat({ fillStyle: "", clearRect() { cells.clear() }, fillRect(x, y, w) { for (let j = 0; j < 2 * w; j++) for (let i = 0; i < 2 * w; i++) cells.set(2 * x + i + "," + (2 * y + j), this.fillStyle) } }, { ...base, ...view })
@@ -22,12 +16,12 @@ const codes = [..."polycode"].map((c) => "Key" + c.toUpperCase()).concat("Space"
 /** Typing like in the app: a press is 130 ms, then the paws wait over the keys. */
 const typing = (extra = () => ({}), start = 0) => codes.flatMap((code, i) => {
   const t = start + i * 2.5
-  return [[130, shot({ typing: true, press: keyPlace(code), tick: Math.floor(t), ...extra(t) })], [120, shot({ typing: true, tick: Math.floor(t + 1.3), ...extra(t + 1.3) })]]
+  return [[130, shot({ press: keyPlace(code), tick: Math.floor(t), ...extra(t) })], [120, shot({ tick: Math.floor(t + 1.3), ...extra(t + 1.3) })]]
 })
 const ticks = (n, view) => Array.from({ length: n }, (_, tick) => [100, shot({ tick, ...view(tick) })])
 const looks = [[0, 0], [-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1]]
 const styles = ["mono", "max"]
-const sets = { none: [], "santa-hat": ["santa-hat"], crown: ["crown"], airpods: ["airpods"], "airpods+santa-hat": ["airpods", "santa-hat"], ...Object.fromEntries(styles.map((s) => ["headphones-" + s, ["headphones-" + s]])) }
+const sets = { none: [], "santa-hat": ["santa-hat"], crown: ["crown"], airpods: ["airpod-left", "airpod-right"], "airpods+santa-hat": ["airpod-left", "airpod-right", "santa-hat"], ...Object.fromEntries(styles.map((s) => ["headphones-" + s, ["headphones-" + s]])) }
 const poses = {
   sit: (w) => ticks(48, () => w),
   look: (w) => ticks(72, (t) => ({ ...w, look: looks[Math.floor(t / 8) % 9] })),

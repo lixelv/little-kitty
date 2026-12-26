@@ -21,7 +21,7 @@ fn main() {
         println!("Input Monitoring is not allowed for this terminal yet: allow it in System Settings and run again");
         MacSensors.request_input();
     } else {
-        listening = MacSensors.start_input(Box::new(move |event, _| {
+        listening = MacSensors.start_input(Box::new(move |event| {
             if matches!(event, InputEvent::KeyDown { repeat: false, .. }) {
                 count.fetch_add(1, Ordering::Relaxed);
             }
