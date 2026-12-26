@@ -231,7 +231,8 @@ mod tests {
 
     #[test]
     fn an_older_file_gets_the_new_things_and_keeps_the_rest() {
-        let new = approved();
+        // Git may end the lines of the list as Windows does.
+        let new = approved().replace('\r', "");
         let (from, to) = (new.find(r#"{ "id": "graduation-cap""#).unwrap(), new.find(r#"{ "id": "none""#).unwrap());
         let old = format!("{}{}", &new[..from], &new[to..]);
         assert_eq!(Config::parse(&old).unwrap(), Config::default());
