@@ -74,11 +74,11 @@ export interface Media {
 /** What is in the clipboard, the same as `Clip` in cat-core. The contents the pages are never told. */
 export interface Clip {
   /** "none" also for passwords and for what the cat has no picture for. */
-  kind: "none" | "file" | "files" | "text"
+  kind: "none" | "file" | "files" | "text" | "image"
   /** Another number is another copy, even of the same. */
   count: number
-  /** "start": it was there before the cat looked; "drop": it was dropped on the cat. */
-  from: "start" | "copy" | "drop"
+  /** "start": it was there before the cat looked; "drop": it was dropped on the cat; "shot": a screenshot, and that is not in the clipboard. */
+  from: "start" | "copy" | "drop" | "shot"
 }
 
 /** The language that is typed, the same as `Layout` in cat-core: its code, and what it calls itself. Another `count` is another change, 0 is how it was at the start. */
@@ -128,6 +128,8 @@ export interface AppState {
   events: EventId[]
   media: Media
   clip: Clip
+  /** The system saves a screenshot only after a few seconds, for it shows it in the corner. */
+  shotsWait: boolean
   layout: Layout | null
   volume: Volume | null
   /** There is a way out into the network. */

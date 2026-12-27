@@ -2,7 +2,7 @@ import type { Clip } from "../rules"
 import type { InputEvent } from "./brain"
 import type { CatView, Place } from "./cat-art"
 import { DESK } from "./grid"
-import { FOLDER, NOTE, PICKED, PICTURES, SHEET, squeezed, TWO, type ParcelKind } from "./parcel-art"
+import { FOLDER, NOTE, PHOTO, PICKED, PICTURES, SHEET, squeezed, TWO, type ParcelKind } from "./parcel-art"
 import type { Art, Dye } from "./things"
 
 /*
@@ -45,6 +45,8 @@ const PASTED = 390
 /** The files come one after the other, and each takes so long. */
 const POPS = [0, 470, 940]
 const POP_MS = 220
+/** A picture comes in this time: nobody waits for it. */
+const PHOTO_MS = 200
 /** A line of the note is written in this time. */
 const LINE_MS = 190
 /** Dropped, it falls into the paws; then text folds into a note, and files go into a folder. */
@@ -105,6 +107,9 @@ type Doing =
 export function createParcel(mac: boolean) {
   let kind: ParcelKind | null = null
   let count: number | null = null
+  /** What it holds is a screenshot, and this is in the clipboard. */
+  let beneath: ParcelKind | null = null
+  let shot = false
   let p = 2
   let doing: Doing | null = null
   /** What makes room for the next one: it goes into the keyboard from the paws, or behind the cat. */
@@ -136,17 +141,19 @@ export function createParcel(mac: boolean) {
   const carrying = (p: number): Pair => both(holding(art()), ASIDE, p / 0.5)
   /** How many files have come, and the picture of so many. */
   const popped = (t: number) => POPS.filter((from) => t >= from + POP_MS).length
+  /** What falls into its paws. */
+  const dropped = () => ({ text: PICKED, files: TWO, image: PHOTO, file: SHEET })[kind ?? "file"]
   const pile = (n: number) => (n < 2 ? SHEET : n === 2 ? TWO : FOLDER)
-  const popLasts = () => (kind === "file" ? 450 : kind === "files" ? POPS[2] + POP_MS + 100 : 100 + NOTE.length * LINE_MS + 200)
+  const popLasts = () => (kind === "image" ? PHOTO_MS : kind === "file" ? 450 : kind === "files" ? POPS[2] + POP_MS + 100 : 100 + NOTE.length * LINE_MS + 200)
   const foldAt = () => FALL_MS + (kind === "files" ? 500 : 250)
-  const catchLasts = () => (kind === "file" ? FALL_MS + 200 : foldAt() + FOLD_MS)
+  const catchLasts = () => (kind === "file" || kind === "image" ? FALL_MS + 200 : foldAt() + FOLD_MS)
 
   /** What there is of it while it comes, and where the paws are. */
   function coming(now: number): { pieces: Piece[]; hands: Pair | null } {
     const t = now - doing!.at
     const front = (art: Art, [x, y]: Place): Piece => ({ art, x, y, front: true })
     if (doing!.kind === "catch") {
-      const brought = kind === "text" ? PICKED : kind === "files" ? TWO : SHEET
+      const brought = dropped()
       const [x, y] = heldAt(brought)
       const hands = t < 170 ? both(READY, REACH, phase(t, 50, 170)) : both(REACH, holding(t < foldAt() ? brought : art()), soft(phase(t, 170, FALL_MS + 100)))
       if (t < FALL_MS) return { pieces: [front(brought, mix(doing!.from, [x, y + 1], phase(t, 0, FALL_MS) ** 2))], hands }
@@ -162,6 +169,10 @@ export function createParcel(mac: boolean) {
       const rows = Math.round(fold * FOLDER.length)
       if (kind === "files" && rows > 0) pieces.push(front(FOLDER, [heldAt(FOLDER)[0], DESK + 1 - rows]))
       return { pieces, hands }
+    }
+    if (kind === "image") {
+      const [x, y] = heldAt(PHOTO)
+      return { pieces: [front(PHOTO, [x, y + Math.round(PHOTO.length * (1 - rise(t / PHOTO_MS)))])], hands: t < 60 ? null : holding(PHOTO) }
     }
     if (kind === "file") {
       const [x, y] = heldAt(SHEET)
@@ -202,7 +213,7 @@ export function createParcel(mac: boolean) {
   }
   const begin = (what: "pop" | "catch", now: number) => {
     // Under the pointer, as far as the window goes.
-    const brought = kind === "text" ? PICKED : kind === "files" ? TWO : SHEET
+    const brought = dropped()
     const from: Place = [Math.max(0, Math.min(21, Math.round(mouse.x) + 1 - brought[0].length + 4)), Math.max(0, Math.round(mouse.y) - 4)]
     doing = what === "pop" ? { kind: "pop", at: now } : { kind: "catch", at: now, from }
     p = 0
@@ -224,10 +235,29 @@ export function createParcel(mac: boolean) {
     count = number
     if (what === kind && doing?.kind === "pop" && now - doing.at < TWICE_MS) return
     makeRoom(now)
+    if (from === "shot") beneath = shot ? beneath : kind
+    shot = from === "shot"
     kind = what === "none" ? null : what
     late = null
     over = false
     if (kind && !first && from !== "start") late = { at: now, doing: from === "drop" ? "catch" : "pop" }
+  }
+
+  /** A screenshot makes way for what is in the clipboard, and comes back. */
+  const paste = (now: number) => {
+    if (!beneath || away || taken !== null) return
+    if (doing?.kind === "slam") doing.again = now - doing.at > OUT
+    else {
+      const from = late ? 2 : p
+      late = doing = null
+      if (from < 2) {
+        const { at: [x, y] } = placed(art(), from)
+        old = { art: art(), p: Math.max(from, 0.01), x, y, at: now }
+      }
+      doing = { kind: "slam", at: now, p: 2, art: PICTURES[beneath], again: false }
+      p = 2
+    }
+    until = now + IN + HOLD_MS
   }
 
   return {
@@ -237,6 +267,7 @@ export function createParcel(mac: boolean) {
       if (e.kind !== "key-down" || e.repeat) return
       const command = mac ? e.meta : e.ctrl
       if (e.code === "KeyV" && command && !e.alt && !(mac && e.ctrl)) {
+        if (shot) return paste(now)
         if (!kind || late || taken !== null) return
         if (away) {
           pasted = now
@@ -359,9 +390,9 @@ export function createParcel(mac: boolean) {
         }
       }
       const leaving = pieces.length
-      const show = (at: number, up = 0) => {
-        const { at: [x, y], front } = placed(art(), at)
-        pieces.push({ art: art(), x, y: y - (front ? up : 0), front })
+      const show = (at: number, up = 0, what = art()) => {
+        const { at: [x, y], front } = placed(what, at)
+        pieces.push({ art: what, x, y: y - (front ? up : 0), front })
       }
       if (doing?.kind === "slam") {
         const t = now - doing.at
@@ -369,7 +400,7 @@ export function createParcel(mac: boolean) {
         const pressed: Pair = [[4, DESK], [11, DESK]]
         if (t < UP && doing.y === undefined) {
           const at = doing.p * (1 - phase(t, OUT, UP))
-          show(at, Math.round(2 * phase(t, (OUT + UP) / 2, UP)))
+          show(at, Math.round(2 * phase(t, (OUT + UP) / 2, UP)), doing.art)
           // Those that hold it already only rise with it.
           hands = doing.p < 0.5 ? both(carrying(doing.p), high, soft(phase(t, OUT, UP))) : t < OUT ? null : at > 0.5 ? ASIDE : both(ASIDE, high, soft(phase(t, (OUT + UP) / 2, UP)))
         } else if (t < IN) {

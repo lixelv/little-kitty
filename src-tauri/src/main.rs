@@ -31,6 +31,7 @@ fn main() {
             commands::save_config,
             commands::request_input,
             commands::request_bluetooth,
+            commands::instant_shots,
             commands::show_menu,
             commands::check_update,
             commands::install_update,

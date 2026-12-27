@@ -79,7 +79,7 @@ pub fn give_sticker(app: &AppHandle, file: PathBuf, _: &[u8], _: (f64, f64, f64,
 }
 
 /// The user takes what the cat holds. Windows shows its own pointer instead of the picture. When it is over, the page is told by `given`.
-pub fn give(app: &AppHandle, _: &[u8], _: (f64, f64, f64, f64)) -> bool {
+pub fn give(app: &AppHandle, _: Option<PathBuf>, _: &[u8], _: (f64, f64, f64, f64)) -> bool {
     let app = app.clone();
     // It lasts as long as the drag, and the web view allows no such thing inside a call of the page. The page's call comes on
     // this very thread, from which the closure would run at once: only from another one is it put in the queue.
@@ -92,6 +92,9 @@ pub fn give(app: &AppHandle, _: &[u8], _: (f64, f64, f64, f64)) -> bool {
     });
     true
 }
+
+/// Here a picture is given as it is, without a file.
+pub fn forget_picture(_: &AppHandle) {}
 
 /// The cat is of another size now, and here. The least size goes first, or it would not get smaller.
 pub fn set_size(app: &AppHandle, size: (f64, f64), place: (f64, f64)) {

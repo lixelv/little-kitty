@@ -7,7 +7,7 @@ import { createCinema } from "./cinema"
 import { DESK } from "./grid"
 import { createMotion } from "./motion"
 import { createParcel } from "./parcel"
-import { FOLDER } from "./parcel-art"
+import { FOLDER, NOTE, PHOTO } from "./parcel-art"
 
 const key = (code: string, more = {}): InputEvent => ({ kind: "key-down", code, repeat: false, meta: false, ctrl: false, alt: false, ...more })
 const up = (code: string): InputEvent => ({ kind: "key-up", code })
@@ -44,7 +44,7 @@ const held = (pieces: readonly { front: boolean; art: readonly string[]; y: numb
 const hidden = (pieces: readonly unknown[]) => pieces.length === 0
 
 test("what is copied is held, goes behind the back, and nothing of it is seen there", () => {
-  for (const kind of ["file", "files", "text"] as const) {
+  for (const kind of ["file", "files", "text", "image"] as const) {
     const { pieces, at } = play(8000, ({ clip }, t) => t === 1000 && clip(kind))
     expect(pieces(900)).toEqual([])
     expect(held(pieces(3000)), kind).toBe(true)
@@ -220,7 +220,7 @@ test("paws that are to catch something do not take out what they had", () => {
 })
 
 test("whoever types gets the paws at once", () => {
-  for (const kind of ["file", "files", "text"] as const) for (const typed of [1100, 1300, 1700, 2100, 3500]) {
+  for (const kind of ["file", "files", "text", "image"] as const) for (const typed of [1100, 1300, 1700, 2100, 3500]) {
     const { at, pieces } = play(typed + 2000, ({ clip, press }, t) => {
       if (t === 1000) clip(kind)
       if (t === typed) press(key("KeyF"))
@@ -278,3 +278,40 @@ test("whatever happens to it, nothing jumps", () => {
     }
   }
 }, 60_000)
+
+test("a picture is in the paws at once, and is taken from its first frame", () => {
+  for (const from of ["copy", "shot"] as const) {
+    let first: unknown
+    const { pieces, at } = play(8000, ({ clip, parcel }, t) => {
+      if (t === 1020) first = parcel.at(8, 23)
+      if (t === 1000) clip("image", from)
+    })
+    expect(first, from).toMatchObject({ art: PHOTO })
+    expect(held(pieces(1240)), from).toBe(true)
+    expect(at(1240).view.hands, from).not.toBeNull()
+    expect(hidden(pieces(6000)), from).toBe(true)
+  }
+})
+
+test("what is in the clipboard is pasted past a screenshot, and that is in the paws again", () => {
+  for (const [when, what] of [[2000, "held"], [7000, "behind the back"], [1060, "on its way"]] as const) {
+    const { frames, pieces } = play(when + 5000, ({ clip, press }, t) => {
+      if (t === 1000) clip("image", "shot")
+      if (t === when) press(key("KeyV", { meta: true }))
+    }, { first: "text" })
+    const slams = frames.filter(({ t, view }) => t > when && t < when + 300 && view.parcel!.pieces.at(-1)?.art === NOTE)
+    expect(slams.length, what).toBeGreaterThan(3)
+    expect(frames.some(({ t, view }) => t > when && view.parcel!.flash), what).toBe(true)
+    expect(held(pieces(when + 1200)), what).toBe(true)
+    expect(pieces(when + 1200)[0].art, what).toBe(PHOTO)
+    expect(hidden(pieces(when + 5000)), what).toBe(true)
+  }
+})
+
+test("with nothing in the clipboard a screenshot stays where it is", () => {
+  const { frames } = play(2600, ({ clip, press }, t) => {
+    if (t === 1000) clip("image", "shot")
+    if (t === 2000) press(key("KeyV", { meta: true }))
+  })
+  expect(frames.filter(({ t }) => t > 2000).every(({ view }) => held(view.parcel!.pieces) && !view.parcel!.flash)).toBe(true)
+})

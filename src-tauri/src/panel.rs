@@ -91,17 +91,29 @@ pub fn hide_palette(app: &AppHandle) {
 pub fn give_sticker(app: &AppHandle, file: PathBuf, picture: &[u8], place: (f64, f64, f64, f64)) -> bool {
     let Ok(panel) = app.get_webview_panel(palette::LABEL) else { return false };
     let handle = app.clone();
-    mac_sensors::drag_file(&panel.content_view(), &file, picture, place, Box::new(move |taken| palette::given(&handle, taken)))
+    mac_sensors::drag_picture(&panel.content_view(), &file, picture, place, Box::new(move |taken| palette::given(&handle, taken)))
 }
 
 /// The user takes what the cat holds: `picture` and where it is in the window, from its top left corner. When it is over, the page is told by `given`.
-pub fn give(app: &AppHandle, picture: &[u8], place: (f64, f64, f64, f64)) -> bool {
+/// `file` is what it holds, if that is not in the clipboard.
+pub fn give(app: &AppHandle, file: Option<PathBuf>, picture: &[u8], place: (f64, f64, f64, f64)) -> bool {
     let Ok(panel) = app.get_webview_panel(LABEL) else { return false };
     let handle = app.clone();
     let done = move |taken: bool| {
         let _ = handle.emit_to(LABEL, "given", taken);
     };
-    mac_sensors::drag_out(&panel.content_view(), picture, place, Box::new(done))
+    let view = panel.content_view();
+    match file {
+        Some(file) => mac_sensors::drag_file(&view, &file, picture, place, Box::new(done)),
+        None => app.path().app_cache_dir().is_ok_and(|folder| mac_sensors::drag_out(&view, &folder, picture, place, Box::new(done))),
+    }
+}
+
+/// What was copied before is of no use to anyone.
+pub fn forget_picture(app: &AppHandle) {
+    if let Ok(folder) = app.path().app_cache_dir() {
+        mac_sensors::forget_picture(&folder);
+    }
 }
 
 /// The cat is of another size now, and here.

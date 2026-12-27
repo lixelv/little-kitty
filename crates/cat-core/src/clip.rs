@@ -10,6 +10,8 @@ pub enum ClipKind {
     File,
     Files,
     Text,
+    /// A picture, copied or in a file of its own.
+    Image,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
@@ -21,6 +23,8 @@ pub enum ClipFrom {
     Copy,
     /// The user dropped it on the cat.
     Drop,
+    /// A picture of the screen has just been saved. It is not in the clipboard.
+    Shot,
 }
 
 /// The same as `Clip` in src/rules.ts.
@@ -46,12 +50,26 @@ const SECRET: &[&str] = &[
 pub const FILE: &str = "public.file-url";
 pub const TEXT: &[&str] = &["public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text", "NSStringPboardType", "public.rtf"];
 
+/// What a picture is, most wanted first.
+pub const IMAGE: &[&str] = &["public.png", "public.tiff"];
+const PICTURES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif", "tiff", "bmp", "svg"];
+
+/// By the end of its name.
+fn is_picture(file: &str) -> bool {
+    file.rsplit_once('.').is_some_and(|(_, end)| PICTURES.iter().any(|known| end.eq_ignore_ascii_case(known)))
+}
+
 pub fn is_secret(types: &[String]) -> bool {
     types.iter().any(|t| SECRET.contains(&t.as_str()))
 }
 
-/// The kind of a macOS pasteboard by the types of each of its items.
-pub fn clip_kind(items: &[Vec<String>]) -> ClipKind {
+/// One file, by its name.
+pub fn file_kind(name: Option<&str>) -> ClipKind {
+    if name.is_some_and(is_picture) { ClipKind::Image } else { ClipKind::File }
+}
+
+/// The kind of a macOS pasteboard by the types of each of its items; `file` is the name of the only file.
+pub fn clip_kind(items: &[Vec<String>], file: Option<&str>) -> ClipKind {
     let has = |item: &[String], types: &[&str]| item.iter().any(|t| types.contains(&t.as_str()));
     if items.iter().any(|item| is_secret(item)) {
         return ClipKind::None;
@@ -59,8 +77,9 @@ pub fn clip_kind(items: &[Vec<String>]) -> ClipKind {
     // A copied file has its name as text, too.
     match items.iter().filter(|item| has(item, &[FILE])).count() {
         0 if items.iter().any(|item| has(item, TEXT)) => ClipKind::Text,
+        0 if items.iter().any(|item| has(item, IMAGE)) => ClipKind::Image,
         0 => ClipKind::None,
-        1 => ClipKind::File,
+        1 => file_kind(file),
         _ => ClipKind::Files,
     }
 }
@@ -68,6 +87,8 @@ pub fn clip_kind(items: &[Vec<String>]) -> ClipKind {
 /// Programs take their time to write: the number changes before the contents are there, and the mark of a password may come after it.
 /// So only a kind that was seen twice counts, and an empty clipboard is looked at so many times.
 const LOOKS: u8 = 10;
+/// The numbers of the screenshots are above any that the clipboard has.
+const SHOTS: u64 = 1 << 40;
 
 #[derive(Debug)]
 struct Copied {
@@ -84,6 +105,7 @@ pub struct ClipTracker {
     /// None while the user does not want it to look.
     seen: Option<Copied>,
     dropped: bool,
+    shots: u64,
 }
 
 impl ClipTracker {
@@ -94,6 +116,15 @@ impl ClipTracker {
     /// What is copied next was dropped on the cat.
     pub fn expect_drop(&mut self) {
         self.dropped = true;
+    }
+
+    /// The screen was photographed: that is the last thing now, whatever is in the clipboard. False if the user does not want it seen.
+    pub fn shot(&mut self) -> bool {
+        let Some(seen) = &mut self.seen else { return false };
+        seen.looks = LOOKS;
+        self.shots += 1;
+        self.clip = Clip { kind: ClipKind::Image, count: SHOTS + self.shots, from: ClipFrom::Shot };
+        true
     }
 
     /// `count` is the system's own number of the copy. `kind` is asked only until it is sure; None is "ask again". Whether there is something new.
@@ -131,8 +162,39 @@ impl ClipTracker {
 mod tests {
     use super::*;
 
+    fn named(items: &[&[&str]], file: Option<&str>) -> ClipKind {
+        clip_kind(&items.iter().map(|item| item.iter().map(|t| t.to_string()).collect()).collect::<Vec<_>>(), file)
+    }
     fn kind(items: &[&[&str]]) -> ClipKind {
-        clip_kind(&items.iter().map(|item| item.iter().map(|t| t.to_string()).collect()).collect::<Vec<_>>())
+        named(items, None)
+    }
+
+    #[test]
+    fn a_picture_is_a_picture_in_a_file_too() {
+        assert_eq!(kind(&[&["public.png"]]), ClipKind::Image);
+        assert_eq!(kind(&[&["public.tiff"]]), ClipKind::Image);
+        let file: &[&[&str]] = &[&["public.file-url", "public.utf8-plain-text"]];
+        assert_eq!(named(file, Some("a.JPG")), ClipKind::Image);
+        assert_eq!(named(file, Some("Снимок экрана.png")), ClipKind::Image);
+        assert_eq!(named(file, Some("a.pdf")), ClipKind::File);
+        assert_eq!(named(file, Some("png")), ClipKind::File);
+        assert_eq!(kind(&[&["public.file-url"], &["public.file-url"]]), ClipKind::Files);
+        assert_eq!(kind(&[&["public.png", "org.nspasteboard.ConcealedType"]]), ClipKind::None);
+    }
+
+    #[test]
+    fn a_screenshot_is_the_last_thing_until_something_is_copied() {
+        let mut clips = ClipTracker::default();
+        assert!(!clips.shot());
+        clips.see(true, 5, || Some(ClipKind::Text));
+        assert!(clips.shot());
+        let first = clips.clip();
+        assert_eq!((first.kind, first.from), (ClipKind::Image, ClipFrom::Shot));
+        assert!(!clips.see(true, 5, || panic!("nothing was copied")));
+        assert!(clips.shot());
+        assert_ne!(clips.clip().count, first.count);
+        two_looks(&mut clips, 6, ClipKind::Text);
+        assert_eq!(clips.clip(), Clip { kind: ClipKind::Text, count: 6, from: ClipFrom::Copy });
     }
 
     #[test]
@@ -142,7 +204,8 @@ mod tests {
         assert_eq!(kind(&[&["public.html", "public.utf8-plain-text"]]), ClipKind::Text);
         // Cells of a table come with a picture of them.
         assert_eq!(kind(&[&["public.tiff", "public.utf8-plain-text"]]), ClipKind::Text);
-        assert_eq!(kind(&[&["public.png", "public.html"]]), ClipKind::None);
+        assert_eq!(kind(&[&["public.png", "public.html"]]), ClipKind::Image);
+        assert_eq!(kind(&[&["public.html"]]), ClipKind::None);
         assert_eq!(kind(&[]), ClipKind::None);
     }
 

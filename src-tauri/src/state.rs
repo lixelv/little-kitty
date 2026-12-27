@@ -5,7 +5,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, Bluetooth, Buds, Clip, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors, Signals, Volume};
+use cat_core::{
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors,
+    Signals, Volume,
+};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -32,6 +35,8 @@ pub struct AppState {
     events: Vec<Event>,
     media: Media,
     clip: Clip,
+    /// A screenshot is saved only after a few seconds.
+    shots_wait: bool,
     layout: Option<Layout>,
     volume: Option<Volume>,
     online: bool,
@@ -67,6 +72,7 @@ struct Seen {
     bluetooth: Bluetooth,
     input_allowed: bool,
     playing_apps: Vec<String>,
+    shots_wait: bool,
 }
 
 pub struct Core {
@@ -76,6 +82,8 @@ pub struct Core {
     pressed: Mutex<Vec<Duration>>,
     seen: Mutex<Seen>,
     clip: Mutex<ClipTracker>,
+    /// The last screenshot, for as long as the cat holds it.
+    shot: Mutex<Option<PathBuf>>,
     signals: Mutex<Signals>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
@@ -94,6 +102,7 @@ impl Core {
             pressed: Mutex::default(),
             seen: Mutex::default(),
             clip: Mutex::default(),
+            shot: Mutex::default(),
             signals: Mutex::default(),
             update: Mutex::default(),
             check: Mutex::default(),
@@ -123,6 +132,7 @@ impl Core {
             events: seen.events.clone(),
             media: seen.media,
             clip: lock(&self.clip).clip(),
+            shots_wait: seen.shots_wait,
             layout,
             volume,
             online,
@@ -276,17 +286,32 @@ pub fn look_at_clip(app: &AppHandle) {
     let on = lock(&core.store).config().clipboard;
     let new = lock(&core.clip).see(on, SENSORS.clip_changes(), || SENSORS.clip_kind());
     if new {
+        *lock(&core.shot) = None;
+        panel::forget_picture(app);
         tell(app);
     }
 }
 
+/// The screenshot in the cat's paws.
+pub fn shot(app: &AppHandle) -> Option<PathBuf> {
+    let core = app.state::<Core>();
+    (lock(&core.clip).clip().from == ClipFrom::Shot).then(|| lock(&core.shot).clone()).flatten()
+}
+
 /// Tells the pages at once of what the system tells at once.
 pub fn listen(app: &AppHandle) {
-    let app = app.clone();
+    let (app, shots) = (app.clone(), app.clone());
     SENSORS.start_signals(Arc::new(move |signal| {
         let news = lock(&app.state::<Core>().signals).hear(signal);
         if news {
             tell(&app);
+        }
+    }));
+    SENSORS.start_shots(Box::new(move |file| {
+        let core = shots.state::<Core>();
+        if lock(&core.clip).shot() {
+            *lock(&core.shot) = Some(file);
+            tell(&shots);
         }
     }));
 }
@@ -358,7 +383,15 @@ pub fn watch(app: AppHandle) {
                 events.push(Event::AirpodsConnected);
             }
             let input_allowed = SENSORS.input_allowed();
-            *lock(&core.seen) = Seen { events, media, buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
+            *lock(&core.seen) = Seen {
+                events,
+                media,
+                buds: buds.unwrap_or_default(),
+                bluetooth: SENSORS.bluetooth(),
+                input_allowed,
+                playing_apps: playing(&apps),
+                shots_wait: SENSORS.shots_wait(),
+            };
             if input_allowed && !listening {
                 let handle = app.clone();
                 let scrolled = Cell::new(None::<Instant>);

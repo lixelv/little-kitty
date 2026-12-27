@@ -4,14 +4,14 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use cat_core::ClipKind;
+use cat_core::{ClipKind, file_kind};
 use windows::Win32::Foundation::{DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, GlobalFree, HANDLE, HGLOBAL, POINT, S_OK};
 use windows::Win32::System::Com::IDataObject;
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
-use windows::Win32::System::Ole::{CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, OleGetClipboard};
+use windows::Win32::System::Ole::{CF_DIB, CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, OleGetClipboard};
 use windows::Win32::System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::UI::Shell::{BHID_DataObject, DROPFILES, DragQueryFileW, HDROP, IShellItem, SHCreateItemFromParsingName};
 use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, GetCursorPos, GetWindowThreadProcessId, WindowFromPoint};
@@ -79,16 +79,28 @@ pub(crate) fn kind() -> Option<ClipKind> {
         return Some(ClipKind::None);
     }
     if has(CF_HDROP.0.into()) {
-        return Some(if files()? > 1 { ClipKind::Files } else { ClipKind::File });
+        return files();
     }
-    Some(if has(CF_UNICODETEXT.0.into()) { ClipKind::Text } else { ClipKind::None })
+    if has(CF_UNICODETEXT.0.into()) {
+        return Some(ClipKind::Text);
+    }
+    Some(if has(CF_DIB.0.into()) { ClipKind::Image } else { ClipKind::None })
 }
 
-/// How many files were copied.
-fn files() -> Option<u32> {
+/// Copied files: of a single one only the name is looked at, to know a picture.
+fn files() -> Option<ClipKind> {
     let _open = Open::new()?;
     // SAFETY: the handle belongs to the clipboard, which is open until the end of the function.
-    Some(unsafe { GetClipboardData(CF_HDROP.0.into()).map_or(0, |drop| DragQueryFileW(HDROP(drop.0), u32::MAX, None)) })
+    unsafe {
+        let Ok(drop) = GetClipboardData(CF_HDROP.0.into()) else { return Some(ClipKind::File) };
+        let drop = HDROP(drop.0);
+        if DragQueryFileW(drop, u32::MAX, None) > 1 {
+            return Some(ClipKind::Files);
+        }
+        let mut name = vec![0; DragQueryFileW(drop, 0, None) as usize + 1];
+        let long = DragQueryFileW(drop, 0, Some(&mut name)) as usize;
+        Some(file_kind(Some(&String::from_utf16_lossy(&name[..long]))))
+    }
 }
 
 /// Copies the files that have just been dropped on the cat, as Explorer does. False if there are none.
@@ -178,7 +190,8 @@ pub fn drag_file(file: &Path) -> bool {
     }
     let name: Vec<u16> = file.as_os_str().encode_wide().chain([0]).collect();
     // SAFETY: the name ends in zero and outlives the call; the thread of the windows has COM ready.
-    let data = unsafe { SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(name.as_ptr()), None).and_then(|item| item.BindToHandler::<_, IDataObject>(None, &BHID_DataObject)) };
+    let data =
+        unsafe { SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(name.as_ptr()), None).and_then(|item| item.BindToHandler::<_, IDataObject>(None, &BHID_DataObject)) };
     data.is_ok_and(|data| drag(&data))
 }
 

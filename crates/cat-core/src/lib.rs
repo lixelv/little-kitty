@@ -13,7 +13,7 @@ mod version;
 
 pub use airpods::{Advert, advert, is_airpods, model_of};
 pub use audio::MediaTracker;
-pub use clip::{Clip, ClipFrom, ClipKind, ClipTracker, FILE, TEXT, clip_kind, is_secret};
+pub use clip::{Clip, ClipFrom, ClipKind, ClipTracker, FILE, IMAGE, TEXT, clip_kind, file_kind, is_secret};
 pub use config::{AccessoryId, AccessoryRule, AudioConfig, Color, Config, Part, Size, Style};
 pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
 pub use place::{Rect, beside, resized, visible_place};

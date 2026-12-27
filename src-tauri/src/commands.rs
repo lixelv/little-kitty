@@ -45,6 +45,12 @@ pub async fn show_menu(app: AppHandle) -> Result<(), String> {
     tray::pop_up(&app).map_err(|e| e.to_string())
 }
 
+/// Screenshots are saved at once, without a thumbnail in the corner. That it is so comes with the state.
+#[tauri::command]
+pub fn instant_shots() {
+    SENSORS.save_shots_at_once();
+}
+
 /// The answer comes with the state.
 #[tauri::command]
 pub fn check_update(app: AppHandle) {
@@ -83,7 +89,7 @@ pub fn grab(count: u32) {
 /// What the cat holds is pulled out of its paws: a PNG of it and its place in the window. False if there is nothing to take.
 #[tauri::command]
 pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
-    panel::give(&app, &picture, place)
+    panel::give(&app, state::shot(&app), &picture, place)
 }
 
 /// A right click on the cat, that looks like this.

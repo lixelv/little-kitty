@@ -11,6 +11,7 @@ mod layout;
 mod network;
 mod player;
 mod screen;
+mod shots;
 mod volume;
 
 use std::path::PathBuf;
@@ -19,7 +20,7 @@ use std::sync::Arc;
 use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
-pub use clipboard::{drag_file, drag_out};
+pub use clipboard::{drag_file, drag_out, drag_picture, forget_picture};
 
 /// To whom the sensors tell what happens.
 type Tell = Arc<dyn Fn(Signal) + Send + Sync>;
@@ -28,7 +29,17 @@ pub struct MacSensors;
 
 impl Sensors for MacSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen, Event::AirpodsConnected]
+        &[
+            Event::Always,
+            Event::NewYear,
+            Event::Winter,
+            Event::KnowledgeDay,
+            Event::Halloween,
+            Event::AudioPlaying,
+            Event::VideoPlaying,
+            Event::VideoFullscreen,
+            Event::AirpodsConnected,
+        ]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
@@ -102,5 +113,17 @@ impl Sensors for MacSensors {
     /// Text comes without files, so what was dropped is asked of the system.
     fn keep_dropped(&self, _: &[PathBuf]) -> bool {
         clipboard::keep_dropped()
+    }
+
+    fn start_shots(&self, on: Box<dyn Fn(PathBuf)>) {
+        shots::start(on);
+    }
+
+    fn shots_wait(&self) -> bool {
+        shots::wait()
+    }
+
+    fn save_shots_at_once(&self) {
+        shots::save_at_once();
     }
 }

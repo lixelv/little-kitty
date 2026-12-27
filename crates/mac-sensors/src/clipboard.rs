@@ -1,17 +1,17 @@
 //! The clipboard. By itself it is asked only for its number and for the types of what it holds; the contents are moved
 //! when the user drops something on the cat or takes it out of its paws, and stay on this computer.
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use cat_core::{ClipKind, FILE, TEXT, clip_kind, is_secret};
+use cat_core::{ClipKind, FILE, IMAGE, TEXT, clip_kind, is_secret};
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboard, NSPasteboardItem,
-    NSPasteboardNameDrag, NSPasteboardWriting, NSView, NSWindow,
+    NSBitmapImageFileType, NSBitmapImageRep, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType,
+    NSImage, NSPasteboard, NSPasteboardItem, NSPasteboardNameDrag, NSPasteboardWriting, NSView, NSWindow,
 };
-use objc2_foundation::{NSArray, NSData, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL};
 
 pub(crate) fn changes() -> u64 {
     NSPasteboard::generalPasteboard().changeCount() as u64
@@ -23,7 +23,21 @@ fn kind_of(board: &NSPasteboard) -> ClipKind {
         return ClipKind::None;
     }
     let items = board.pasteboardItems().map(|items| items.to_vec()).unwrap_or_default();
-    clip_kind(&items.iter().map(|item| item.types().iter().map(|t| t.to_string()).collect()).collect::<Vec<_>>())
+    let types: Vec<Vec<String>> = items.iter().map(|item| item.types().iter().map(|t| t.to_string()).collect()).collect();
+    let files: Vec<_> = items.iter().zip(&types).filter(|(_, types)| types.iter().any(|t| t == FILE)).collect();
+    // Only the end of its name matters: a picture is drawn as one.
+    let name = if let [(file, _)] = files[..] { name_of(file) } else { None };
+    clip_kind(&types, name.as_deref())
+}
+
+/// The address of a file that comes from the Finder has only numbers in it.
+fn name_of(item: &NSPasteboardItem) -> Option<String> {
+    let url = NSURL::URLWithString(&*item.stringForType(&NSString::from_str(FILE))?)?;
+    url.filePathURL().unwrap_or(url).lastPathComponent().map(|name| name.to_string())
+}
+
+fn holds_file(board: &NSPasteboard) -> bool {
+    board.types().is_some_and(|types| types.iter().any(|t| t.to_string() == FILE))
 }
 
 pub(crate) fn kind() -> ClipKind {
@@ -35,7 +49,8 @@ pub(crate) fn kind() -> ClipKind {
 fn copies(board: &NSPasteboard) -> Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> {
     let wanted: &[&str] = match kind_of(board) {
         ClipKind::None => return Vec::new(),
-        ClipKind::File | ClipKind::Files => &[FILE],
+        ClipKind::Image if !holds_file(board) => IMAGE,
+        ClipKind::File | ClipKind::Files | ClipKind::Image => &[FILE],
         ClipKind::Text => &[TEXT, &["public.html", "public.url"]].concat(),
     };
     let items = board.pasteboardItems().map(|items| items.to_vec()).unwrap_or_default();
@@ -96,24 +111,56 @@ thread_local! {
 }
 
 /// The user pulls the clipboard's contents out of the cat's paws. `picture` is a PNG, `place` where it is in the view, from its top left corner.
-/// False if there is nothing to take.
-pub fn drag_out(view: &NSView, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
-    drag(view, copies(&NSPasteboard::generalPasteboard()), picture, place, done)
+/// A picture that is in no file goes into `folder`: many programs take only files. False if there is nothing to take.
+pub fn drag_out(view: &NSView, folder: &Path, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
+    let board = NSPasteboard::generalPasteboard();
+    if kind_of(&board) == ClipKind::Image && !holds_file(&board) {
+        return picture_file(&board, folder).is_some_and(|file| drag_picture(view, &file, picture, place, done));
+    }
+    drag(view, copies(&board), picture, place, done)
 }
 
-/// A picture that is a file of ours: some programs take the file, others the picture itself.
-fn sticker(file: &Path) -> Option<Retained<ProtocolObject<dyn NSPasteboardWriting>>> {
+/// The name of a copied picture that somebody has pulled out.
+const PICTURE: &str = "Картинка.png";
+
+fn picture_file(board: &NSPasteboard, folder: &Path) -> Option<PathBuf> {
+    let png = board.dataForType(&NSString::from_str("public.png")).or_else(|| {
+        let tiff = board.dataForType(&NSString::from_str("public.tiff"))?;
+        let image = NSBitmapImageRep::imageRepWithData(&tiff)?;
+        // SAFETY: a PNG needs no properties.
+        unsafe { image.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }
+    })?;
+    std::fs::create_dir_all(folder).ok()?;
+    let file = folder.join(PICTURE);
+    std::fs::write(&file, png.to_vec()).ok()?;
+    Some(file)
+}
+
+/// Nobody needs it any more: something else was copied.
+pub fn forget_picture(folder: &Path) {
+    let _ = std::fs::remove_file(folder.join(PICTURE));
+}
+
+fn item_of(file: &Path) -> Option<Retained<NSPasteboardItem>> {
     let item = NSPasteboardItem::new();
     let url = NSURL::fileURLWithPath(&NSString::from_str(file.to_str()?)).absoluteString()?;
-    let kind = if file.extension().is_some_and(|end| end == "gif") { "com.compuserve.gif" } else { "org.webmproject.webp" };
-    let bytes = std::fs::read(file).ok()?;
-    let set = item.setString_forType(&url, &NSString::from_str(FILE)) && item.setData_forType(&NSData::with_bytes(&bytes), &NSString::from_str(kind));
-    set.then(|| ProtocolObject::from_retained(item))
+    item.setString_forType(&url, &NSString::from_str(FILE)).then_some(item)
 }
 
-/// The user pulls this picture out of a window of ours; the rest is as in `drag_out`.
+/// The user pulls this file out of a window of ours; the rest is as in `drag_out`. It is not read.
 pub fn drag_file(view: &NSView, file: &Path, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
-    drag(view, sticker(file).into_iter().collect(), picture, place, done)
+    drag(view, item_of(file).map(ProtocolObject::from_retained).into_iter().collect(), picture, place, done)
+}
+
+/// The same with a picture that is a file of ours: some programs take the file, others the picture itself.
+pub fn drag_picture(view: &NSView, file: &Path, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
+    let kind = match file.extension().and_then(|end| end.to_str()) {
+        Some("gif") => "com.compuserve.gif",
+        Some("png") => "public.png",
+        _ => "org.webmproject.webp",
+    };
+    let item = item_of(file).filter(|item| std::fs::read(file).is_ok_and(|bytes| item.setData_forType(&NSData::with_bytes(&bytes), &NSString::from_str(kind))));
+    drag(view, item.map(ProtocolObject::from_retained).into_iter().collect(), picture, place, done)
 }
 
 /// The system keeps the release of a drag to itself. The web view would think that the button is still down,
