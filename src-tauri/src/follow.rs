@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{Rect, beside, visible_place};
+use cat_core::{Rect, beside, resized, visible_place};
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSEvent, NSScreen};
 use objc2_foundation::NSRect;
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
 use tauri_nspanel::ManagerExt;
 
-use crate::panel::{LABEL, SIZE};
+use crate::panel::{self, LABEL};
 use crate::{palette, state};
 
 /// Where the window was left, in window.json: its top left corner, in points.
@@ -37,11 +37,23 @@ fn screens(mtm: MainThreadMarker, free: bool) -> Vec<Rect> {
 }
 
 /// Where the window goes at the start. `file` is window.json.
-pub fn first_place(_: &AppHandle, file: &Path) -> (f64, f64) {
+pub fn first_place(app: &AppHandle, file: &Path) -> (f64, f64) {
     let mtm = MainThreadMarker::new().expect("windows are opened on the main thread");
     let saved: Option<Place> = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok());
     // By hand it may be put over the Dock, at first it stands beside it.
-    visible_place(saved.map(|p| (p.x, p.y)), SIZE, &screens(mtm, saved.is_none()))
+    visible_place(saved.map(|p| (p.x, p.y)), panel::size(&app.state::<state::Core>().config()), &screens(mtm, saved.is_none()))
+}
+
+/// The user chose another size for the cat. Only on the main thread.
+pub fn resize(app: &AppHandle) {
+    let (Some(mtm), Ok(panel)) = (MainThreadMarker::new(), app.get_webview_panel(LABEL)) else { return };
+    let screens = screens(mtm, false);
+    let Some(main) = screens.first() else { return };
+    let was = from_top(panel.as_panel().frame(), main.h);
+    let size = panel::size(&app.state::<state::Core>().config());
+    if (was.w, was.h) != size {
+        panel::set_size(app, size, resized((was.x, was.y), (was.w, was.h), size, &screens));
+    }
 }
 
 fn pointer(main_height: f64) -> (f64, f64) {
@@ -104,14 +116,14 @@ impl Watch {
         let grabs = GRABS.load(Ordering::Relaxed);
         let grabbed = std::mem::replace(&mut self.grabs, grabs) != grabs;
         let was_carried = self.carried;
-        self.carried = pressed && (was_carried || grabbed || before.is_some_and(|(_, was)| (was.x, was.y) != (window.x, window.y)));
+        self.carried = pressed && (was_carried || grabbed || before.is_some_and(|(_, was)| was.w == window.w && (was.x, was.y) != (window.x, window.y)));
         if before != Some((mouse, window)) || self.carried != was_carried || grabbed {
             let pointer = Pointer { dx: mouse.0 - window.x - window.w * 0.39, dy: mouse.1 - window.y - window.h * 0.5, carried: self.carried.then_some(window.x), grabs };
             let _ = app.emit_to(LABEL, "pointer", pointer);
         }
 
         if screens != self.screens {
-            let (x, y) = visible_place(Some((window.x, window.y)), SIZE, &screens);
+            let (x, y) = visible_place(Some((window.x, window.y)), (window.w, window.h), &screens);
             if (x, y) != (window.x, window.y)
                 && let Some(cat) = app.get_webview_window(LABEL)
             {

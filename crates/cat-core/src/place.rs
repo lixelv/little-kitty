@@ -27,6 +27,11 @@ pub fn visible_place(saved: Option<(f64, f64)>, size: (f64, f64), screens: &[Rec
     moved(nearest)
 }
 
+/// Where the window goes when its size changes: the cat stays standing where it stood, as far as the screen lets it.
+pub fn resized(place: (f64, f64), from: (f64, f64), to: (f64, f64), screens: &[Rect]) -> (f64, f64) {
+    visible_place(Some((place.0 + (from.0 - to.0) / 2., place.1 + from.1 - to.1)), to, screens)
+}
+
 /// Between the cat and what opens beside it.
 const GAP: f64 = 8.;
 
@@ -89,6 +94,19 @@ mod tests {
             assert!(left >= cat.x + cat.w || left + size.0 <= cat.x, "over the cat at {x}, {y}");
             assert!([MAIN, LEFT].iter().any(|s| left >= s.x && top >= s.y && left + size.0 <= s.x + s.w && top + size.1 <= s.y + s.h), "cut off at {x}, {y}: {left}, {top}");
         }
+    }
+
+    #[test]
+    fn it_grows_from_where_it_stands() {
+        let large = (132., 186.);
+        let bigger = |place| resized(place, SIZE, large, &[MAIN, LEFT]);
+        // The bottom and the middle stay.
+        assert_eq!(bigger((500., 776.)), (478., 714.));
+        assert_eq!(resized((478., 714.), large, SIZE, &[MAIN, LEFT]), (500., 776.));
+        // At the edges it is whole on the screen it is on.
+        assert_eq!(bigger((1352., 776.)), (1308., 714.));
+        assert_eq!(bigger((0., 0.)), (0., 0.));
+        assert_eq!(bigger((-1920., 956.)), (-1920., 894.));
     }
 
     #[test]

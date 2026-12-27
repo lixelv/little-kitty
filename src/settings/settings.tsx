@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
-import { activeEvents, asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId } from "../rules"
+import { activeEvents, asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId, type Size } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced } from "./advanced"
 import { setIgnored } from "./edit"
@@ -15,6 +15,8 @@ import { useLight } from "./use-light"
 import { Wardrobe } from "./wardrobe"
 
 const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…", latest: "Это последняя версия.", failed: "GitHub не ответил, попробую ещё раз сам." }
+
+const SIZES: Record<Size, string> = { small: "маленький", normal: "обычный", large: "большой" }
 
 type Page = "main" | "when" | "more"
 
@@ -186,6 +188,15 @@ export function Settings() {
             tiles={(Object.keys(COLORS) as Color[]).map((id) => ({ id, title: COLORS[id], picture: <Preview {...skinOf(id, system)} /> }))}
             onPick={(color) => save({ color })}
           />
+          <div className="line choice" role="radiogroup" aria-label="Размер">
+            Размер
+            {(Object.keys(SIZES) as Size[]).map((size) => (
+              <label key={size}>
+                <input type="radio" name="size" checked={config.size === size} onChange={() => save({ size })} />
+                {SIZES[size]}
+              </label>
+            ))}
+          </div>
           <label className="line">
             <input type="checkbox" checked={config.clickThrough} onChange={() => save({ clickThrough: !config.clickThrough })} />
             Пропускать клики
@@ -200,6 +211,11 @@ export function Settings() {
             Показывать буфер обмена
           </label>
           <p className="hint under">Котик держит то, что ты скопировал, а потом прячет за спину. Наведи курсор на его лапки, и он достанет: файл или текст можно вытащить из лапок. И наоборот, перетащить на котика новое. Пароли из менеджеров он не показывает.</p>
+          <label className="line">
+            <input type="checkbox" checked={config.hidden} onChange={() => save({ hidden: !config.hidden })} />
+            Не показывать котика другим
+          </label>
+          <p className="hint under">Котика видишь только ты: на снимках экрана, в записи и когда показываешь экран на звонке, его нет.</p>
         </section>
       </fieldset>
       <Link title="Дополнительно" onGo={() => go("more")}>

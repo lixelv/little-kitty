@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
 import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState } from "../rules"
-import { createBrain, restAfter, type InputEvent } from "./brain"
+import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
 import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
@@ -21,8 +21,9 @@ const lightTheme = matchMedia("(prefers-color-scheme: light)")
 const motion = createMotion()
 const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
-/** Points in a cell of the window, and pixels in a cell of the picture that goes with the pointer. */
-const CELL = 4
+/** Points in a cell of the window: the user chooses its size. */
+const cell = () => innerWidth / COLS
+/** Pixels in a cell of the picture that goes with the pointer. */
 const SHARP = 8
 const brain = createBrain(performance.now(), () => restAfter(new Date()))
 /** The window is being dragged. */
@@ -74,12 +75,14 @@ await Promise.all([
   }),
   listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy, carried, grabs: known } }) => {
     const now = performance.now()
-    brain.pointer(dx, dy, now)
+    // The brain knows only a cat of the usual size.
+    const usual = CELL / cell()
+    brain.pointer(dx * usual, dy * usual, now)
     // From the middle of the face, as `follow.rs` counts.
-    parcel.pointer(dx / CELL + COLS * 0.39, dy / CELL + ROWS / 2, now, state?.config.clickThrough)
+    parcel.pointer(dx / cell() + COLS * 0.39, dy / cell() + ROWS / 2, now, state?.config.clickThrough)
     // Not what was said before the app knew of the last press.
     if ((grabs === 0 || known === grabs) && (carried !== null || held)) {
-      brain.carried(carried, now)
+      brain.carried(carried && carried * usual, now)
       held = carried !== null
     }
     draw()
@@ -129,7 +132,7 @@ async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
   const png = new Uint8Array(await (await picture.convertToBlob()).arrayBuffer())
   parcel.take(performance.now())
   draw()
-  if (!(await invoke<boolean>("give", { picture: [...png], place: [x, y, w, h].map((cells) => cells * CELL) }))) parcel.given(false, performance.now())
+  if (!(await invoke<boolean>("give", { picture: [...png], place: [x, y, w, h].map((cells) => cells * cell()) }))) parcel.given(false, performance.now())
 }
 /** Pressed on what it holds, where; it is taken once the pointer moves. */
 let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> } | null = null
@@ -146,7 +149,7 @@ addEventListener("pointerup", () => (pressed = null))
 addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return
   if (palette.open) void invoke("close_palette")
-  const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / CELL), Math.floor(e.clientY / CELL))
+  const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell()))
   if (what) {
     pressed = { at: [e.clientX, e.clientY], what }
     return

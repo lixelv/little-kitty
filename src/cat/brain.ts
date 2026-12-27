@@ -28,8 +28,8 @@ export function restAfter(date: Date): number {
 
 /** It yawns this long before it falls asleep. */
 const YAWN_MS = 2300
-/** Points in a cell of the app's window. */
-const CELL = 4
+/** Points in a cell of a cat of the usual size: all it is told is counted in them. */
+export const CELL = 4
 /** To pet it one rubs its head for this many cells: more than a pointer that only passes by, over the head and out. */
 const RUB = 20
 /** The hand may leave the head or rest on it for this long, and the wheel may stop. */

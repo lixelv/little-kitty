@@ -1,20 +1,26 @@
 //! The cat's window: above every app, without a place on the taskbar, and never taking the focus.
 use std::path::{Path, PathBuf};
 
+use cat_core::Config;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::palette;
+use crate::state::Core;
 
 pub const LABEL: &str = "cat";
-/// 22 by 31 cells of 4 points.
-pub const SIZE: (f64, f64) = (88., 124.);
+
+/// Of the cat's window, in points: 22 by 31 cells.
+pub fn size(config: &Config) -> (f64, f64) {
+    (22. * config.size.cell(), 31. * config.size.cell())
+}
 
 /// `place` is the top left corner, in pixels.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
-    let window = build(app, LABEL, "cat.html", SIZE)?;
+    let size = size(&app.state::<Core>().config());
+    let window = build(app, LABEL, "cat.html", size)?;
     window.set_position(PhysicalPosition::new(place.0, place.1))?;
     // Windows makes any new window at least 136 wide. Now that it knows the smallest size, it can be asked again.
-    window.set_size(LogicalSize::new(SIZE.0, SIZE.1))?;
+    window.set_size(LogicalSize::new(size.0, size.1))?;
     window.show()
 }
 
@@ -33,6 +39,7 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64)) -> tauri::R
         .focused(false)
         .focusable(false)
         .visible(false)
+        .content_protected(app.state::<Core>().config().hidden)
         .build()
 }
 
@@ -88,6 +95,15 @@ pub fn give(app: &AppHandle, _: &[u8], _: (f64, f64, f64, f64)) -> bool {
         });
     });
     true
+}
+
+/// The cat is of another size now, and here. The least size goes first, or it would not get smaller.
+pub fn set_size(app: &AppHandle, size: (f64, f64), place: (f64, f64)) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.set_min_size(Some(LogicalSize::new(size.0, size.1)));
+        let _ = window.set_size(LogicalSize::new(size.0, size.1));
+        let _ = window.set_position(PhysicalPosition::new(place.0, place.1));
+    }
 }
 
 pub fn set_click_through(app: &AppHandle, on: bool) {

@@ -20,6 +20,9 @@ export interface AccessoryRule {
   styles?: Partial<Record<EventId, Style | null>>
 }
 
+/** A cell of the drawing is 3, 4 or 6 points. */
+export type Size = "small" | "normal" | "large"
+
 /** config.json, the same as `Config` in cat-core. */
 export interface Config {
   color: Color
@@ -28,6 +31,9 @@ export interface Config {
   autostart: boolean
   /** The cat holds what was copied. */
   clipboard: boolean
+  size: Size
+  /** Those who are shown the screen do not see the cat. */
+  hidden: boolean
   audio: { ignore: string[] }
   accessories: AccessoryRule[]
 }

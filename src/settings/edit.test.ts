@@ -122,7 +122,7 @@ test("fire is a part like any other", () => {
 })
 
 test("an app is an exception once, until it is taken off", () => {
-  const config: Config = { color: "system", clickThrough: false, autostart: true, clipboard: true, audio: { ignore: [] }, accessories: rules }
+  const config: Config = { color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, audio: { ignore: [] }, accessories: rules }
   const once = setIgnored(setIgnored(config, "a.b", true), "a.b", true)
   expect(once.audio.ignore).toEqual(["a.b"])
   expect(setIgnored(once, "a.b", false).audio.ignore).toEqual([])

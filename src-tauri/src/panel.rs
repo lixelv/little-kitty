@@ -2,15 +2,20 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cat_core::Config;
 use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask, tauri_panel};
 
 use crate::palette;
+use crate::state::Core;
 
 pub const LABEL: &str = "cat";
-/// 22 by 31 cells of 4 points.
-pub const SIZE: (f64, f64) = (88., 124.);
+
+/// Of the cat's window, in points: 22 by 31 cells.
+pub fn size(config: &Config) -> (f64, f64) {
+    (22. * config.size.cell(), 31. * config.size.cell())
+}
 
 /// Above everything except what is being dragged, which macOS draws at 500: a window higher than that is never told of a drag,
 /// and what is dropped on it falls through to the window below.
@@ -28,11 +33,12 @@ tauri_panel! {
 
 /// `place` is the top left corner, in points.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
-    build(app, LABEL, "cat.html", SIZE, place)?.show();
+    build(app, LABEL, "cat.html", size(&app.state::<Core>().config()), place)?.show();
     Ok(())
 }
 
 fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64, f64)) -> tauri::Result<Arc<dyn Panel>> {
+    let hidden = app.state::<Core>().config().hidden;
     PanelBuilder::<_, CatPanel>::new(app, label)
         .url(WebviewUrl::App(page.into()))
         .title("LittleKitty")
@@ -45,13 +51,14 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64
         .has_shadow(false)
         .hides_on_deactivate(false)
         .no_activate(true)
-        .with_window(|window| {
+        .with_window(move |window| {
             window
                 .decorations(false)
                 .transparent(true)
                 .resizable(false)
                 .skip_taskbar(true)
                 .accept_first_mouse(true)
+                .content_protected(hidden)
                 // It moves while another app is in front.
                 .background_throttling(BackgroundThrottlingPolicy::Disabled)
         })
@@ -99,6 +106,14 @@ pub fn give(app: &AppHandle, picture: &[u8], place: (f64, f64, f64, f64)) -> boo
         let _ = handle.emit_to(LABEL, "given", taken);
     };
     mac_sensors::drag_out(&panel.content_view(), picture, place, Box::new(done))
+}
+
+/// The cat is of another size now, and here.
+pub fn set_size(app: &AppHandle, size: (f64, f64), place: (f64, f64)) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.set_size(LogicalSize::new(size.0, size.1));
+        let _ = window.set_position(LogicalPosition::new(place.0, place.1));
+    }
 }
 
 pub fn set_click_through(app: &AppHandle, on: bool) {

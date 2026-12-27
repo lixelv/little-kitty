@@ -6,11 +6,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{Rect, beside, visible_place};
+use cat_core::{Rect, beside, resized, visible_place};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
 
-use crate::panel::{LABEL, SIZE};
+use crate::panel::{self, LABEL};
 use crate::{palette, state};
 
 /// Where the window was left, in window.json: its top left corner.
@@ -36,8 +36,19 @@ fn screens(app: &AppHandle, free: bool) -> Vec<Rect> {
 pub fn first_place(app: &AppHandle, file: &Path) -> (f64, f64) {
     let saved: Option<Place> = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok());
     let scale = app.primary_monitor().ok().flatten().map_or(1., |m| m.scale_factor());
+    let size = panel::size(&app.state::<state::Core>().config());
     // By hand it may be put over the taskbar, at first it stands beside it.
-    visible_place(saved.map(|p| (p.x, p.y)), (SIZE.0 * scale, SIZE.1 * scale), &screens(app, saved.is_none()))
+    visible_place(saved.map(|p| (p.x, p.y)), (size.0 * scale, size.1 * scale), &screens(app, saved.is_none()))
+}
+
+/// The user chose another size for the cat. Only on the main thread.
+pub fn resize(app: &AppHandle) {
+    let Some(cat) = app.get_webview_window(LABEL) else { return };
+    let (Ok(at), Ok(was), Ok(scale)) = (cat.outer_position(), cat.outer_size(), cat.scale_factor()) else { return };
+    let was = rect(at, was);
+    let size = panel::size(&app.state::<state::Core>().config());
+    let place = resized((was.x, was.y), (was.w, was.h), (size.0 * scale, size.1 * scale), &screens(app, false));
+    panel::set_size(app, size, place);
 }
 
 /// Where the pointer is.
@@ -94,7 +105,7 @@ impl Watch {
         let grabs = GRABS.load(Ordering::Relaxed);
         let grabbed = std::mem::replace(&mut self.grabs, grabs) != grabs;
         let was_carried = self.carried;
-        self.carried = win_sensors::left_button() && (was_carried || grabbed || before.is_some_and(|(_, was)| (was.x, was.y) != (window.x, window.y)));
+        self.carried = win_sensors::left_button() && (was_carried || grabbed || before.is_some_and(|(_, was)| was.w == window.w && (was.x, was.y) != (window.x, window.y)));
         if before != Some((mouse, window)) || self.carried != was_carried || grabbed {
             let scale = cat.scale_factor()?;
             let pointer = Pointer {

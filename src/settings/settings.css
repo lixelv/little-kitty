@@ -114,6 +114,10 @@ input {
   margin-top: 8px;
 }
 
+.choice {
+  gap: 14px;
+}
+
 /* Under the words of the line, not under its box. */
 .under {
   margin-left: 20px;

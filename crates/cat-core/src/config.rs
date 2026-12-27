@@ -18,6 +18,26 @@ pub enum Color {
     Chinchilla,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Size {
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
+impl Size {
+    /// Points in a cell of the cat's drawing.
+    pub fn cell(self) -> f64 {
+        match self {
+            Size::Small => 3.,
+            Size::Normal => 4.,
+            Size::Large => 6.,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Part {
@@ -116,6 +136,9 @@ pub struct Config {
     pub autostart: bool,
     /// The cat holds what was copied.
     pub clipboard: bool,
+    pub size: Size,
+    /// Those who are shown the screen do not see the cat.
+    pub hidden: bool,
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
 }
@@ -137,7 +160,16 @@ impl AccessoryId {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { color: Color::System, click_through: false, autostart: true, clipboard: true, audio: AudioConfig::default(), accessories: accessories() }
+        Config {
+            color: Color::System,
+            click_through: false,
+            autostart: true,
+            clipboard: true,
+            size: Size::Normal,
+            hidden: false,
+            audio: AudioConfig::default(),
+            accessories: accessories(),
+        }
     }
 }
 
@@ -209,7 +241,7 @@ mod tests {
 
     /// The whole file as it is written at first.
     fn approved() -> String {
-        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
+        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
     }
 
     fn error(from: &str, to: &str) -> String {
@@ -238,6 +270,15 @@ mod tests {
     fn a_short_file_is_filled_with_the_defaults() {
         assert_eq!(Config::parse(r#"{ "color": "white" }"#).unwrap(), Config { color: Color::White, ..Config::default() });
         assert_eq!(Config::parse(r#"{ "color": "chinchilla" }"#).unwrap().color, Color::Chinchilla);
+    }
+
+    #[test]
+    fn it_is_of_the_usual_size_and_seen_by_all_until_told_otherwise() {
+        let config = Config::parse("{}").unwrap();
+        assert_eq!((config.size, config.size.cell(), config.hidden), (Size::Normal, 4., false));
+        let config = Config::parse(r#"{ "size": "large", "hidden": true }"#).unwrap();
+        assert_eq!((config.size.cell(), config.hidden), (6., true));
+        assert_eq!(Config::parse(r#"{ "size": "small" }"#).unwrap().size.cell(), 3.);
     }
 
     #[test]

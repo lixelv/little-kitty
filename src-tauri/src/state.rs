@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, palette, panel, tray};
+use crate::{autostart, follow, palette, panel, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -141,6 +141,18 @@ pub fn tell(app: &AppHandle) {
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
         let _ = autostart::set(state.config.autostart);
+    }
+    // At first the windows are made as they should be.
+    if let Some(before) = &before {
+        if before.config.size != state.config.size {
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || follow::resize(&handle));
+        }
+        if before.config.hidden != state.config.hidden {
+            for window in [panel::LABEL, palette::LABEL].iter().filter_map(|label| app.get_webview_window(label)) {
+                let _ = window.set_content_protected(state.config.hidden);
+            }
+        }
     }
     if before.is_none_or(|b| b.config.click_through != click_through) {
         let handle = app.clone();
