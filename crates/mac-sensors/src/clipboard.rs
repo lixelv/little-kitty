@@ -9,7 +9,7 @@ use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
     NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType, NSImage, NSPasteboard, NSPasteboardItem,
-    NSPasteboardNameDrag, NSPasteboardWriting, NSView,
+    NSPasteboardNameDrag, NSPasteboardWriting, NSView, NSWindow,
 };
 use objc2_foundation::{NSArray, NSData, NSPoint, NSProcessInfo, NSRect, NSSize, NSString, NSURL};
 
@@ -116,6 +116,28 @@ pub fn drag_file(view: &NSView, file: &Path, picture: &[u8], place: (f64, f64, f
     drag(view, sticker(file).into_iter().collect(), picture, place, done)
 }
 
+/// The system keeps the release of a drag to itself. The web view would think that the button is still down,
+/// and the page would hear of no `pointerdown` the next time.
+fn release(view: &NSView, window: &NSWindow) {
+    let at = window.mouseLocationOutsideOfEventStream();
+    let up = NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+        NSEventType::LeftMouseUp,
+        at,
+        NSEventModifierFlags::empty(),
+        NSProcessInfo::processInfo().systemUptime(),
+        window.windowNumber(),
+        None,
+        0,
+        1,
+        0.,
+    );
+    // The pointer may have left the window, but the press was in the web view, and there is only one.
+    let middle = NSPoint::new(view.frame().size.width / 2., view.frame().size.height / 2.);
+    if let (Some(up), Some(pressed)) = (up, view.hitTest(middle)) {
+        pressed.mouseUp(&up);
+    }
+}
+
 fn drag(view: &NSView, items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>>, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
     let Some(mtm) = MainThreadMarker::new() else { return false };
     let Some(window) = view.window() else { return false };
@@ -159,5 +181,6 @@ fn drag(view: &NSView, items: Vec<Retained<ProtocolObject<dyn NSPasteboardWritin
     // Nobody took it: it flies back to the paws.
     session.setAnimatesToStartingPositionsOnCancelOrFail(true);
     SOURCE.set(Some(source));
+    release(view, &window);
     true
 }

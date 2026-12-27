@@ -23,9 +23,9 @@ test("a blink of the network is nothing", () => {
 })
 
 test("with no network for five seconds it dresses up, and undresses when that is back", () => {
-  const { at } = play(20_000, (dino, t) => dino.see({ online: t < 1000 || t > 10_000 }, t), ["bow", "scarf", "airpods"])
+  const { at } = play(20_000, (dino, t) => dino.see({ online: t < 1000 || t > 10_000 }, t), ["bow", "scarf", "headphones:mono"])
   expect(at(5980).dino).toBeUndefined()
-  expect(at(5980).wear).toEqual(["bow", "scarf", "airpods"])
+  expect(at(5980).wear).toEqual(["bow", "scarf", "headphones:mono"])
   expect(at(7000)).toMatchObject({ dino: { on: 1, cacti: [] }, wear: ["scarf"] })
   expect(at(12_900).dino!.on).toBe(1)
   expect(at(14_000).dino).toBeUndefined()
