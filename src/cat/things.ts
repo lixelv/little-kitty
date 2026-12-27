@@ -156,7 +156,7 @@ export const THINGS = {
   sushi: new OnHead("Суши", 1, ["..HHHJHHH..", ".HwHHJHHwH.", "HHwHHJHHwHH", "wwwwwJwwwww", ".wwwwJwwww."]),
   toaster: new OnHead("Тостер", 1, ["..xQQQQQx..", "..QqqqqqQ..", "..QqqqqqQ..", "..QqqqqqQ..", ".xxxxxxxxx.", "xgggggggggx", "xgwggggggCx", "xgwgggggggx", ".GGGGGGGGG."]),
   crown: new OnHead("Корона", 3, ["x.x.x.x", "xqxqxqx", "xqqqqqx", "xqqqqqx", "xQmlmQx", ".xxxxx."], 1),
-  scarf: new Scarf("Шарф", 1, ["xhhhhhhhhhx", ".xhhhhhhhx.", "..xxxxwwwx.", ".....xhhhx.", ".....xwwwx.", ".....xhhhx."], ["xhhhhhhhhhx", ".xhhhhhwwx."], "Красный", {
+  scarf: new Scarf("Шарф", 1, ["xhhhhhhhhhx", ".xhhhhhhhx.", "..xxxxhhhx.", ".....xwwwx.", ".....xhhhx.", ".....xwwwx."], ["xhhhhhhhhhx", ".xhhhhhwwx."], "Красный", {
     // Of the other cat's colour, with stripes of its own.
     "black-white": { title: "Чёрно-белый", dye: { h: ["#ededed", "#2e2e2e"], w: ["#000000", "#ffffff"] } },
   }),
