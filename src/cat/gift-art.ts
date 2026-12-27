@@ -60,7 +60,7 @@ const BOLTS = [
   ["..aaaa..", ".aaaaaa.", "aabbbbbb", ".bbbbbb.", "..d.cc..", "...cc..d", ".d.cccc.", "....cc..", "...c...."],
   ["..eeee..", ".eeeeee.", "eeaaaaaa", ".aaaaaa.", "..d.ff..", "...ff..d", ".d.ffff.", "....ff..", "...f...."],
 ]
-const THUNDER: Dye = { a: ["#a1a1a1", "#8f8f8f"], b: ["#666666", "#666666"], c: ["#f5d90a", "#ff990a"], d: ["#52a8ff", "#3291ff"], e: ["#c9c9c9", "#a1a1a1"], f: ["#ffffff", "#f5d90a"] }
+const THUNDER: Dye = { a: ["#a1a1a1", "#8f8f8f"], b: ["#666666", "#666666"], c: ["#a64dff", "#8a2be2"], d: ["#52a8ff", "#3291ff"], e: ["#c9c9c9", "#a1a1a1"], f: ["#d9a6ff", "#a64dff"] }
 const CODE = ["c..a..b", "b..b.a.", "a.dc.bd", ".dca..c", ".cb.d.b", "abad..a", "...c.d.", "d..b.c."]
 const GREENS: Dye = { a: ["#297c3b", "#8ed39b"], b: ["#3f8f50", "#62c073"], c: ["#62c073", "#297c3b"], d: ["#ffffff", "#0f3d1c"] }
 /** A keyboard from above, its keys by their columns. */

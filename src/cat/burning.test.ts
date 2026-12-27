@@ -8,8 +8,8 @@ import { createMotion } from "./motion"
 import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
 
 const KINDS: FireKind[] = ["red", "blue", "snow", "ice", "storm", "matrix"]
-/** They may change the fur and the eyes, the storm only the eyes. */
-const COVERS: Partial<Record<FireKind, string[]>> = { snow: ["#2e2e2e", "#1f1f1f", "#f5d90a"], ice: ["#2e2e2e", "#1f1f1f", "#f5d90a"], matrix: ["#2e2e2e", "#1f1f1f", "#f5d90a"], storm: ["#f5d90a"] }
+/** They may change the fur and the eyes, the storm and the matrix only the eyes. */
+const COVERS: Partial<Record<FireKind, string[]>> = { snow: ["#2e2e2e", "#1f1f1f", "#f5d90a"], ice: ["#2e2e2e", "#1f1f1f", "#f5d90a"], matrix: ["#f5d90a"], storm: ["#f5d90a"] }
 const EVERYTHING: Accessory[][] = [[], ["airpod-left", "airpod-right", "mittens"], ...Object.keys(HEADPHONES).map((style) => [`headphones-${style}` as Styled]), ...(Object.keys(THINGS) as ThingId[]).map((id) => [id])]
 
 const still: CatView = { state: "flow", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null }
@@ -39,7 +39,8 @@ test("whatever it wears and does, only air, the outline and, by the frost, fur a
   const wrong: string[] = []
   for (const kind of KINDS) for (const wear of EVERYTHING) for (const act of acts) {
     const fire = new CatFire()
-    const covers = ["#000000", ...(COVERS[kind] ?? [])]
+    // The matrix leaves the outline alone, too.
+    const covers = [...(kind === "matrix" ? [] : ["#000000"]), ...(COVERS[kind] ?? [])]
     for (let tick = 0; tick < 60; tick++) {
       const view: Partial<CatView> = { kind, wear, tick, act: act(tick), press: act(tick) ? null : (tick % 9) / 8, ears: [tick % 11 === 0, tick % 13 === 0], look: [(tick % 3) - 1, ((tick >> 2) % 3) - 1] }
       const [bare, burning] = [frame(view), frame({ ...view, fire })]
@@ -109,14 +110,16 @@ test("it only begins to freeze before the time comes, and does not burn", () => 
   expect(KINDS.map(changed).map((n) => n > 0)).toEqual([false, false, true, true, true, true])
 })
 
-test("cold is cold: only the red fire and lightning are warm", () => {
+test("cold is cold: only the red fire is warm", () => {
   const warm = (c: string | null) => c !== null && parseInt(c.slice(1, 3), 16) > parseInt(c.slice(5), 16) + 30 && c !== "#f75f8f"
   for (const kind of KINDS) for (const light of [false, true]) {
     const fire = new CatFire()
     let some = false
-    for (let tick = 0; tick < 60; tick++) if (tick > 20) some ||= frame({ kind, light, tick, fire }).some(warm)
-      else frame({ kind, light, tick, fire })
-    expect(some, `${kind} ${light}`).toBe(kind === "red" || kind === "storm")
+    for (let tick = 0; tick < 160; tick++) {
+      const [bare, cells] = [frame({ kind, light, tick }), frame({ kind, light, tick, fire })]
+      if (tick > 20) some ||= cells.some((c, i) => c !== bare[i] && warm(c))
+    }
+    expect(some, `${kind} ${light}`).toBe(kind === "red")
   }
 })
 
@@ -127,13 +130,28 @@ test("lightning is rare and never fills the picture", () => {
   for (let tick = 0; tick < 1200; tick++) {
     const bare = frame({ kind: "storm", tick })
     const cells = frame({ kind: "storm", tick, fire })
-    const white = cells.filter((c, i) => c === "#ffffff" && c !== bare[i]).length
+    const violet = cells.filter((c, i) => c === "#d9a6ff" && c !== bare[i]).length
     expect(cells.filter((c, i) => c !== bare[i]).length).toBeLessThan((COLS * ROWS) / 2)
-    if (white > 8) bright.push(tick)
-    struck += Number(white > 8)
+    if (violet > 8) bright.push(tick)
+    struck += Number(violet > 8)
   }
-  expect(struck).toBeGreaterThan(40)
+  expect(struck).toBeGreaterThan(70)
   expect(bright.slice(1).every((tick, i) => tick - bright[i] >= 6)).toBe(true)
+})
+
+test("two or three bolts strike at once", () => {
+  for (const light of [false, true]) {
+    const fire = new CatFire()
+    const counts = new Set<number>()
+    for (let tick = 0; tick < 1200; tick++) {
+      const cells = frame({ kind: "storm", light, tick, fire })
+      // Just under the cloud each is a run of its own.
+      const row = Array.from({ length: COLS }, (_, x) => ["#d9a6ff", "#a64dff", "#8a2be2"].includes(cells[6 * COLS + x] ?? ""))
+      const lit = Array.from({ length: COLS }, (_, x) => cells[4 * COLS + x]).some((c) => c === "#d9a6ff" || c === "#a64dff")
+      if (lit) counts.add(row.filter((on, x) => on && !row[x - 1]).length)
+    }
+    expect([...counts].sort(), `${light}`).toEqual([2, 3])
+  }
 })
 
 test("between the columns of code there is air", () => {

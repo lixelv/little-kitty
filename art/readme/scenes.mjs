@@ -7,8 +7,8 @@ import { load } from "../bundle.mjs"
 
 const dir = mkdtempSync(path.join(tmpdir(), "cat-"))
 const src = path.resolve(import.meta.dirname, "../../src")
-writeFileSync(path.join(dir, "all.ts"), ["cat/cat-art", "cat/brain", "cat/motion", "cat/cinema", "cat/parcel", "cat/props", "cat/props/sign", "cat/props/volume", "cat/props/drive", "cat/props/timer", "cat/props/label", "cat/dino", "cat/emotions", "cat/sticker", "rules"].map((name) => `export * from ${JSON.stringify(path.join(src, name))}`).join("\n"))
-const { activeEvents, asToday, createBrain, createCinema, createDino, createDrive, createMotion, createParcel, createProps, createSign, createTimer, createVolume, drawCat, drawnAs, EMOTIONS, lettered, stickerFrames, worn } = await load(path.join(dir, "all.ts"))
+writeFileSync(path.join(dir, "all.ts"), ["cat/cat-art", "cat/brain", "cat/motion", "cat/cinema", "cat/parcel", "cat/props", "cat/props/sign", "cat/props/volume", "cat/props/drive", "cat/props/timer", "cat/props/label", "cat/offline", "cat/emotions", "cat/sticker", "rules"].map((name) => `export * from ${JSON.stringify(path.join(src, name))}`).join("\n"))
+const { activeEvents, asToday, createBrain, createCinema, createDrive, createMotion, createOffline, createParcel, createProps, createSign, createTimer, createVolume, drawCat, drawnAs, EMOTIONS, lettered, stickerFrames, worn } = await load(path.join(dir, "all.ts"))
 const RULES = JSON.parse(readFileSync(path.join(src, "accessories.json"), "utf8"))
 let seed = 11
 Math.random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647)
@@ -50,9 +50,9 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
   const cinema = createCinema(() => 0.12)
   const parcel = createParcel(true)
   const props = createProps([createTimer(), createSign((label) => lettered(label) ?? []), createVolume(), createDrive()])
-  const dino = createDino()
+  const offline = createOffline()
   let state = QUIET
-  if (news) props.see(state, 0), dino.see(state, 0)
+  if (news) props.see(state, 0), offline.see(state, 0)
   const frames = []
   if (clip) parcel.clip({ kind: clip.kind, count: 0, from: "start" }, 0)
   let was = ""
@@ -60,8 +60,8 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
     // The cat's own clock. Before the scene everything is as at its end.
     const now = t + age
     const local = t < 0 ? 0 : t
-    for (const { t: when, e } of events) if (when === t) brain.input(e, now), parcel.input(e, now), props.input(e, now), dino.input(e, now)
-    for (const [when, what] of news ?? []) if (when === t) props.see((state = { ...state, ...what }), now), dino.see(state, now)
+    for (const { t: when, e } of events) if (when === t) brain.input(e, now), parcel.input(e, now), props.input(e, now)
+    for (const [when, what] of news ?? []) if (when === t) props.see((state = { ...state, ...what }), now), offline.see(state, now)
     clip?.copies.forEach((when, i) => when === t && parcel.clip({ kind: clip.kind, count: i + 1, from: "copy" }, now))
     each(brain, t, now)
     const [ox, oy] = at(local)
@@ -76,7 +76,7 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
       brain.tick(now, !!paused, due && t >= due.from && t < due.from + 6000 ? due.prize : null)
     }
     const bare = { ...outfit(brain.view(now, wear(local), typeof light === "function" ? light(local) : light, kind), t), coat }
-    const { view } = motion(cinema(clip ? parcel.view(bare, now) : news ? dino.view(props.view(bare, now), now) : bare, !!paused?.(local), now), now)
+    const { view } = motion(cinema(clip ? parcel.view(bare, now) : news ? offline.view(props.view(bare, now), now) : bare, !!paused?.(local), now), now)
     if (t < 0 || t % FRAME) continue
     const cells = []
     drawCat({ fillStyle: "", clearRect() {}, fillRect(x, y) { cells.push([x, y, this.fillStyle]) } }, view)
@@ -297,6 +297,17 @@ function fire() {
   })
 }
 
+/* ---------- One of them alone, on both cats: for a closer look, not in the README ---------- */
+function pair(what) {
+  const length = 3 * SWAY, tw = 26
+  const keys = typing(Array.from({ length: 62 }, (_, i) => [600 + i * 100, `Key${"ASKDLJQP"[(i * 3) % 8]}`, 60]))
+  const own = what === "offline" ? { news: [[0, { online: false }], [11_000, { online: true }]], events: typing([8200, 8440, 8640, 8900, 9100].map((t, i) => [t, `Key${"AKSLD"[i]}`])) } : { kind: what, events: keys }
+  return scene({
+    w: 2 * tw, h: 35, length, from: what === "offline" ? 4400 : 0, back: tiled([0, 1], tw, (i) => (i % 2 ? DARK : LIGHT)),
+    cats: [0, 1].map((i) => ({ x: i * tw + 2, y: 2, frames: live({ length, light: i % 2 === 1, look: [[0, 0]], ...own }) })),
+  })
+}
+
 /* ---------- Another keyboard ---------- */
 function desks() {
   const length = 2 * SWAY, tw = 24
@@ -368,6 +379,7 @@ function life() {
 
 const SCENES = { "hero-dark": () => hero(true), "hero-light": () => hero(false), cats, film, clipboard, wardrobe, box, fire, desks, emotions, notices, life }
 const asked = process.argv.slice(2)
+for (const what of ["storm", "matrix", "offline"]) if (asked.includes(what)) SCENES[what] = () => pair(what)
 const out = {}
 for (const [name, make] of Object.entries(SCENES)) if (!asked.length || asked.includes(name)) {
   console.error(name)

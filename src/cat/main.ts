@@ -9,9 +9,9 @@ import { createCinema } from "./cinema"
 import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
 import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
-import { createDino } from "./dino"
 import { atMidnight, midnightAt } from "./midnight"
 import { createMotion, FRAME_MS } from "./motion"
+import { createOffline } from "./offline"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
 import { createProps } from "./props"
@@ -31,7 +31,7 @@ const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
 /** What comes first is seen first. */
 const props = createProps([createTimer(), createSign(), createVolume(), createDrive()])
-const dino = createDino()
+const offline = createOffline()
 /** Points in a cell of the window: the user chooses its size. */
 const cell = () => innerWidth / COLS
 /** Pixels in a cell of the picture that goes with the pointer. */
@@ -63,7 +63,7 @@ function hear(news: AppState) {
   state = news
   parcel.clip(news.clip, now)
   props.see(news, now)
-  dino.see(news, now)
+  offline.see(news, now)
 }
 
 function draw() {
@@ -81,7 +81,7 @@ function draw() {
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(atMidnight(cinema(dino.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
+  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
@@ -98,7 +98,7 @@ await Promise.all([
     draw()
   }),
   listen<InputEvent>("input", (e) => {
-    for (const each of [brain, parcel, props, dino]) each.input(e.payload, performance.now())
+    for (const each of [brain, parcel, props]) each.input(e.payload, performance.now())
     draw()
   }),
   listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy: below, carried, grabs: known } }) => {
