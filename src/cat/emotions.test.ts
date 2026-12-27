@@ -1,0 +1,83 @@
+import { expect, test } from "vitest"
+
+import type { Accessory, CatView } from "./cat-art"
+import { CatFire, frameOf } from "./cat-art"
+import { COATS, type Coat } from "./coats"
+import { EMOTIONS, EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
+import { COLS, ROWS, type Cells } from "./grid"
+import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
+
+const IDS = Object.keys(EMOTIONS) as EmotionId[]
+const still: CatView = { state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null }
+const felt = (id: EmotionId, t: number, view: Partial<CatView> = {}) => frameOf(feeling({ ...still, ...view }, id, t))
+const ticks = Array.from({ length: EMOTION_TICKS }, (_, t) => t)
+const differs = (a: Cells, b: Cells) => a.filter((c, i) => c !== b[i]).length
+const EVERYTHING: Accessory[] = ["airpod-left", "airpod-right", "mittens", ...Object.keys(HEADPHONES).map((style) => `headphones-${style}` as Styled), ...(Object.keys(THINGS) as ThingId[])]
+const LOOKS: Partial<CatView>[] = [{}, { light: true }, ...(Object.keys(COATS) as Coat[]).map((coat) => ({ coat }))]
+
+test("there are twelve, each with a name of its own", () => {
+  expect(IDS).toHaveLength(12)
+  expect(new Set(IDS.map((id) => EMOTIONS[id].title)).size).toBe(12)
+})
+
+test("each is seen on every cat, and none looks like another", () => {
+  for (const look of LOOKS) {
+    // Late in the round, when everything has come.
+    const all = IDS.map((id) => felt(id, 14, look))
+    all.forEach((one, i) => {
+      expect(differs(one, frameOf({ ...still, ...look })), `${IDS[i]} ${look.coat}`).toBeGreaterThan(5)
+      for (let j = 0; j < i; j++) expect(differs(one, all[j]), `${IDS[i]} and ${IDS[j]}`).toBeGreaterThan(5)
+    })
+  }
+})
+
+test("nothing that flies around it is cut off by the edge", () => {
+  for (const id of IDS) for (const t of ticks) for (const { art, x, y } of EMOTIONS[id].at(t).over ?? []) {
+    art.forEach((line, r) => [...line].forEach((c, i) => {
+      if (c === ".") return
+      expect(x + i >= 0 && x + i < COLS && y + r >= 0 && y + r < ROWS, `${id} at ${t}: ${x + i},${y + r}`).toBe(true)
+    }))
+  }
+})
+
+test("whatever it wears stays on it", () => {
+  for (const id of IDS) for (const what of EVERYTHING) for (const light of [false, true]) {
+    const seen = ticks.map((t) => differs(felt(id, t, { light, wear: [what] }), felt(id, t, { light })))
+    // A bud is three cells, and an ear may lie over one. The dark glasses pass over it on their way, no longer.
+    const hidden = seen.filter((cells) => cells < (what.startsWith("airpod") ? 2 : 5))
+    expect(hidden.length, `${what}, ${id}`).toBeLessThanOrEqual(id === "cool" ? 5 : 0)
+  }
+})
+
+test("it goes round and round", () => {
+  for (const id of IDS) for (const t of ticks) expect(felt(id, t + EMOTION_TICKS), id).toEqual(felt(id, t))
+})
+
+test("the cloud of a blown mind is low, and a hat rides on it", () => {
+  const top = (cells: Cells) => Math.floor(cells.findIndex((c) => c !== null) / COLS)
+  for (const t of ticks) expect(top(felt("mind", t)), `at ${t}`).toBeGreaterThanOrEqual(5)
+  const [before, after] = [0, 16].map((t) => top(felt("mind", t, { wear: ["santa-hat"] })))
+  expect(after).toBeLessThan(before)
+  expect(after).toBeGreaterThanOrEqual(0)
+  // Not even the tallest one is thrown out of the picture.
+  for (const what of Object.keys(THINGS) as ThingId[]) {
+    const colors = (t: number) => felt("mind", t, { wear: [what] }).filter((c, i) => c !== felt("mind", t)[i]).length
+    expect(colors(16), what).toBeGreaterThan(5)
+  }
+})
+
+test("asleep, carried or petted, it sits awake for it", () => {
+  const plain = felt("joy", 3)
+  expect(felt("joy", 3, { state: "rest" })).toEqual(plain)
+  expect(felt("joy", 3, { act: { kind: "carry", t: 9, swing: 2 } })).toEqual(plain)
+  expect(felt("joy", 3, { act: { kind: "pet", t: 9, touch: true }, heart: 4, press: 0.5 })).toEqual(plain)
+})
+
+test("it burns on with a face", () => {
+  for (const kind of ["red", "blue", "snow", "ice"] as const) for (const id of IDS) {
+    const fire = new CatFire()
+    let frame: Cells = []
+    for (let tick = 0; tick < 50; tick++) frame = felt(id, 14, { state: "flow", kind, fire, tick })
+    expect(differs(frame, felt(id, 14)), `${kind} ${id}`).toBeGreaterThan(40)
+  }
+})

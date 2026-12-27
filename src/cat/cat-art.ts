@@ -8,10 +8,11 @@
 import type { FireKind } from "../rules"
 import { CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
+import { EMOTIONS, type EmotionId, type Sketch } from "./emotions"
 import { drawGift, type Gift } from "./gift-art"
 import { PAPER } from "./parcel-art"
 import type { ParcelView } from "./parcel"
-import { COLS, DESK, LEFT, ROWS, type Cells } from "./grid"
+import { COLS, DESK, LEFT, ROWS, TOP, type Cells } from "./grid"
 import { BUCKET, CORN, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type Styled, type Thing, type ThingId } from "./things"
 
 export { CatFire, COLS, ROWS }
@@ -212,6 +213,8 @@ export interface CatView {
   hands?: readonly [Place, Place] | null
   /** Something new has come in a box. */
   gift?: Gift | null
+  /** The user has asked for a face; `t` in ticks. Such a view comes from `feeling`: the cat sits and does nothing else. */
+  emotion?: { id: EmotionId; t: number } | null
 }
 
 /** Which way to look at a point that far from the face, in pixels. Where it looked before holds a little, or on a border between two ways the eyes would jitter. */
@@ -300,6 +303,18 @@ export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null
   return { places, keys }
 }
 
+/** The left paw with its thumb up. */
+const THUMB = [".xx...", ".xux..", ".xuxxx", "xuuuux", "xvuuux", "xvvvux", ".xxxx."]
+/** The same in a mitten: the wool, and the cuff under it. */
+const THUMB_MITTEN = [".xx...", ".xvx..", ".xvxxx", "xvvvvx", "xvvvvx", "xuuuux", ".xxxx."]
+/** How red it is with anger. */
+const FLUSH = 0.25
+/** A colour on its way to another. */
+const mix = (from: string, to: string, share: number) => {
+  const part = (color: string, i: number) => parseInt(color.slice(1 + 2 * i, 3 + 2 * i), 16)
+  return `#${[0, 1, 2].map((i) => Math.round(part(from, i) + (part(to, i) - part(from, i)) * share).toString(16).padStart(2, "0")).join("")}`
+}
+
 /** For how many ticks it has been lying down, or as if it had, when it gets up. */
 function depthOf({ act, state, since }: CatView): number {
   if (act?.kind === "startle") return Math.max(0, (act.from ?? LIES) - act.t * GET_UP)
@@ -347,7 +362,9 @@ export function tailOf({ act, state, tick, kind }: CatView): Tail {
 }
 
 function cellsOf(view: CatView) {
-  const { state, tick, look: [lookX, lookY], press, second = null, ears, wear, lift = {}, act } = view
+  const { state, tick, look: [lookX, lookY], press, second = null, wear, lift = {}, act } = view
+  const felt = view.emotion ? EMOTIONS[view.emotion.id].at(view.emotion.t) : null
+  const ears = felt ? (felt.ears ?? [false, false]) : view.ears
   const cells: Cells = Array(COLS * ROWS).fill(null)
   /** Where a coat has another colour than the letter says. The letter stays: by it fire and snow know the fur. */
   const tints: Cells = Array(COLS * ROWS).fill(null)
@@ -380,10 +397,10 @@ function cellsOf(view: CatView) {
   const depth = depthOf(view)
   const lying = depth >= LIES
   const art = lying ? LYING : SITTING
-  const left = LEFT
+  const left = LEFT + (felt?.shake ?? 0)
   let top = desk + 1 - art.length
   let nod = 0
-  const tail = TAILS[view.tail ?? tailOf(view)]
+  const tail = TAILS[felt?.tail ?? view.tail ?? tailOf(view)]
   const folded = coat ? lyingMarks(coat) : []
 
   const worn = wear.map((what) => ({ ...split(what), up: lift[what] ?? 0 }))
@@ -459,6 +476,10 @@ function cellsOf(view: CatView) {
     headAt(left, top + nod)
   } else if (depth >= SETTLE) {
     sit(Math.floor((depth - SETTLE) / 3) + 1)
+  } else if (felt) {
+    air = felt.air ?? 0
+    top -= air
+    sit(felt.low ?? 0)
   } else if (act?.kind === "startle") {
     const from = act.from ?? LIES
     const leap = from >= LIES ? at(LEAP, act.t - (from - SETTLE) / GET_UP) : 0
@@ -483,13 +504,15 @@ function cellsOf(view: CatView) {
   const [fx, fy] = looks ? [lookX, lookY] : [0, 0]
   /** The cells of the open eyes and those beside, above and under them, not the corners. A blink changes nothing here, or what it wears would flicker. */
   const nearEyes = new Set<number>()
-  const shaded = !view.film?.up && worn.some(({ id, up }) => id === "popcorn" && !up)
+  // The glasses of the cinema would hide the face.
+  const raised = felt ? GLASSES_UP : (view.film?.up ?? 0)
+  const shaded = !raised && worn.some(({ id, up }) => id === "popcorn" && !up)
   for (const [i, column] of [4, 8].entries()) {
     const x = left + column + fx
     const y = crown + 5 + fy
     for (const [dx, dy] of [[0, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]) nearEyes.add((y + dy) * COLS + x + dx)
     // Not a lid looks out from behind the glasses.
-    if (shaded) continue
+    if (shaded || felt) continue
     if (mood === "happy") {
       const middle = x + (i ? 1 : -1)
       put(middle, y, "-")
@@ -513,13 +536,29 @@ function cellsOf(view: CatView) {
       eyes.push((y + r) * COLS + x)
     }
   }
+  /** A part of the face: it goes with the head. On a coat the pen is that of its shut eyes. */
+  const pen = coat ? coat.lid : view.light ? WHITE["-"] : "#c9c9c9"
+  const sketch = ({ art, x, y, dye }: Sketch, dx = 0, dy = 0) => art.forEach((line, r) => [...line].forEach((c, i) => {
+    put(x + i + dx, y + r + dy, c === "-" ? pen : (dye?.[c]?.[view.light || coat ? 1 : 0] ?? c))
+  }))
+  const [aside, down] = [left - LEFT, crown - TOP]
+  for (const part of felt?.eyes ?? []) {
+    sketch(part, aside, down)
+    part.art.forEach((line, r) => [...line].forEach((c, i) => {
+      const at = (part.y + r + down) * COLS + part.x + i + aside
+      if (c !== ".") nearEyes.add(at)
+      if (c === "2" || c === "4") eyes.push(at)
+    }))
+  }
   const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13
   const things = worn.flatMap(({ id, style, up }) => {
     if (!isThing(id)) return []
     const thing: Thing = THINGS[id]
-    return [{ thing, up: up + (id === "popcorn" ? (view.film?.up ?? 0) : 0), dye: style && thing.variants[style]?.dye }]
+    return [{ thing, up: up + (id === "popcorn" ? raised : 0), dye: style && thing.variants[style]?.dye }]
   })
-  put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0), things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n")
+  /** With something on the neck the face moves up a little: there is no room for a mouth under it. */
+  const tight = felt && things.some(({ thing }) => thing instanceof OnNeck) ? 1 : 0
+  put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n")
   if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t")
 
   // Whatever it wears goes on through here: nothing but the scarf touches the eyes.
@@ -538,6 +577,16 @@ function cellsOf(view: CatView) {
     if (onNeck.length) stamp([...mouth.map(() => "fffff"), ".ooo."], left + 4, crown + 7)
     stamp(mouth, left + 5, crown + 7)
   }
+  if (felt) {
+    if (tight) {
+      const tall = Math.max(...felt.mouth.map(({ art, y }) => y + art.length)) - TOP - HEAD_ROWS - tight
+      fur([...Array(Math.max(1, tall)).fill("fffffff"), ".ooooo."], left + 3, crown + HEAD_ROWS)
+    }
+    for (const part of felt.mouth) sketch(part, aside, down - tight)
+    if (felt.cloud) sketch(felt.cloud.art, 0, down)
+  }
+  // Thrown up, but not out of the picture.
+  for (const hat of onHead) if (felt?.cloud) hat.up += Math.min(felt.cloud.throws, Math.max(0, crown + hat.thing.fit(pose).y - hat.up))
   onHead.forEach(putOn)
   const headphones = worn.find(({ id }) => id === "headphones")
   const phones: Phones | undefined = headphones && HEADPHONES[headphones.style as keyof typeof HEADPHONES]
@@ -588,6 +637,17 @@ function cellsOf(view: CatView) {
   // The front paws are sprites of their own, over everything else. Lying it has none before it.
   front()
   if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top }
+  if (felt) {
+    const places = standing(view)
+    for (const i of [1, 0]) if (i || !felt.thumb) paw(i, places[i][0], places[i][1] - air)
+    if (felt.thumb) {
+      const { x, y } = felt.thumb
+      const bare: Dye = coat ? { x: [coat.o, coat.o], u: [coat.paw[0], coat.paw[0]], v: [coat.paw[1], coat.paw[1]] } : { u: ["#ffffff", "#454545"], v: ["#c9c9c9", "#2e2e2e"] }
+      stamp(mittens[0] ? THUMB_MITTEN : THUMB, x, y, mittens[0] ? wool : bare)
+    }
+    for (const part of felt.over ?? []) sketch(part)
+    return { cells, tints, eyes, tips, crown, top }
+  }
   if (act?.kind === "pet" || air > 0) {
     // Kneading, one presses after the other.
     for (const [i, [x, y]] of (view.paws ?? standing(view)).entries()) paw(i, x, y - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0))
@@ -612,7 +672,7 @@ function cellsOf(view: CatView) {
 }
 
 /** The colour of every cell in one frame. */
-function frameOf(view: CatView): Cells {
+export function frameOf(view: CatView): Cells {
   const { cells, tints, eyes, tips, crown, top } = cellsOf(view)
   const { fire, tick, state, light, kind = "red", heart = null } = view
   // Behind the cat is only what the cat leaves free.
@@ -625,6 +685,9 @@ function frameOf(view: CatView): Cells {
   const ink: Inks = coat ? { ...theme, o: coat.o, f: coat.f, s: coat.s, n: coat.n, y: "#a1a1a1", "-": coat.lid, "2": coat.eye, "4": coat.eye } : theme
   const FIRE = embersOf(kind, light)
   let frame: Cells = cells.map((c, at) => (c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (tints[at] ?? ink[c] ?? c)))
+  if (view.emotion && EMOTIONS[view.emotion.id].at(view.emotion.t).flushed) {
+    frame = frame.map((color, at) => (color && "fs".includes(cells[at]!) && at < (crown + HEAD_ROWS) * COLS && at % COLS < TAIL_LEFT + 2 ? mix(color, "#ff4040", FLUSH) : color))
+  }
   const dot = (at: number, color: string) => {
     if (at >= 0) frame[at] = color
   }
