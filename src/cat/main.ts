@@ -7,9 +7,11 @@ import { createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
 import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
+import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
 import { createMotion, FRAME_MS } from "./motion"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
+import { appearanceOf, type Appearance } from "./sticker"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#cat")!
 canvas.width = COLS
@@ -30,6 +32,12 @@ let grabs = 0
 /** Null until the app has answered. */
 let state: AppState | null = null
 let next = 0
+/** The palette of emotions is open, and what the pointer is on there. */
+let palette: { open: boolean; feels: EmotionId | null } = { open: false, feels: null }
+/** Ticks since that began. */
+let felt = 0
+/** How it looks now, for a sticker. */
+let appearance: Appearance | null = null
 
 function draw() {
   if (!state) return
@@ -44,8 +52,11 @@ function draw() {
   // Whatever is in a box, it burns as before until that is out.
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat }
+  appearance = appearanceOf(cat)
   const { view, moving } = motion(cinema(parcel.view(cat, now), state.media.playback === "paused", now), now)
-  paint(view)
+  // It gets up first, and ends what it was doing.
+  const { feels } = palette
+  paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
   clearTimeout(next)
   if (moving) next = setTimeout(draw, FRAME_MS)
 }
@@ -78,6 +89,11 @@ await Promise.all([
   listen("tauri://drag-enter", () => (parcel.over(!!state?.config.clipboard), draw()), { target: "cat" }),
   listen("tauri://drag-leave", () => (parcel.over(false), draw()), { target: "cat" }),
   listen("tauri://drag-drop", () => (parcel.over(false), draw()), { target: "cat" }),
+  listen<typeof palette>("palette", ({ payload }) => {
+    if (payload.feels !== palette.feels) felt = 0
+    palette = payload
+    draw()
+  }),
   listen<boolean>("given", ({ payload }) => {
     parcel.given(payload, performance.now())
     draw()
@@ -92,7 +108,9 @@ draw()
 
 setInterval(() => {
   const due = state?.prizes.find(({ id }) => id === state!.progress.due)
-  const prize = brain.tick(performance.now(), state?.media.playback === "playing", due)
+  felt++
+  // While somebody chooses a face it does not sleep, and nothing new comes.
+  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open, palette.open ? undefined : due)
   if (prize) void invoke("take_prize", { prize })
   draw()
 }, 100)
@@ -127,6 +145,7 @@ addEventListener("pointerup", () => (pressed = null))
 
 addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return
+  if (palette.open) void invoke("close_palette")
   const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / CELL), Math.floor(e.clientY / CELL))
   if (what) {
     pressed = { at: [e.clientX, e.clientY], what }
@@ -143,5 +162,5 @@ addEventListener("pointerdown", (e) => {
 })
 addEventListener("contextmenu", (e) => {
   e.preventDefault()
-  void invoke("show_menu")
+  if (appearance) void invoke("open_palette", { look: appearance })
 })

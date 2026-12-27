@@ -1,5 +1,9 @@
 //! The cat's window: above every app, without a place on the taskbar, and never taking the focus.
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+use std::path::{Path, PathBuf};
+
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+use crate::palette;
 
 pub const LABEL: &str = "cat";
 /// 22 by 31 cells of 4 points.
@@ -7,10 +11,18 @@ pub const SIZE: (f64, f64) = (88., 124.);
 
 /// `place` is the top left corner, in pixels.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
-    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("cat.html".into()))
+    let window = build(app, LABEL, "cat.html", SIZE)?;
+    window.set_position(PhysicalPosition::new(place.0, place.1))?;
+    // Windows makes any new window at least 136 wide. Now that it knows the smallest size, it can be asked again.
+    window.set_size(LogicalSize::new(SIZE.0, SIZE.1))?;
+    window.show()
+}
+
+fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64)) -> tauri::Result<WebviewWindow> {
+    WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
         .title("LittleKitty")
-        .inner_size(SIZE.0, SIZE.1)
-        .min_inner_size(SIZE.0, SIZE.1)
+        .inner_size(size.0, size.1)
+        .min_inner_size(size.0, size.1)
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -21,11 +33,46 @@ pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
         .focused(false)
         .focusable(false)
         .visible(false)
-        .build()?;
-    window.set_position(PhysicalPosition::new(place.0, place.1))?;
-    // Windows makes any new window at least 136 wide. Now that it knows the smallest size, it can be asked again.
-    window.set_size(LogicalSize::new(SIZE.0, SIZE.1))?;
-    window.show()
+        .build()
+}
+
+/// Out of sight until `show_palette`. A window made while a call of a page is handled would wait for that call, and so for ever.
+pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
+    let app = app.clone();
+    std::thread::spawn(move || build(&app, palette::LABEL, "palette.html", palette::SIZE));
+    Ok(())
+}
+
+pub fn show_palette(app: &AppHandle, place: (f64, f64)) {
+    if let Some(window) = app.get_webview_window(palette::LABEL) {
+        // First onto the screen whose size of a point it is to have.
+        let _ = window.set_position(PhysicalPosition::new(place.0, place.1));
+        let _ = window.set_size(LogicalSize::new(palette::SIZE.0, palette::SIZE.1));
+        let _ = window.show();
+    }
+}
+
+pub fn hide_palette(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(palette::LABEL) {
+        let _ = window.hide();
+    }
+}
+
+/// The user pulls a sticker out of the palette; when it is over, `palette::given` is told. See `give`.
+pub fn give_sticker(app: &AppHandle, file: PathBuf, _: &[u8], _: (f64, f64, f64, f64)) -> bool {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let taken = win_sensors::drag_file(&file);
+            palette::given(&handle, taken);
+        });
+    });
+    true
+}
+
+pub fn copy_file(file: &Path) -> bool {
+    win_sensors::copy_file(file)
 }
 
 /// The user takes what the cat holds. Windows shows its own pointer instead of the picture. When it is over, the page is told by `given`.

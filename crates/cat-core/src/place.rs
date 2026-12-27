@@ -27,6 +27,20 @@ pub fn visible_place(saved: Option<(f64, f64)>, size: (f64, f64), screens: &[Rec
     moved(nearest)
 }
 
+/// Between the cat and what opens beside it.
+const GAP: f64 = 8.;
+
+/// Where a window goes that opens beside the cat: on its left if there is room, else on its right, their lower edges in line,
+/// and moved up or down until it is whole on the cat's screen. `size` and the screens are in the same units as the cat.
+pub fn beside(cat: Rect, size: (f64, f64), screens: &[Rect]) -> (f64, f64) {
+    let middle = (cat.x + cat.w / 2., cat.y + cat.h / 2.);
+    let far = |s: &Rect| (middle.0 - middle.0.clamp(s.x, s.x + s.w)).hypot(middle.1 - middle.1.clamp(s.y, s.y + s.h));
+    let left = cat.x - GAP - size.0;
+    let Some(screen) = screens.iter().min_by(|a, b| far(a).total_cmp(&far(b))) else { return (left, cat.y) };
+    let x = if left >= screen.x { left } else { (cat.x + cat.w).max(screen.x) + GAP };
+    (x, (cat.y + cat.h - size.1).min(screen.y + screen.h - size.1).max(screen.y))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -61,6 +75,20 @@ mod tests {
     #[test]
     fn between_two_screens_it_goes_to_the_one_with_more_of_it() {
         assert_eq!(visible_place(Some((-60., 300.)), SIZE, &[MAIN, LEFT]), (-88., 300.));
+    }
+
+    #[test]
+    fn what_opens_beside_it_is_whole_on_the_screen_and_not_over_it() {
+        let size = (312., 356.);
+        let at = |x, y| beside(Rect { x, y, w: 88., h: 124. }, size, &[MAIN, LEFT]);
+        // On the left, their lower edges in line; on the right where there is no room.
+        assert_eq!(at(1000., 600.), (680., 368.));
+        assert_eq!(at(100., 600.), (196., 368.));
+        for (x, y) in [(0., 0.), (1352., 0.), (0., 776.), (1352., 776.), (-1920., 0.), (-88., 956.), (-40., 300.)] {
+            let ((left, top), cat) = (at(x, y), Rect { x, y, w: 88., h: 124. });
+            assert!(left >= cat.x + cat.w || left + size.0 <= cat.x, "over the cat at {x}, {y}");
+            assert!([MAIN, LEFT].iter().any(|s| left >= s.x && top >= s.y && left + size.0 <= s.x + s.w && top + size.1 <= s.y + s.h), "cut off at {x}, {y}: {left}, {top}");
+        }
     }
 
     #[test]

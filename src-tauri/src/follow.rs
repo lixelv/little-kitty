@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{Rect, visible_place};
+use cat_core::{Rect, beside, visible_place};
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSEvent, NSScreen};
 use objc2_foundation::NSRect;
@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
 use tauri_nspanel::ManagerExt;
 
 use crate::panel::{LABEL, SIZE};
-use crate::state;
+use crate::{palette, state};
 
 /// Where the window was left, in window.json: its top left corner, in points.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -42,6 +42,24 @@ pub fn first_place(_: &AppHandle, file: &Path) -> (f64, f64) {
     let saved: Option<Place> = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok());
     // By hand it may be put over the Dock, at first it stands beside it.
     visible_place(saved.map(|p| (p.x, p.y)), SIZE, &screens(mtm, saved.is_none()))
+}
+
+fn pointer(main_height: f64) -> (f64, f64) {
+    let at = NSEvent::mouseLocation();
+    (at.x, main_height - at.y)
+}
+
+/// Where the pointer is. Only on the main thread.
+pub fn mouse(_: &AppHandle) -> Option<(f64, f64)> {
+    Some(pointer(screens(MainThreadMarker::new()?, false).first()?.h))
+}
+
+/// The cat, a place of this size beside it, and how many units there are in a point. Only on the main thread.
+pub fn beside_cat(app: &AppHandle, size: (f64, f64)) -> Option<(Rect, Rect, f64)> {
+    let mtm = MainThreadMarker::new()?;
+    let cat = from_top(app.get_webview_panel(LABEL).ok()?.as_panel().frame(), screens(mtm, false).first()?.h);
+    let (x, y) = beside(cat, size, &screens(mtm, true));
+    Some((cat, Rect { x, y, w: size.0, h: size.1 }, 1.))
 }
 
 /// How far the pointer is from the middle of the cat's face, and where the window is while the user drags it, in points.
@@ -76,8 +94,8 @@ impl Watch {
         // Between two screens there may be none for a moment.
         let Some(main) = screens.first() else { return };
         let window = from_top(panel.as_panel().frame(), main.h);
-        let mouse = NSEvent::mouseLocation();
-        let mouse = (mouse.x, main.h - mouse.y);
+        let mouse = pointer(main.h);
+        palette::see(app, mouse, NSEvent::pressedMouseButtons() != 0);
 
         let before = self.seen.replace((mouse, window));
         self.near = window.near(mouse);
@@ -127,7 +145,7 @@ pub fn watch(app: AppHandle, file: PathBuf) {
         loop {
             let close = {
                 let watch = watch.lock().unwrap_or_else(PoisonError::into_inner);
-                watch.carried || watch.near
+                watch.carried || watch.near || palette::is_open(&app)
             };
             let look_at_clip = clip.is_none_or(|at| at.elapsed() >= LOOK);
             if look_at_clip {

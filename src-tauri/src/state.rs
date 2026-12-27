@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, panel, tray};
+use crate::{autostart, palette, panel, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -339,6 +339,11 @@ pub fn watch(app: AppHandle) {
                             return;
                         }
                         scrolled.set(Some(Instant::now()));
+                    }
+                    let closes = matches!(event, InputEvent::KeyDown { code: "Escape", .. } | InputEvent::Buttons { held: 1.. });
+                    if closes && palette::is_open(&handle) {
+                        let (app, escape) = (handle.clone(), matches!(event, InputEvent::KeyDown { .. }));
+                        let _ = handle.run_on_main_thread(move || if escape { palette::close(&app) } else { palette::press(&app) });
                     }
                     send(&handle, event);
                 }));

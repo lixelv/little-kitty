@@ -1,8 +1,12 @@
+use std::path::PathBuf;
+
 use cat_core::{Config, Sensors};
+use serde_json::Value;
+use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State};
 
 use crate::state::{self, AppState, Core, SENSORS};
-use crate::{follow, panel, tray, update};
+use crate::{follow, palette, panel, tray, update};
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> AppState {
@@ -37,6 +41,7 @@ pub fn request_bluetooth() -> Result<(), String> {
 /// Async, so that the open menu does not hold up the page's other calls.
 #[tauri::command]
 pub async fn show_menu(app: AppHandle) -> Result<(), String> {
+    palette::close(&app);
     tray::pop_up(&app).map_err(|e| e.to_string())
 }
 
@@ -79,4 +84,51 @@ pub fn grab(count: u32) {
 #[tauri::command]
 pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
     panel::give(&app, &picture, place)
+}
+
+/// A right click on the cat, that looks like this.
+#[tauri::command]
+pub fn open_palette(app: AppHandle, look: Value) -> Result<(), String> {
+    palette::ask(&app, look).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn palette_look(app: AppHandle) -> Value {
+    palette::look(&app)
+}
+
+/// Its page has drawn the cat.
+#[tauri::command]
+pub fn show_palette(app: AppHandle) {
+    palette::show(&app);
+}
+
+#[tauri::command]
+pub fn close_palette(app: AppHandle) {
+    palette::close(&app);
+}
+
+#[tauri::command]
+pub fn feel(app: AppHandle, id: Option<String>) {
+    palette::feel(&app, id);
+}
+
+/// See `palette::keep` for what is in it.
+#[tauri::command]
+pub fn keep_sticker(app: AppHandle, request: Request<'_>) -> Result<PathBuf, String> {
+    match request.body() {
+        InvokeBody::Raw(named) => palette::keep(&app, named),
+        InvokeBody::Json(_) => Err("not a picture".into()),
+    }
+}
+
+/// A sticker is pulled out of the palette: a PNG to go with the pointer and its place in the window. False if it cannot be.
+#[tauri::command]
+pub fn give_sticker(app: AppHandle, file: PathBuf, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
+    palette::is_ours(&app, &file) && panel::give_sticker(&app, file, &picture, place)
+}
+
+#[tauri::command]
+pub fn copy_sticker(app: AppHandle, file: PathBuf) -> bool {
+    palette::is_ours(&app, &file) && panel::copy_file(&file)
 }

@@ -1,18 +1,19 @@
 //! The clipboard. By itself it is asked only for its number and for the kind of what it holds; the contents are moved
 //! when the user drops files on the cat or takes something out of its paws, and stay on this computer.
 use std::os::windows::ffi::OsStrExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use cat_core::ClipKind;
 use windows::Win32::Foundation::{DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, GlobalFree, HANDLE, HGLOBAL, POINT, S_OK};
+use windows::Win32::System::Com::IDataObject;
 use windows::Win32::System::DataExchange::{
     CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
 };
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::System::Ole::{CF_HDROP, CF_UNICODETEXT, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, DoDragDrop, IDropSource, IDropSource_Impl, OleGetClipboard};
 use windows::Win32::System::SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS};
-use windows::Win32::UI::Shell::{DROPFILES, DragQueryFileW, HDROP};
+use windows::Win32::UI::Shell::{BHID_DataObject, DROPFILES, DragQueryFileW, HDROP, IShellItem, SHCreateItemFromParsingName};
 use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, GetCursorPos, GetWindowThreadProcessId, WindowFromPoint};
 use windows::core::{BOOL, HRESULT, PCWSTR, implement, w};
 
@@ -166,11 +167,29 @@ pub fn drag_out() -> bool {
     if matches!(kind(), None | Some(ClipKind::None)) || !left_button() {
         return false;
     }
+    // SAFETY: the thread of the windows has OLE ready, the web view needs it, too.
+    unsafe { OleGetClipboard() }.is_ok_and(|data| drag(&data))
+}
+
+/// The user pulls this file out of a window of ours; the rest is as in `drag_out`.
+pub fn drag_file(file: &Path) -> bool {
+    if !left_button() {
+        return false;
+    }
+    let name: Vec<u16> = file.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: the name ends in zero and outlives the call; the thread of the windows has COM ready.
+    let data = unsafe { SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(name.as_ptr()), None).and_then(|item| item.BindToHandler::<_, IDataObject>(None, &BHID_DataObject)) };
+    data.is_ok_and(|data| drag(&data))
+}
+
+/// Copies this file, as Explorer does.
+pub fn copy_file(file: &Path) -> bool {
+    keep_dropped(&[file.to_path_buf()])
+}
+
+fn drag(data: &IDataObject) -> bool {
     let source: IDropSource = Source.into();
     let mut effect = DROPEFFECT_NONE;
-    // SAFETY: the thread of the windows has OLE ready, the web view needs it, too.
-    unsafe {
-        let Ok(data) = OleGetClipboard() else { return false };
-        DoDragDrop(&data, &source, DROPEFFECT_COPY, &mut effect) == DRAGDROP_S_DROP && effect != DROPEFFECT_NONE
-    }
+    // SAFETY: as above.
+    unsafe { DoDragDrop(data, &source, DROPEFFECT_COPY, &mut effect) == DRAGDROP_S_DROP && effect != DROPEFFECT_NONE }
 }

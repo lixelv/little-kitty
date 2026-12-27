@@ -8,6 +8,7 @@ mod autostart;
 mod commands;
 #[cfg_attr(windows, path = "windows/follow.rs")]
 mod follow;
+mod palette;
 #[cfg_attr(windows, path = "windows/panel.rs")]
 mod panel;
 mod state;
@@ -37,7 +38,15 @@ fn main() {
             commands::take_prize,
             commands::open_all,
             commands::grab,
-            commands::give
+            commands::give,
+            commands::open_palette,
+            commands::palette_look,
+            commands::show_palette,
+            commands::close_palette,
+            commands::feel,
+            commands::keep_sticker,
+            commands::give_sticker,
+            commands::copy_sticker
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
@@ -51,6 +60,8 @@ fn main() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let folder = app.path().app_data_dir()?;
             app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json"))));
+            app.manage(palette::Palette::default());
+            palette::clean(app.handle());
             let place = folder.join("window.json");
             panel::open(app.handle(), follow::first_place(app.handle(), &place))?;
             tray::create(app.handle())?;

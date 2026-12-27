@@ -56,6 +56,11 @@ pub fn left_button() -> bool {
     is_down(if swapped() { VK_RBUTTON } else { VK_LBUTTON })
 }
 
+/// Whether the left, the right or the middle button is down.
+pub fn any_button() -> bool {
+    [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].into_iter().any(is_down)
+}
+
 /// The two Shifts have one virtual key in the raw input.
 fn own_key(code: &str, key: u16) -> VIRTUAL_KEY {
     match code {

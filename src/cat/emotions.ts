@@ -42,6 +42,8 @@ export interface Feeling {
 
 export interface Emotion {
   title: string
+  /** The moment that says it best, for a picture that does not move. */
+  still?: number
   /** `t` is in ticks of 100 ms, from 0 to EMOTION_TICKS. */
   at(t: number): Feeling
 }
@@ -202,6 +204,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
   },
   cool: {
     title: "Крутой",
+    still: 10,
     at: (t) => {
       const glint = t >= 8 && t < 13 ? (t === 8 || t === 12 ? [".+.", "+++", ".+."] : ["..+..", "..+..", "+++++", "..+..", "..+.."]) : null
       return {
@@ -227,6 +230,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
   },
   wink: {
     title: "Подмигнул",
+    still: 5,
     at: (t) => ({
       tail: "curl",
       eyes: [...dots("2", [[6, 15], [6, 16]]), ...(t % 12 >= 3 && t % 12 < 9 ? [happy[1]] : dots("4", [[10, 15], [10, 16]]))],

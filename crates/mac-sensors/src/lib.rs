@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
 
 pub use bluetooth::bluetooth_models;
-pub use clipboard::drag_out;
+pub use clipboard::{copy_file, drag_file, drag_out};
 
 pub struct MacSensors;
 

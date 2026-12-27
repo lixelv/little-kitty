@@ -1,7 +1,12 @@
 //! The cat's window: a panel above every app, on every desktop and over full screen, that never takes the focus.
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
 use tauri::utils::config::BackgroundThrottlingPolicy;
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, WebviewUrl};
-use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl};
+use tauri_nspanel::{CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask, tauri_panel};
+
+use crate::palette;
 
 pub const LABEL: &str = "cat";
 /// 22 by 31 cells of 4 points.
@@ -23,10 +28,15 @@ tauri_panel! {
 
 /// `place` is the top left corner, in points.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
-    let panel = PanelBuilder::<_, CatPanel>::new(app, LABEL)
-        .url(WebviewUrl::App("cat.html".into()))
+    build(app, LABEL, "cat.html", SIZE, place)?.show();
+    Ok(())
+}
+
+fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64, f64)) -> tauri::Result<Arc<dyn Panel>> {
+    PanelBuilder::<_, CatPanel>::new(app, label)
+        .url(WebviewUrl::App(page.into()))
         .title("LittleKitty")
-        .size(LogicalSize::new(SIZE.0, SIZE.1).into())
+        .size(LogicalSize::new(size.0, size.1).into())
         .position(LogicalPosition::new(place.0, place.1).into())
         .level(PanelLevel::Custom(LEVEL))
         .style_mask(StyleMask::empty().borderless().nonactivating_panel())
@@ -45,9 +55,40 @@ pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
                 // It moves while another app is in front.
                 .background_throttling(BackgroundThrottlingPolicy::Disabled)
         })
-        .build()?;
-    panel.show();
+        .build()
+}
+
+/// Out of sight until `show_palette`. Only on the main thread.
+pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
+    build(app, palette::LABEL, "palette.html", palette::SIZE, (0., 0.))?.hide();
     Ok(())
+}
+
+pub fn show_palette(app: &AppHandle, place: (f64, f64)) {
+    if let (Some(window), Ok(panel)) = (app.get_webview_window(palette::LABEL), app.get_webview_panel(palette::LABEL)) {
+        let _ = window.set_position(LogicalPosition::new(place.0, place.1));
+        panel.show();
+    }
+}
+
+pub fn hide_palette(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Ok(panel) = handle.get_webview_panel(palette::LABEL) {
+            panel.hide();
+        }
+    });
+}
+
+/// The user pulls a sticker out of the palette; when it is over, `palette::given` is told.
+pub fn give_sticker(app: &AppHandle, file: PathBuf, picture: &[u8], place: (f64, f64, f64, f64)) -> bool {
+    let Ok(panel) = app.get_webview_panel(palette::LABEL) else { return false };
+    let handle = app.clone();
+    mac_sensors::drag_file(&panel.content_view(), &file, picture, place, Box::new(move |taken| palette::given(&handle, taken)))
+}
+
+pub fn copy_file(file: &Path) -> bool {
+    mac_sensors::copy_file(file)
 }
 
 /// The user takes what the cat holds: `picture` and where it is in the window, from its top left corner. When it is over, the page is told by `given`.

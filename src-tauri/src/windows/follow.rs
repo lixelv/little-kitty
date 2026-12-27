@@ -6,12 +6,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{Rect, visible_place};
+use cat_core::{Rect, beside, visible_place};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
 
 use crate::panel::{LABEL, SIZE};
-use crate::state;
+use crate::{palette, state};
 
 /// Where the window was left, in window.json: its top left corner.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -38,6 +38,21 @@ pub fn first_place(app: &AppHandle, file: &Path) -> (f64, f64) {
     let scale = app.primary_monitor().ok().flatten().map_or(1., |m| m.scale_factor());
     // By hand it may be put over the taskbar, at first it stands beside it.
     visible_place(saved.map(|p| (p.x, p.y)), (SIZE.0 * scale, SIZE.1 * scale), &screens(app, saved.is_none()))
+}
+
+/// Where the pointer is.
+pub fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
+    app.cursor_position().ok().map(|at| (at.x, at.y))
+}
+
+/// The cat, a place of this size in points beside it, and how many pixels there are in a point.
+pub fn beside_cat(app: &AppHandle, size: (f64, f64)) -> Option<(Rect, Rect, f64)> {
+    let window = app.get_webview_window(LABEL)?;
+    let scale = window.scale_factor().ok()?;
+    let cat = rect(window.outer_position().ok()?, window.outer_size().ok()?);
+    let size = (size.0 * scale, size.1 * scale);
+    let (x, y) = beside(cat, size, &screens(app, true));
+    Some((cat, Rect { x, y, w: size.0, h: size.1 }, scale))
 }
 
 /// How far the pointer is from the middle of the cat's face, and where the window is while the user drags it, in points.
@@ -71,6 +86,8 @@ impl Watch {
         let window = rect(cat.outer_position()?, cat.outer_size()?);
         // The lock screen has the pointer to itself.
         let mouse = app.cursor_position().map(|at| (at.x, at.y)).or_else(|e| self.seen.map(|(mouse, _)| mouse).ok_or(e))?;
+
+        palette::see(app, mouse, win_sensors::any_button());
 
         let before = self.seen.replace((mouse, window));
         self.near = window.near(mouse);
@@ -125,7 +142,7 @@ pub fn watch(app: AppHandle, file: PathBuf) {
         loop {
             let close = {
                 let watch = watch.lock().unwrap_or_else(PoisonError::into_inner);
-                watch.carried || watch.near
+                watch.carried || watch.near || palette::is_open(&app)
             };
             let look_at_clip = clip.is_none_or(|at| at.elapsed() >= LOOK);
             if look_at_clip {
