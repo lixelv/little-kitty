@@ -2,7 +2,7 @@ use cat_core::{Config, Sensors};
 use tauri::{AppHandle, State};
 
 use crate::state::{self, AppState, Core, SENSORS};
-use crate::{follow, tray, update};
+use crate::{follow, panel, tray, update};
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> AppState {
@@ -73,4 +73,10 @@ pub fn open_all(app: AppHandle, secret: Option<String>) -> bool {
 #[tauri::command]
 pub fn grab(count: u32) {
     follow::GRABS.store(count, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What the cat holds is pulled out of its paws: a PNG of it and its place in the window. False if there is nothing to take.
+#[tauri::command]
+pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
+    panel::give(&app, &picture, place)
 }

@@ -56,7 +56,6 @@ const burn = play(7600, 14_500, (b, t) => {
   return { mouse: t < 10_000 ? glide([24, 8], [3, 10.3], (t - 9200) / 800) : t < 13_600 ? stroke(t - 10_000) : glide(stroke(3600), [23, 5], (t - 13_600) / 600) }
 })
 const sleep = play(1000, 17_500, (b, t) => void (t === 15_500 && press(b, "KeyA", t), t === 15_600 && release(b, "KeyA", t)), { rest: 4500 })
-const stretch = play(29_300, 35_000, () => {}, { random: () => 0 })
 // One key, then two at once: on both sides, on the left, on the right, with the space bar.
 const pairs = [["Space"], ["KeyA"], ["KeyG"], ["Space"], ["KeyL"], ["KeyA", "KeyL"], ["KeyQ", "KeyW"], ["KeyA", "KeyD"], ["KeyO", "KeyP"], ["KeyJ", "KeyL"], ["ControlLeft", "KeyC"], ["Space", "KeyA"], ["Space", "KeyP"]]
 const keys = play(300, 1000 + pairs.length * 800, (b, t) => {
@@ -73,4 +72,4 @@ const carry = play(0, 7600, (b, t) => {
   return { x, y, mouse: t < taken ? glide([17, 2], [8, 10.2], (t - 200) / 700) : t < gone ? [8 + x, 10.2 + y] : glide([8 + x, 10.2 + y], [30, 3], (t - gone - 200) / 700) }
 })
 const start = play(0, 5200, (b, t) => (t === 0 && b.appear(0), { on: t < 1500 ? [] : t < 2700 ? ["santa-hat", "mittens"] : t < 4000 ? ["headphones-max", "mittens"] : ["airpod-left", "airpod-right", "crown"] }))
-console.log(JSON.stringify({ pet: { w: 24, frames: pet }, burn: { w: 24, frames: burn }, sleep: { w: 24, frames: sleep }, stretch: { w: 24, frames: stretch }, keys: { w: 24, frames: keys }, carry: { w: 50, frames: carry }, start: { w: 24, frames: start } }))
+console.log(JSON.stringify({ pet: { w: 24, frames: pet }, burn: { w: 24, frames: burn }, sleep: { w: 24, frames: sleep }, keys: { w: 24, frames: keys }, carry: { w: 50, frames: carry }, start: { w: 24, frames: start } }))

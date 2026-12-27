@@ -73,9 +73,9 @@ test("a bud taken out of an ear goes alone", () => {
 })
 
 /** The brain and the motion together, frame by frame, as on the page. */
-function play(until: number, each: (b: ReturnType<typeof createBrain>, t: number) => void, random = () => 1, rest = 6000, due: Prize | null = null) {
+function play(until: number, each: (b: ReturnType<typeof createBrain>, t: number) => void, rest = 6000, due: Prize | null = null) {
   // It falls asleep after six seconds, and yawns before that.
-  const brain = createBrain(0, () => rest, random)
+  const brain = createBrain(0, () => rest)
   const motion = createMotion()
   const frames: { t: number; moving: boolean; crown: number; what: string }[] = []
   for (let t = 0; t <= until; t += 20) {
@@ -108,17 +108,14 @@ test("whatever interrupts whatever, the cat's head never jumps", () => {
     jumps(`woken at ${wake}`, play(wake + 1500, (b, t) => t === wake && b.pointer(300, 0, t)))
     jumps(`typed at ${wake}`, play(wake + 1500, (b, t) => t === wake && press(b, t)))
   }
-  // A stretch, interrupted at any moment.
-  for (let stop = 30_200; stop < 34_000; stop += 200) jumps(`stretch until ${stop}`, play(stop + 1000, (b, t) => t === stop && press(b, t), () => 0, 60_000))
-  jumps("petted out of a stretch", play(34_000, (b, t) => t >= 31_000 && b.pointer(Math.sin(t / 250) * 20, -16, t), () => 0, 60_000))
   // With a box on its head, taken at any moment.
   const buds: Prize = { id: "airpods", rarity: "legendary", at: 0 }
-  for (let stop = 2200; stop < 9000; stop += 200) jumps(`a box until ${stop}`, play(stop + 1000, (b, t) => t === stop && b.grab(t), undefined, 60_000, buds))
+  for (let stop = 2200; stop < 9000; stop += 200) jumps(`a box until ${stop}`, play(stop + 1000, (b, t) => t === stop && b.grab(t), 60_000, buds))
   jumps("carried", play(4000, (b, t) => (t === 500 ? b.grab(t) : t > 500 && t < 2000 ? b.carried(t, t) : t === 2000 && b.carried(null, t))))
 })
 
 test("in peace nothing asks for more frames", () => {
-  const moving = play(50_000, () => {}, undefined, 60_000).filter((f) => f.moving).length
+  const moving = play(50_000, () => {}, 60_000).filter((f) => f.moving).length
   // Only the blinks: a frame or two for each.
   expect(moving).toBeLessThan(50_000 / 20 / 50)
 })

@@ -2,8 +2,7 @@ import { expect, test } from "vitest"
 
 import { createBrain as create, restAfter, type InputEvent } from "./brain"
 
-/** It never stretches unless told to. */
-const createBrain = (start: number, rest = () => 60_000, random = () => 1) => create(start, rest, random)
+const createBrain = (start: number, rest = () => 60_000) => create(start, rest)
 
 const key = (code: string, more: Partial<Extract<InputEvent, { kind: "key-down" }>> = {}): InputEvent => ({ kind: "key-down", code, repeat: false, meta: false, ctrl: false, alt: false, ...more })
 const up = (code: string): InputEvent => ({ kind: "key-up", code })
@@ -104,34 +103,8 @@ test("it yawns before it sleeps, and only jumps when woken", () => {
   expect(b.view(70_000, [], false).state).toBe("rest")
   b.pointer(300, 0, 70_000)
   expect(act(b, 70_000)).toBe("startle")
-  run(b, 70_000, 75_000, (t) => expect(act(b, t)).not.toBe("stretch"))
+  run(b, 70_000, 75_000)
   expect(act(b, 75_000)).toBeUndefined()
-})
-
-test("now and then it stretches, but not in its sleep nor within 3 seconds of typing", () => {
-  // As often as it can.
-  const b = createBrain(0, undefined, () => 0)
-  const at: number[] = []
-  run(b, 0, 150_000, (t) => {
-    if (t < 40_000 && t % 1000 === 0) {
-      b.input(key("ArrowUp"), t)
-      b.input(up("ArrowUp"), t)
-    }
-    if (act(b, t) === "stretch") at.push(t)
-  })
-  expect(at[0]).toBeGreaterThan(42_000)
-  // Asleep since 99 s.
-  expect(at.at(-1)).toBeLessThan(97_000)
-
-  const other = createBrain(0, undefined, () => 0)
-  run(other, 0, 30_600)
-  expect(act(other, 30_600)).toBe("stretch")
-  // Typed at, it hurries back, but does not jump.
-  run(other, 30_600, 32_000)
-  other.input(key("KeyA"), 32_000)
-  expect(act(other, 32_000)).toBe("stretch")
-  run(other, 32_000, 32_500)
-  expect(act(other, 32_500)).toBeUndefined()
 })
 
 test("petted, the burning cat goes out five times sooner", () => {
@@ -175,43 +148,6 @@ test("a heart flies out after a while of petting, and flies on when the hand is 
   expect(act(b, 14_600)).toBeUndefined()
   expect(heart(14_700)).not.toBeNull()
   expect(heart(16_500)).toBeNull()
-})
-
-test("it does not stretch in the hand, under the hand, nor right after", () => {
-  const never = (b: ReturnType<typeof createBrain>) => (t: number) => expect(act(b, t)).not.toBe("stretch")
-  const held = createBrain(0, undefined, () => 0)
-  held.grab(0)
-  run(held, 0, 50_000, never(held))
-  held.carried(null, 50_000)
-  run(held, 50_000, 52_900, never(held))
-  run(held, 52_900, 54_000)
-  expect(act(held, 54_000)).toBe("stretch")
-
-  // Too little to be petting, but the hand is on its head.
-  const touched = createBrain(0, undefined, () => 0)
-  touched.pointer(0, -16, 0)
-  run(touched, 0, 50_000, never(touched))
-  const petted = createBrain(0, undefined, () => 0)
-  const move = rub(petted)
-  run(petted, 0, 50_000, (t) => {
-    move(t)
-    never(petted)(t)
-  })
-})
-
-test("about once a minute", () => {
-  let seed = 7
-  const b = createBrain(0, undefined, () => (seed = (seed * 48271) % 2147483647) / 2147483647)
-  let times = 0
-  let was = false
-  run(b, 0, 100 * 60_000, (t) => {
-    b.pointer(300, t % 7, t)
-    const is = act(b, t) === "stretch"
-    if (is && !was) times++
-    was = is
-  })
-  expect(times).toBeGreaterThan(70)
-  expect(times).toBeLessThan(130)
 })
 
 test("rubbing its head pets it, passing by or typing does not", () => {
@@ -293,15 +229,15 @@ test("the wheel elsewhere is nothing to it, it falls asleep all the same", () =>
   }
 })
 
-test("to music it neither yawns nor sleeps, but stretches; it sleeps a minute after", () => {
-  const b = create(0, () => 60_000, () => 0)
+test("to music it neither yawns nor sleeps; it sleeps a minute after", () => {
+  const b = createBrain(0)
   const seen = new Set<string>()
   for (let t = 0; t <= 300_000; t += 100) {
     b.tick(t, true)
     const { state, act } = b.view(t, [], false)
     seen.add(state).add(act?.kind ?? "nothing")
   }
-  expect([...seen].sort()).toEqual(["idle", "nothing", "stretch"])
+  expect([...seen].sort()).toEqual(["idle", "nothing"])
   const until = (end: number) => {
     for (let t = 300_100; t <= end; t += 100) b.tick(t)
     return b.view(end, [], false)

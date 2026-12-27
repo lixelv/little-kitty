@@ -67,7 +67,7 @@ export abstract class Thing {
   abstract fit(pose: Pose): { art: Art; y: number }
 
   /** `up` is how far above its place it is, while it is put on or taken off. */
-  draw(stamp: (art: Art, x: number, y: number) => void, pose: Pose, up = 0) {
+  draw(stamp: (art: Art, x: number, y: number, dye?: Dye) => void, pose: Pose, up = 0) {
     const { art, y } = this.fit(pose)
     stamp(art, pose.left + this.x, pose.top + y - up)
   }
@@ -111,7 +111,25 @@ class Scarf extends OnNeck {
   override readonly coversEyes = true
 }
 
+/** For the cinema. They come with a bucket of popcorn (`cat-art.ts`), and when the film is paused they go up on the forehead. */
+class Glasses extends Thing {
+  override readonly coversEyes = true
+
+  fit() {
+    return { art: this.art, y: 4 }
+  }
+
+  override draw(stamp: (art: Art, x: number, y: number, dye?: Dye) => void, pose: Pose, up = 0) {
+    super.draw((art, x, y) => stamp(art, x, y, GLASSES), pose, up)
+  }
+}
+const GLASSES: Dye = { u: ["#ededed", "#454545"], R: same("#ff6166"), b: BLUE }
+export const BUCKET = { x: 4, art: ["xrwrwrwrx", "xrwrwrwrx", ".xwrwrwx.", ".xwrwrwx.", ".xxxxxxx."], dye: { x: ["#000000", "#8f8f8f"], r: same("#da2f35"), w: same("#ffffff") } satisfies Dye }
+/** The corn over its edge, and one piece of it. */
+export const CORN = { art: [".a.cb.bc.", "acbacbacb"], piece: ["ab"], dye: { a: same("#ffffff"), b: same("#f5d90a"), c: same("#ededed") } satisfies Dye }
+
 export const THINGS = {
+  popcorn: new Glasses("Попкорн и очки", 2, ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."]),
   "santa-hat": new OnHead("Новогодняя шапка", 3, ["...xxx..", "..xhhxx.", ".xhhhhwx", ".wwwww.."]),
   "graduation-cap": new OnHead("Шапка выпускника", 1, [".....x.....", "...xxCxx...", ".xxCCCCCxx.", "xCCCCqCCCCx", ".xxCCCCCxqx", "...CCCCC.q.", "...CCCCC.qq"]),
   pumpkin: new OnHead("Тыква", 1, [".....EE....", "..xxxExxx..", ".xQQqQQqQx.", "xQQqQQQqQQx", "xQQqQQQqQQx", ".xQQqQqQQx.", "..QQQQQQQ.."]),

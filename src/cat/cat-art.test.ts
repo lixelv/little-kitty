@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 
-import { CatFire, COLS, createPainter, drawCat, keyPlace, LIES, lookAt, ROWS, STRETCH, type Accessory, type Act, type CatView, type Look } from "./cat-art"
+import { CatFire, COLS, createPainter, drawCat, keyPlace, LIES, lookAt, ROWS, type Accessory, type Act, type CatView, type Look } from "./cat-art"
+import { COATS, skinOf, type Coat } from "./coats"
 import { HEADPHONES, MITTENS, split, THINGS, type Styled, type Thing, type ThingId, type Variants } from "./things"
 
 /** What is drawn, as "x,y" -> colour. */
@@ -19,6 +20,8 @@ function drawn(view: Partial<CatView>) {
 }
 /** Everything it can wear, in every shape. */
 const EVERYTHING: Accessory[] = ["airpod-left", "airpod-right", ...Object.keys(HEADPHONES).map((style) => `headphones-${style}` as Styled), "mittens", ...(Object.keys(THINGS) as ThingId[])]
+/** What does not lie over the eyes on purpose. */
+const CLEAR = EVERYTHING.filter((what) => what !== "popcorn")
 /** The same shapes in other colours, each with the plain one. */
 const DYED = [["mittens", MITTENS.variants] as const, ...(Object.entries(THINGS) as [ThingId, Thing][]).map(([id, thing]) => [id, thing.variants] as const)]
   .flatMap(([id, variants]: readonly ["mittens" | ThingId, Variants]) => Object.keys(variants).map((style) => [id, `${id}-${style}` as Styled] as const))
@@ -170,8 +173,8 @@ test("a frame like the one before is not painted again", () => {
 })
 
 // Otherwise a white bud grows into the eye when the cat looks aside.
-test("nothing it wears touches its eyes, but the scarf below them when it looks down", () => {
-  const sets: CatView["wear"][] = [["airpod-left", "airpod-right", "santa-hat"], ...EVERYTHING.map((what) => [what])]
+test("nothing it wears touches its eyes, but the glasses and the scarf below them when it looks down", () => {
+  const sets: CatView["wear"][] = [["airpod-left", "airpod-right", "santa-hat"], ...CLEAR.map((what) => [what])]
   for (const wear of sets) for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const left of [false, true]) for (const right of [false, true]) {
     if (y > 0 && wear.includes("scarf")) continue
     const pose: Partial<CatView> = { look: [x, y], ears: [left, right] }
@@ -194,13 +197,12 @@ const acts = Array.from({ length: 180 }, (_, i) => i / 3).map((t): Act[] => [
   { kind: "pet", t, touch: t % 14 < 10 },
   { kind: "yawn", t },
   { kind: "startle", t },
-  { kind: "stretch", t },
   { kind: "land", t },
   { kind: "carry", t, swing: (t % 13) - 6 },
 ]).flat()
 
 test("whatever it does in passing, what it wears stays off its open eyes", () => {
-  for (const wear of [["airpod-left", "airpod-right", "santa-hat"], ...EVERYTHING.map((what) => [what])] as CatView["wear"][])
+  for (const wear of [["airpod-left", "airpod-right", "santa-hat"], ...CLEAR.map((what) => [what])] as CatView["wear"][])
     for (const act of acts) {
       // The crown is as yellow as the eyes.
       const eyes = [...drawn({ act })].filter(([, c]) => c === "#f5d90a").map(([at]) => at)
@@ -265,14 +267,9 @@ test("two keys go down at once, each under a paw of its own", () => {
   }
 })
 
-test("it stretches step by step: the head never jumps", () => {
-  const heads = [0, ...STRETCH.map((bow) => bow.head), 0]
-  for (let i = 1; i < heads.length; i++) expect(Math.abs(heads[i] - heads[i - 1]), `tick ${i}`).toBeLessThanOrEqual(2)
-})
-
 test("another colour is the same thing cell for cell", () => {
   expect(DYED).toHaveLength(6 + 6 + 1 + 5)
-  for (const [plain, dyed] of DYED) for (const light of [false, true]) for (const pose of [{}, { look: [0, 1] }, { state: "rest", since: LIES + 5 }, { act: { kind: "carry", t: 9, swing: 0 } }, { act: { kind: "stretch", t: 17 } }] as Partial<CatView>[]) {
+  for (const [plain, dyed] of DYED) for (const light of [false, true]) for (const pose of [{}, { look: [0, 1] }, { state: "rest", since: LIES + 5 }, { act: { kind: "carry", t: 9, swing: 0 } }] as Partial<CatView>[]) {
     const [bare, first, other] = [[], [plain], [dyed]].map((wear) => drawn({ ...pose, light, wear }))
     expect([...other.keys()].sort(), dyed).toEqual([...first.keys()].sort())
     expect([...other.values()].every((c) => /^#[0-9a-f]{6}$/.test(c)), dyed).toBe(true)
@@ -292,7 +289,7 @@ test("a name with a style is the thing and its style", () => {
 
 test("mittens hide neither eye", () => {
   const face = (pose: Partial<CatView>) => [...drawn(pose)].filter(([, c]) => c === "#8f8f8f" || c === "#f5d90a").map(([at]) => at).sort()
-  const poses: Partial<CatView>[] = [{}, ...STRETCH.map((_, t): Partial<CatView> => ({ act: { kind: "stretch", t } })), ...[0, 1, 2, 3, 4, 5].map((t): Partial<CatView> => ({ act: { kind: "land", t } })), { act: { kind: "carry", t: 9, swing: 0 } }]
+  const poses: Partial<CatView>[] = [{}, ...[0, 1, 2, 3, 4, 5].map((t): Partial<CatView> => ({ act: { kind: "land", t } })), { act: { kind: "carry", t: 9, swing: 0 } }]
   for (const pose of poses) expect(face({ ...pose, wear: ["mittens"] }), JSON.stringify(pose)).toEqual(face(pose))
 })
 
@@ -303,7 +300,7 @@ test("the paws lie over everything it wears, whatever it does", () => {
     const bare = drawn(pose)
     // Mittens change the paws and nothing else, so that is where they are.
     const on = [...drawn({ ...pose, wear: ["mittens"] })].filter(([at, c]) => bare.get(at) !== c).map(([at]) => at)
-    for (const what of EVERYTHING) if (what !== "mittens") {
+    for (const what of CLEAR) if (what !== "mittens") {
       const dressed = drawn({ ...pose, wear: [what] })
       for (const at of on) expect(dressed.get(at), `${what} ${JSON.stringify(pose)} at ${at}`).toBe(bare.get(at))
     }
@@ -341,4 +338,31 @@ test("the scarf stays where it is wherever the cat looks, and lies over the eyes
     const [bare, dressed] = [drawn({ look: [x, y] }), drawn({ look: [x, y], wear: ["scarf"] })]
     for (const [at, c] of dressed) if (Number(at.split(",")[1]) < 18) expect(c, at).toBe(bare.get(at))
   }
+})
+
+test("a coat changes the colours of the cat and nothing else, whatever it does", () => {
+  const poses: Partial<CatView>[] = [{}, { look: [1, 1] }, { ears: [true, true] }, { press: "alt", second: 0.4 }, ...Array.from({ length: LIES + 2 }, (_, since) => ({ state: "rest", since }) as const), ...acts.filter((act) => act.t < 30).map((act) => ({ act }))]
+  for (const coat of Object.keys(COATS) as Coat[]) for (const light of [false, true]) for (const pose of poses) {
+    const [plain, dressed] = [drawn({ ...pose, light }), drawn({ ...pose, light, coat })]
+    expect([...dressed.keys()], `${coat} ${JSON.stringify(pose)}`).toEqual([...plain.keys()])
+    expect([...dressed.values()].every((c) => /^#[0-9a-f]{6}$/.test(c)), coat).toBe(true)
+  }
+  // The keyboard goes with the theme.
+  const board = (cells: Map<string, string>) => [...cells].filter(([at]) => Number(at.split(",")[1]) > ROWS - 5)
+  for (const light of [false, true]) expect(board(drawn({ light, coat: "ginger" }))).toEqual(board(drawn({ light })))
+})
+
+test("a coat goes with the cat: its marks are there sitting, hanging and lying", () => {
+  const { marks } = COATS.calico
+  for (const pose of [{}, { state: "rest", since: LIES }, { state: "rest", since: LIES - 3 }, { act: { kind: "carry", t: 9, swing: 0 } }, { act: { kind: "land", t: 0.6 } }] as Partial<CatView>[]) {
+    const cells = drawn({ ...pose, coat: "calico" })
+    for (const color of Object.values(marks)) expect(count(cells, color), JSON.stringify(pose)).toBeGreaterThan(8)
+  }
+})
+
+test("black and white are coats of their own, the others leave the theme to the keyboard", () => {
+  expect(skinOf("system", true)).toEqual({ light: true, coat: null })
+  expect(skinOf("black", true)).toEqual({ light: false, coat: null })
+  expect(skinOf("white", false)).toEqual({ light: true, coat: null })
+  expect(skinOf("ragdoll", false)).toEqual({ light: false, coat: "ragdoll" })
 })

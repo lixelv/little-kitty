@@ -152,7 +152,7 @@ test("whoever types fast sets it on fire, and it is gone a while later", () => {
 
 /** Plays a whole cat every 100 ms that types from time to time and is given a fire; how much of the picture is effect. */
 function live(id: Prize["id"], to: number, types: (t: number) => boolean, each: (brain: ReturnType<typeof createBrain>, t: number, came: number) => void = () => {}, chosen: (t: number) => FireKind | null = () => "red") {
-  const brain = createBrain(0, () => 600_000, () => 1)
+  const brain = createBrain(0, () => 600_000)
   const motion = createMotion()
   const seen: { t: number; kind: FireKind; effect: number; cold: boolean; state: string }[] = []
   let came = Infinity

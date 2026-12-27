@@ -1,5 +1,7 @@
 import { createBrain, type InputEvent } from "@app/cat/brain"
 import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
+import { createCinema } from "@app/cat/cinema"
+import type { Skin } from "@app/cat/coats"
 import { createMotion, FRAME_MS } from "@app/cat/motion"
 import type { FireKind, Prize } from "@app/rules"
 import { useEffect, useRef, type PointerEvent } from "react"
@@ -22,11 +24,10 @@ const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state
 const RUSH_MS = 3000
 const RUSH_KEY_MS = 65
 
-interface Props {
+interface Props extends Skin {
   wear: readonly Accessory[]
   /** How it burns when one types fast; with null it does not. */
   kind: FireKind | null
-  light: boolean
   /** Every time this grows, the cat types fast by itself to show how it burns. */
   rush?: number
   /** Comes in a box as soon as the cat is there. For another box take another cat. */
@@ -36,11 +37,11 @@ interface Props {
 }
 
 /** The cat of the app. It hears the keyboard and the mouse of the whole page. */
-export function Cat({ wear, kind, light, rush = 0, gift = null, onTrick, className }: Props) {
+export function Cat({ wear, kind, light, coat, rush = 0, gift = null, onTrick, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useMedia("(prefers-reduced-motion: reduce)")
   const input = useRef<(e: InputEvent) => void>(() => {})
-  const props = useRef({ wear, kind, light, onTrick, still })
+  const props = useRef({ wear, kind, light, coat, onTrick, still })
   const redraw = useRef(() => {})
   const due = useRef(gift)
 
@@ -49,16 +50,17 @@ export function Cat({ wear, kind, light, rush = 0, gift = null, onTrick, classNa
     const paint = createPainter(el.getContext("2d")!)
     const brain = createBrain(performance.now())
     const motion = createMotion()
+    const cinema = createCinema()
     let next = 0
     const gone = new AbortController()
     const draw = () => {
-      const { wear, kind, light, still, onTrick } = props.current
+      const { wear, kind, light, coat, still, onTrick } = props.current
       const now = performance.now()
-      const view = brain.view(now, wear, light, kind)
+      const view = { ...brain.view(now, wear, light, kind), coat }
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
       if (still) return paint(calm(view))
-      const drawn = motion(view, now)
+      const drawn = motion(cinema(view, false, now), now)
       paint(drawn.view)
       clearTimeout(next)
       if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)
@@ -96,9 +98,9 @@ export function Cat({ wear, kind, light, rush = 0, gift = null, onTrick, classNa
   }, [])
 
   useEffect(() => {
-    props.current = { wear, kind, light, onTrick, still }
+    props.current = { wear, kind, light, coat, onTrick, still }
     redraw.current()
-  }, [wear, kind, light, onTrick, still])
+  }, [wear, kind, light, coat, onTrick, still])
 
   useEffect(() => {
     if (!rush || still) return

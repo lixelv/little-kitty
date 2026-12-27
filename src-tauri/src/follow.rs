@@ -15,6 +15,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
 use tauri_nspanel::ManagerExt;
 
 use crate::panel::{LABEL, SIZE};
+use crate::state;
 
 /// Where the window was left, in window.json: its top left corner, in points.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -124,6 +125,7 @@ pub fn watch(app: AppHandle, file: PathBuf) {
                 if let Some(mtm) = MainThreadMarker::new() {
                     watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle, mtm);
                 }
+                state::look_at_clip(&handle);
             });
             thread::sleep(if held { HELD } else { LOOK });
         }

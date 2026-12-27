@@ -2,12 +2,16 @@
 #![cfg(windows)]
 
 mod audio;
+mod clipboard;
 mod input;
 mod player;
 
-use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Player, Sensors, Shows, Source};
+use std::path::PathBuf;
+
+use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
+pub use clipboard::drag_out;
 pub use input::left_button;
 
 pub struct WinSensors;
@@ -23,7 +27,7 @@ fn com() {
 
 impl Sensors for WinSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying]
+        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
@@ -64,5 +68,17 @@ impl Sensors for WinSensors {
 
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         input::start(on)
+    }
+
+    fn clip_changes(&self) -> u64 {
+        clipboard::changes()
+    }
+
+    fn clip_kind(&self) -> Option<ClipKind> {
+        clipboard::kind()
+    }
+
+    fn keep_dropped(&self, files: &[PathBuf]) -> bool {
+        clipboard::keep_dropped(files)
     }
 }

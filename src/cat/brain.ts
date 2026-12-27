@@ -1,5 +1,5 @@
 import { fireIn, type FireKind, type Prize, type PrizeId } from "../rules"
-import { CatFire, GET_UP, HEART_TICKS, HIGH, LAND, letGo, LIES, lookAt, SITS, STRETCH, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
+import { CatFire, GET_UP, HEART_TICKS, HIGH, LAND, LIES, lookAt, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
 import { ablaze, asWorn, lasting, unwrap } from "./gift"
 import { CAUGHT } from "./gift-art"
 import { createHeldKeys } from "./held-keys"
@@ -28,10 +28,6 @@ export function restAfter(date: Date): number {
 
 /** It yawns this long before it falls asleep. */
 const YAWN_MS = 2300
-/** Now and then it stretches, when nobody has typed, petted or carried it for a while: about once a minute, never twice in a row. */
-const STILL_MS = 3000
-const STRETCH_GAP = 300
-const STRETCH_CHANCE = 1 / 300
 /** Points in a cell of the app's window. */
 const CELL = 4
 /** To pet it one rubs its head for this many cells: more than a pointer that only passes by, over the head and out. */
@@ -43,8 +39,6 @@ const SOOTHES = 5
 /** In ticks of petting: the first heart, and then every so many. */
 const HEART = 24
 const HEARTS = 28
-/** Interrupted in a stretch, it gets back this many times faster. */
-const HURRY = 3
 /** The paws stay over the keys this long. */
 const TYPING_MS = 900
 /** Something new comes when nobody has typed for so long, and stays on for a while. */
@@ -54,7 +48,7 @@ const TRY_MS = 30_000
 const WRITES = /^(Key\w|Digit\d|Numpad\w+|Space|Enter|Backspace|Tab|Minus|Equal|Bracket\w+|Backslash|IntlBackslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/
 
 /** What the cat does about the keyboard, the mouse and the time. It knows neither the page nor the system. */
-export function createBrain(start: number, rest: () => number = () => DAY_MS, random: () => number = Math.random) {
+export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   const tempo = createTempo()
   const keys = createHeldKeys()
   /** 100 ms steps. */
@@ -71,21 +65,15 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
   let fuel: FireKind | null = "red"
   let burnt: FireKind = "red"
   /** What it does in passing, and when that began. */
-  let doing: "wake" | "stretch" | "land" | "pet" | "unwrap" | null = null
+  let doing: "wake" | "land" | "pet" | "unwrap" | null = null
   let did = start
   /** How deep in sleep it was when woken or taken, in ticks. */
   let from = 0
-  /** Interrupted in a stretch: when, and at what moment of it it goes on. */
-  let hurry: { at: number; t: number } | null = null
   /** At the start it falls on the keyboard from above. */
   let high = false
   let heart = -Infinity
   /** When the user's hand was last on it, petting or carrying. */
   let touched = -Infinity
-  /** When the pointer was last on its head, even at rest: it does not stretch under it, but a box may come. */
-  let near = -Infinity
-  /** The tick of the last stretch. */
-  let stretched = 0
   /** The hand by the head, in cells from the middle of the face; `on` the head, `over` the cat with its body; `at` is when it last rubbed. */
   const hand = { x: 0, y: 0, on: false, over: false, rubbed: 0, at: -Infinity }
   /** When the wheel last turned over it: the cat likes it as much. */
@@ -104,11 +92,10 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
     if (doing === "unwrap") news = null
     doing = what
     did = now
-    hurry = null
     high = false
   }
   /** How long ago that began, in ticks. */
-  const lasts = (now: number) => (hurry ? Math.min(SITS, hurry.t + ((now - hurry.at) / 100) * HURRY) : (now - did) / 100)
+  const lasts = (now: number) => (now - did) / 100
   const depth = (now: number) => (state === "rest" ? Math.min(LIES, (now - began) / 100) : 0)
   const act = (now: number): Act | null => {
     // The window's place comes once in a while: the tail goes evenly from one swing to the next.
@@ -116,7 +103,6 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
     const t = lasts(now)
     if (doing === "land") return { kind: "land", t, high }
     if (doing === "wake") return { kind: "startle", t, from }
-    if (doing === "stretch") return { kind: "stretch", t }
     if (doing === "pet") return { kind: "pet", t, touch: hand.on }
     const yawn = (now - seen - rest() + YAWN_MS) / 100
     return state === "idle" && yawn >= 0 ? { kind: "yawn", t: yawn } : null
@@ -128,7 +114,6 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
   const settle = (now: number) => {
     if (keys.any) typed = now
     if (carry || hand.rubbed > 0 || doing === "pet") touched = now
-    if (hand.on) near = now
     if (keys.any || buttons) seen = now
     const heat = tempo.check(now, doing === "pet" ? SOOTHES : 1)
     const next: CatState = heat === "idle" && now - seen > rest() ? "rest" : heat
@@ -144,7 +129,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
       shown = last = news!.prize.id
       news!.until = now + TRY_MS
       doing = null
-      // Neither a stretch nor another box right after it.
+      // Not another box right after it.
       touched = now
     }
     // A new fire is not taken away while the cat burns with it.
@@ -158,12 +143,10 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
     const t = lasts(now)
     const purrs = now - scrolled < HAND_MS
     const busy = now - typed < TYPING_MS || buttons !== 0
-    // Whoever types needs its paws: then it neither stretches nor purrs.
+    // Whoever types needs its paws: then it does not purr.
     if (doing === "land" && t >= LAND) doing = null
     if (doing === "wake" && t >= wakeTicks(from)) doing = null
     const petted = !carry && !busy && state !== "rest" && (hand.rubbed >= RUB || purrs)
-    if (doing === "stretch" && !hurry && (busy || petted || state !== "idle") && t < SITS) hurry = { at: now, t: letGo(t) }
-    if (doing === "stretch" && t >= (hurry ? SITS : STRETCH.length)) doing = null
     if (doing === "pet" && (busy || state === "rest" || (hand.rubbed === 0 && !purrs))) doing = null
     if (!doing && petted) begin("pet", now)
     if (doing === "pet" && lasts(now) >= HEART && now - heart >= HEARTS * 100) heart = now
@@ -266,9 +249,6 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS, ra
       if (due && due.id !== last && calm && still > PAUSE_MS && awake(lasting(due.id))) {
         begin("unwrap", now)
         news = { prize: due, until: null }
-      } else if (calm && still > STILL_MS && now - near > STILL_MS && awake(STRETCH.length * 100) && tick - stretched > STRETCH_GAP && random() < STRETCH_CHANCE) {
-        begin("stretch", now)
-        stretched = tick
       }
       const told = shown
       shown = null

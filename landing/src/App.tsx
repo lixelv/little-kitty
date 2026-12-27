@@ -56,7 +56,7 @@ function Hero() {
               </a>
             </p>
           </div>
-          <Cat wear={WEAR} kind={KIND} light={light} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
+          <Cat wear={WEAR} kind={KIND} light={light} coat={null} onTrick={onTrick} className="w-[198px] justify-self-center md:w-[330px] lg:w-[374px]" />
         </div>
       </div>
       <ul className={cn(WIDTH, "grid gap-x-8 gap-y-6 py-8 sm:grid-cols-2 lg:grid-cols-5")}>

@@ -1,17 +1,18 @@
 import type { Accessory } from "../cat/cat-art"
+import type { Skin } from "../cat/coats"
 import type { Prize, PrizeId, Progress } from "../rules"
 import { Mirror } from "./mirror"
 import { long, RARITIES, titleOf } from "./names"
 
 /** The cat, and how far off the next thing is. */
-export function ProgressCard({ progress: { minutes, open, all, due }, prizes, wear, light }: { progress: Progress; prizes: readonly Prize[]; wear: readonly Accessory[]; light: boolean }) {
+export function ProgressCard({ progress: { minutes, open, all, due }, prizes, wear, skin }: { progress: Progress; prizes: readonly Prize[]; wear: readonly Accessory[]; skin: Skin }) {
   const has = (id: PrizeId) => all || open.includes(id)
   const next = prizes.findIndex(({ id }) => !has(id))
   const before = prizes[next - 1]?.at ?? 0
   const count = prizes.filter(({ id }) => has(id)).length
   return (
     <section className="card">
-      <Mirror wear={wear} light={light} />
+      <Mirror wear={wear} {...skin} />
       <div className="far">
         <h2>{next < 0 ? "Открыто всё" : `Открыто ${count} из ${prizes.length}`}</h2>
         {next >= 0 && (

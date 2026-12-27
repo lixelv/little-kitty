@@ -15,7 +15,7 @@ mod tray;
 mod update;
 
 use cat_core::{ConfigStore, ProgressStore};
-use tauri::{Manager, RunEvent};
+use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 fn main() {
     let builder = tauri::Builder::default();
@@ -36,8 +36,16 @@ fn main() {
             commands::open_releases,
             commands::take_prize,
             commands::open_all,
-            commands::grab
+            commands::grab,
+            commands::give
         ])
+        .on_window_event(|window, event| {
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
+                && window.label() == panel::LABEL
+            {
+                state::keep_dropped(window.app_handle(), paths);
+            }
+        })
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);

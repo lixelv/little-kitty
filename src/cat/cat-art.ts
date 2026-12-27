@@ -7,9 +7,12 @@
 
 import type { FireKind } from "../rules"
 import { CatFire, embersOf } from "./burning"
+import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
 import { drawGift, type Gift } from "./gift-art"
+import { PAPER } from "./parcel-art"
+import type { ParcelView } from "./parcel"
 import { COLS, DESK, LEFT, ROWS, type Cells } from "./grid"
-import { HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type Styled, type Thing, type ThingId } from "./things"
+import { BUCKET, CORN, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type Styled, type Thing, type ThingId } from "./things"
 
 export { CatFire, COLS, ROWS }
 
@@ -104,7 +107,6 @@ export type Act =
   | { kind: "yawn"; t: number }
   /** Woken; `from` is for how many ticks it had been lying down. */
   | { kind: "startle"; t: number; from?: number }
-  | { kind: "stretch"; t: number }
   /** `from` as above: it may be taken asleep. */
   | { kind: "carry"; t: number; swing: number; from?: number }
   /** `high`: not from the hand but from above the window, as the app starts; then t begins below zero. */
@@ -156,55 +158,6 @@ const HANG = [
 /** Let go: the paws are thrown apart, the ground is near. */
 const FALL = ["..osfffffso..", ".osfffffffso.", ".offfffffffo.", ".offfffffffo.", ".osfffffffso.", "..ooooooooo.."]
 const HANG_TAIL = ["oo....", "ffoo..", "offfo.", ".ooffo", "...offo", "...offo", "...osso", "....oo."]
-/** The hind half of a cat that stretches. */
-const RUMP = [
-  "....oooo..",
-  "...offffo.",
-  "..offffffo",
-  ".offfffffo",
-  "offfffffso",
-  "offfffffso",
-  "offffffsso",
-  "offfsfffso",
-  "offsosffso",
-  "ooo.osffso",
-  "....osffso",
-  "....osssso",
-  "....oooooo",
-]
-/**
- * How it stretches, tick by tick: how much lower the head is than when it sits, how high the back is
- * (0 while it still sits) and how far apart the paws are, 0 to 3.
- */
-type Bow = { head: number; back: number; paws: number }
-const bows = (times: number, head: number, back: number, paws: number): Bow[] => Array(times).fill({ head, back, paws })
-/** Up to here it goes down, from there it comes back. */
-const DOWN = [
-  // It gathers itself, slides forward and raises its back.
-  ...bows(2, 1, 0, 0), ...bows(2, 2, 0, 0), ...bows(1, 2, 5, 0.5), ...bows(1, 3, 6, 1), ...bows(1, 3, 7, 1.5), ...bows(1, 4, 8, 2), ...bows(1, 5, 10, 2.5), ...bows(1, 6, 11, 3), ...bows(1, 6, 12, 3), ...bows(3, 7, 13, 3),
-  // It pulls itself out to the end and lets go.
-  ...bows(6, 8, 13, 3), ...bows(2, 7, 13, 3),
-]
-const BACK = [
-  // Back the same way, then up on straight legs for a moment.
-  ...bows(1, 6, 12, 3), ...bows(1, 5, 11, 2.5), ...bows(1, 5, 9, 2), ...bows(1, 4, 8, 1.5), ...bows(1, 3, 6, 1), ...bows(1, 2, 5, 0.5), ...bows(1, 1, 0, 0), ...bows(1, 0, 0, 0), ...bows(3, -1, 0, 0), ...bows(1, 0, 0, 0),
-]
-export const STRETCH: readonly Bow[] = [...DOWN, ...BACK]
-/** Interrupted at t, it goes on from here, where it is on its way back just as low, */
-export const letGo = (t: number) => Math.max(t, DOWN.length + Math.max(0, BACK.findIndex((b) => b.head <= bowAt(t).head)))
-/** until it sits. */
-export const SITS = DOWN.length + BACK.findIndex((b) => b.head === 0)
-function bowAt(t: number): Bow {
-  const i = Math.min(Math.floor(t), STRETCH.length - 1)
-  const [a, b] = [STRETCH[i], STRETCH[i + 1] ?? STRETCH[i]]
-  const between = (x: number, y: number) => x + (y - x) * Math.min(1, t - i)
-  // The back shows at once and hides at once: behind the cat that sits there is nothing to see of a lower one.
-  const back = a.back && b.back ? Math.round(between(a.back, b.back)) : a.back
-  return { head: Math.round(between(a.head, b.head)), back, paws: between(a.paws, b.paws) }
-}
-/** Where the two paws are then, from the cat's left edge. */
-const BOW_PAWS = [[4, 7], [2, 8], [1, 9], [0, 11]] as const
-const RUMP_TAIL = [".oo.", "offo", "offo", ".offo", ".offo", ".sfo."]
 const HEART = [".t.t.", "ttttt", ".ttt.", "..t.."]
 /** It flies up for so long. */
 export const HEART_TICKS = 16
@@ -214,6 +167,14 @@ const SMALL_HEART = [".....", ".t.t.", ".ttt.", "..t.."]
 export type Eyes = "open" | "half" | "blink" | "shut" | "happy" | "squint" | "yawn"
 /** The lower left cell of a paw's fur. */
 export type Place = readonly [x: number, y: number]
+
+/** At a film: how long ago it took a piece of popcorn, in ms, and what is on its way: how far the bucket has come out, and the glasses gone up. */
+export interface Film {
+  paused: boolean
+  bite: number | null
+  bucket?: number
+  up?: number
+}
 
 export interface CatView {
   act?: Act | null
@@ -230,6 +191,8 @@ export interface CatView {
   ears: Ears
   wear: readonly Accessory[]
   light: boolean
+  /** With a coat `light` is the theme. */
+  coat?: Coat | null
   fire: CatFire | null
   /** How it burns. Red by itself. */
   kind?: FireKind
@@ -243,6 +206,10 @@ export interface CatView {
   lift?: Partial<Record<Accessory, number>>
   /** Ticks since it was hot: the last smoke is still rising. */
   cooled?: number
+  film?: Film | null
+  /** What was copied, and where the paws are with it. */
+  parcel?: ParcelView | null
+  hands?: readonly [Place, Place] | null
   /** Something new has come in a box. */
   gift?: Gift | null
 }
@@ -278,8 +245,29 @@ export function keyPlace(code: string): KeyPlace | null {
 
 /** Where the paws stand, a cell higher than on a key. */
 const REST = [LEFT + 4, LEFT + 7] as const
-/** The paws where they belong with these keys down, and the keys by their columns. */
-export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null) {
+const RESTING: readonly [Place, Place] = [[REST[0], DESK - 1], [REST[1], DESK - 1]]
+
+/** The bucket comes out of the keyboard so many cells, with the corn on top; then the paws hold it. */
+export const BUCKET_UP = 8
+const AT_BUCKET: readonly [Place, Place] = [[BUCKET.x - 1, DESK - 2], [BUCKET.x + 8, DESK - 2]]
+/** On the forehead the glasses are this much higher. */
+export const GLASSES_UP = 4
+/** The paw goes for a piece, takes it to the mouth and comes back, so far to the left and up. */
+const BITE: Frames = [[0, 0], [250, 2], [350, 2], [550, 3], [750, 3], [1000, 0]]
+export const BITE_MS = BITE.at(-1)![0]
+/** Not where the keyboard goes down or the paws are elsewhere. */
+export const hasBucket = ({ wear, act, state, gift, hands }: CatView) => wear.includes("popcorn") && state !== "rest" && !gift && !hands && (!act || act.kind === "pet" || act.kind === "yawn")
+/** Where the paws are when they have nothing to do. */
+export function standing(view: CatView, bucket = hasBucket(view)): readonly [Place, Place] {
+  if (view.hands) return view.hands
+  if (!bucket) return RESTING
+  const [left, [x, y]] = AT_BUCKET
+  const hand = at(BITE, view.film?.bite ?? 0)
+  return [left, [x - hand, y - hand]]
+}
+
+/** The paws where they belong with these keys down, else they `stand`; and the keys by their columns. */
+export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null, stand = RESTING) {
   // To hit a key the paw goes to it; of two paws the nearer one does.
   // Of two keys the left paw takes the left one, so on one half of the keyboard the other paw comes over, and they never cross.
   const column = (key: KeyPlace) => (typeof key === "string" ? BOTTOM[key] : 1 + 2 * Math.round(key * (KEYS - 1)))
@@ -291,7 +279,7 @@ export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null
   }
   /** Right above the key; the space bar is hit from the upper row, like the letters. */
   const above = (key: KeyPlace) => (typeof key === "string" && key !== "space" ? DESK + 2 : DESK)
-  const places: [Place, Place] = [[REST[0], DESK - 1], [REST[1], DESK - 1]]
+  const places: [Place, Place] = [...stand]
   if (keys.length === 2) {
     const [a, b] = keys
     if (b.hit - a.hit >= 4) {
@@ -332,10 +320,6 @@ export function eyesOf(view: CatView): Eyes {
     // Its eyes stay heavy after it, until it sleeps.
     case "yawn":
       return act.t < 2 ? "open" : act.t < 13 ? "yawn" : "half"
-    case "stretch": {
-      const { head, back } = bowAt(act.t)
-      return back > 0 ? "happy" : head ? "squint" : "open"
-    }
     case "land":
       return act.t >= 1 && act.t < 3.8 ? "squint" : "open"
     case "startle":
@@ -354,8 +338,6 @@ export function tailOf({ act, state, tick, kind }: CatView): Tail {
       return act.t % 12 < 6 ? "up" : "curl"
     case "yawn":
       return "curl"
-    case "stretch":
-      return bowAt(act.t).head === 1 ? "still" : "up"
     case "land":
       return act.t < 3.8 ? "up" : "still"
     case "startle":
@@ -367,17 +349,32 @@ export function tailOf({ act, state, tick, kind }: CatView): Tail {
 function cellsOf(view: CatView) {
   const { state, tick, look: [lookX, lookY], press, second = null, ears, wear, lift = {}, act } = view
   const cells: Cells = Array(COLS * ROWS).fill(null)
+  /** Where a coat has another colour than the letter says. The letter stays: by it fire and snow know the fur. */
+  const tints: Cells = Array(COLS * ROWS).fill(null)
+  const coat = view.coat ? COATS[view.coat] : null
+  const marked: Inks = coat ? { ...coat.marks, p: coat.paw[0], q: coat.paw[1] } : {}
   const eyes: number[] = []
-  const put = (x: number, y: number, c: string) => {
-    if (c !== "." && x >= 0 && x < COLS && y >= 0 && y < ROWS) cells[y * COLS + x] = c
+  const put = (x: number, y: number, c: string, tint: string | null = null) => {
+    if (c === "." || x < 0 || x >= COLS || y < 0 || y >= ROWS) return
+    cells[y * COLS + x] = c
+    tints[y * COLS + x] = tint
   }
   /** A cell of a dyed picture is a colour already, the others are letters. */
   const dyed = (c: string, dye?: Dye) => dye?.[c]?.[view.light ? 1 : 0] ?? c
   const stamp = (art: Art, x: number, y: number, dye?: Dye) => art.forEach((line, r) => [...line].forEach((c, i) => put(x + i, y + r, dyed(c, dye))))
+  /** A part of the cat itself: `marks` are its coat's, `own` the colours of a part that is not like the rest. */
+  const fur = (art: Art, x: number, y: number, marks: Art = [], own?: readonly [f: string, s: string]) => art.forEach((line, r) => [...line].forEach((c, i) => {
+    const isFur = c === "f" || c === "s"
+    put(x + i, y + r, c, coat && isFur ? (marked[marks[r]?.[i]] ?? own?.[c === "f" ? 0 : 1] ?? null) : null)
+  }))
+  const brush = (row: number) => (coat?.tail[row] ?? ".").repeat(7)
+  /** The tail that stands beside the cat. */
+  const wag = (art: Art, x: number, y: number) => fur(art, x, y, art.map((_, r) => brush(r)), coat?.brush)
   const desk = DESK
   // The keyboard goes down as the cat is lifted, and meets it when it falls.
   const sunk = act?.kind === "carry" ? at([[0, 1], [1.2, BOARD.length]], act.t) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
-  stamp(BOARD, 0, desk + sunk)
+  // The keyboard goes with the theme, not with the coat.
+  BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, coat && c === "o" ? (view.light ? WHITE : BLACK).o : null)))
 
   // It nods off sitting, then lies down.
   const depth = depthOf(view)
@@ -387,6 +384,7 @@ function cellsOf(view: CatView) {
   let top = desk + 1 - art.length
   let nod = 0
   const tail = TAILS[view.tail ?? tailOf(view)]
+  const folded = coat ? lyingMarks(coat) : []
 
   const worn = wear.map((what) => ({ ...split(what), up: lift[what] ?? 0 }))
   const mitten = worn.find(({ id }) => id === "mittens")
@@ -394,16 +392,16 @@ function cellsOf(view: CatView) {
   /** Which paw has its mitten: they are put on one after the other. */
   const mittens = [0, 1].map((i) => mitten !== undefined && mitten.up <= (i ? 0 : 6))
   /** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. */
-  const paw = (i: number, x: number, y: number) => stamp(mittens[i] ? MITTEN : PAW, x - 1, y - 2, mittens[i] ? wool : undefined)
-  const headAt = (x: number, y: number, down: Ears = ears) => stamp(SITTING.slice(0, HEAD_ROWS).map((line, r) => {
+  const paw = (i: number, x: number, y: number) => (mittens[i] ? stamp(MITTEN, x - 1, y - 2, wool) : fur(PAW, x - 1, y - 2, [], coat?.paw))
+  const headAt = (x: number, y: number, down: Ears = ears) => fur(SITTING.slice(0, HEAD_ROWS).map((line, r) => {
     const low = EARS_DOWN[r] ?? line
     return (down[0] ? low : line).slice(0, 6) + (down[1] ? low : line).slice(6)
-  }), x, y)
+  }), x, y, coat?.head)
   /** Sits with the head that much lower, or a little higher. */
   const sit = (low: number) => {
     nod = low
-    stamp(tail, TAIL_LEFT, top + 8)
-    stamp(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS)
+    wag(tail, TAIL_LEFT, top + 8)
+    fur(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS, coat?.body)
     for (let y = top; y < top + HEAD_ROWS + low; y++) for (let x = 0; x < TAIL_LEFT; x++) cells[y * COLS + x] = null
     if (low < 0) stamp([".osfffffffso."], left, top + HEAD_ROWS - 1)
     headAt(left, top + low)
@@ -414,17 +412,18 @@ function cellsOf(view: CatView) {
   const hang = (short: number, swing: number) => {
     // Held by the scruff: only the tail swings, the lower the further.
     const lag = (r: number) => Math.round((Math.max(-2, Math.min(2, swing / 2)) * Math.max(0, r - 2)) / 5)
-    HANG_TAIL.forEach((line, r) => stamp([line], left + 10 + lag(r), top + 13 - short + r))
-    stamp(HANG.filter((_, r) => r < 11 - short || r > 10), left, top + HEAD_ROWS)
+    // Its tip is the lowest.
+    HANG_TAIL.forEach((line, r) => fur([line], left + 10 + lag(r), top + 13 - short + r, [brush(HANG_TAIL.length - 1 - r)], coat?.brush))
+    const kept = (_: string, r: number) => r < 11 - short || r > 10
+    fur(HANG.filter(kept), left, top + HEAD_ROWS, coat ? hangingMarks(coat).filter(kept) : [])
     front = () => {
       for (const [i, x] of [0, 9].entries()) {
-        stamp(HANG.slice(3, 6).map((line) => line.slice(x, x + 4)), left + x, top + HEAD_ROWS + 3)
+        fur(HANG.slice(3, 6).map((line) => line.slice(x, x + 4)), left + x, top + HEAD_ROWS + 3, ["....", ".pp.", ".qq."])
         if (mittens[i]) stamp(["uu", "vv"], left + x + 1, top + HEAD_ROWS + 4, wool)
       }
     }
     headAt(left, top)
   }
-  const bow = bowAt(act?.kind === "stretch" ? act.t : 0)
   const falling = act?.kind === "land" && act.t < 1
   /** In the air: how much higher than it sits. */
   let air = 0
@@ -432,41 +431,30 @@ function cellsOf(view: CatView) {
     const t = act.t - ((act.from ?? 0) >= SETTLE ? SIT_UP : 0)
     if (t < 0) sit(at([[-SIT_UP, 4], [0, 1]], t))
     else hang(at([[0, 3], [1.2, 0]], t), act.swing)
-  } else if (act?.kind === "stretch" && bow.back > 0) {
-    // The front goes down between the paws, the back comes up behind it.
-    nod = bow.head
-    const back = [...RUMP.slice(0, bow.back > 7 ? 7 : 3), ...RUMP.slice(RUMP.length - (bow.back > 7 ? bow.back - 7 : bow.back - 3))]
-    const x = left + 9 - Math.ceil((RUMP.length - bow.back) / 2)
-    // The lower the back, the more of the tail's root the cat itself hides.
-    stamp(RUMP_TAIL, x + (bow.back > 7 ? 5 : 6) + (act.t % 6 >= 3 ? 1 : 0), desk + 1 - back.length - 5)
-    stamp(back, x, desk + 1 - back.length)
-    for (let y = top + nod + HEAD_ROWS; y < desk; y++) stamp([".osfffffffso."], left, y)
-    stamp(["..ooooooooo.."], left, desk)
-    headAt(left, top + nod)
   } else if (falling && !act.high && act.t < 0.35) {
     // It draws its legs up.
     hang(at([[0, 1], [0.35, 3]], act.t), 0)
   } else if (falling) {
     top += act.t < 0 ? -Math.round(4.2 * act.t ** 2) : act.t < 0.65 ? 0 : 1
-    stamp(TAILS.up, TAIL_LEFT - 1, top + 3)
-    stamp(FALL, left, top + HEAD_ROWS)
+    wag(TAILS.up, TAIL_LEFT - 1, top + 3)
+    fur(FALL, left, top + HEAD_ROWS, coat?.body)
     headAt(left, top)
     front = () => {
-      for (const x of [1, 8]) stamp(PAW, left + x, top + 13)
+      for (const x of [1, 8]) fur(PAW, left + x, top + 13, [], coat?.paw)
       paw(0, left - 1, top + 11)
       paw(1, left + 12, top + 11)
     }
   } else if (lying) {
-    stamp(LYING, left, top)
+    fur(LYING, left, top, folded)
   } else if (depth >= SETTLE + 9) {
     // Its legs are folded, now it lets its side down, and the tail sinks behind it.
     nod = Math.floor((depth - SETTLE) / 3) + 1
     const floor = desk + 1 - LYING.length
     const side = at([[SETTLE + 9, 5], [LIES, 0]], depth)
     const low = at([[SETTLE + 9, 8], [LIES, 13]], depth)
-    TAILS.still.forEach((line, r) => top + low + r < desk && stamp([line], TAIL_LEFT, top + low + r))
-    LYING.forEach((line, r) => stamp([line.slice(8)], left + 8 - side, floor + r))
-    LYING.slice(8).forEach((line, r) => stamp([line.slice(0, 11)], left, floor + 8 + r))
+    wag(TAILS.still.slice(0, Math.max(0, desk - top - low)), TAIL_LEFT, top + low)
+    fur(LYING.map((line) => line.slice(8)), left + 8 - side, floor, folded.map((line) => line.slice(8)))
+    fur(LYING.slice(8).map((line) => line.slice(0, 11)), left, floor + 8, folded.slice(8))
     for (let y = top + nod + HEAD_ROWS; y < floor + 9; y++) stamp([".osfffffffso"], left, y)
     headAt(left, top + nod)
   } else if (depth >= SETTLE) {
@@ -477,8 +465,6 @@ function cellsOf(view: CatView) {
     air = Math.max(0, -leap)
     top -= air
     sit(Math.max(0, leap))
-  } else if (act?.kind === "stretch") {
-    sit(bow.head)
   } else if (act?.kind === "land") {
     sit(at(SQUASH, act.t))
   } else if (act?.kind === "pet") {
@@ -497,10 +483,13 @@ function cellsOf(view: CatView) {
   const [fx, fy] = looks ? [lookX, lookY] : [0, 0]
   /** The cells of the open eyes and those beside, above and under them, not the corners. A blink changes nothing here, or what it wears would flicker. */
   const nearEyes = new Set<number>()
+  const shaded = !view.film?.up && worn.some(({ id, up }) => id === "popcorn" && !up)
   for (const [i, column] of [4, 8].entries()) {
     const x = left + column + fx
     const y = crown + 5 + fy
     for (const [dx, dy] of [[0, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]) nearEyes.add((y + dy) * COLS + x + dx)
+    // Not a lid looks out from behind the glasses.
+    if (shaded) continue
     if (mood === "happy") {
       const middle = x + (i ? 1 : -1)
       put(middle, y, "-")
@@ -528,7 +517,7 @@ function cellsOf(view: CatView) {
   const things = worn.flatMap(({ id, style, up }) => {
     if (!isThing(id)) return []
     const thing: Thing = THINGS[id]
-    return [{ thing, up, dye: style && thing.variants[style]?.dye }]
+    return [{ thing, up: up + (id === "popcorn" ? (view.film?.up ?? 0) : 0), dye: style && thing.variants[style]?.dye }]
   })
   put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0), things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n")
   if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t")
@@ -539,7 +528,7 @@ function cellsOf(view: CatView) {
   }))
   const pose: Pose = { left, top: crown, desk, lies: depth >= SETTLE + 9 }
   const [onNeck, onHead] = [true, false].map((neck) => things.filter(({ thing }) => thing instanceof OnNeck === neck))
-  const putOn = ({ thing, up, dye }: (typeof things)[number]) => thing.draw((art, x, y) => (thing.coversEyes ? stamp : dress)(art, x, y, dye), pose, up)
+  const putOn = ({ thing, up, dye }: (typeof things)[number]) => thing.draw((art, x, y, own = dye) => (thing.coversEyes ? stamp : dress)(art, x, y, own || undefined), pose, up)
   onNeck.forEach(putOn)
   // The chin comes down over what is on the neck.
   if (yawns) {
@@ -587,37 +576,55 @@ function cellsOf(view: CatView) {
   const tips = lying ? [] : [ears[0] ? (crown + 2) * COLS + left : crown * COLS + left + 1, ears[1] ? (crown + 2) * COLS + left + 12 : crown * COLS + left + 11]
   // The tail is elsewhere then: only the ears glow.
   if (!lying && !act) for (let r = 0; tips.length < 3; r++) if (tail[r].includes("o")) tips.push((top + 8 + r) * COLS + TAIL_LEFT + tail[r].indexOf("o"))
+  // The bucket stands before it and goes down into the keyboard, or with it.
+  const bucket = view.film?.bucket ?? (hasBucket(view) ? BUCKET_UP : 0)
+  if (bucket) {
+    // What is still in the keyboard is not seen; the corn is two rows of it.
+    const row = desk + 1 - bucket + sunk
+    stamp(CORN.art.slice(0, bucket), BUCKET.x, row, CORN.dye)
+    stamp(BUCKET.art.slice(0, Math.max(0, bucket - 2)), BUCKET.x, row + 2, BUCKET.dye)
+  }
+  for (const { art, x, y, front } of view.parcel?.pieces ?? []) if (front) stamp(art.slice(0, Math.max(0, desk + 1 - y)), x, y, PAPER)
   // The front paws are sprites of their own, over everything else. Lying it has none before it.
   front()
-  if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, eyes, tips, crown, top }
-  if (act?.kind === "stretch" && bow.back > 0) {
-    const i = Math.min(2, Math.floor(bow.paws))
-    BOW_PAWS[i].forEach((x, side) => paw(side, left + Math.round(x + (BOW_PAWS[i + 1][side] - x) * (bow.paws - i)), bow.paws > 1 ? desk : desk - 1))
-    return { cells, eyes, tips, crown, top }
-  }
+  if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top }
   if (act?.kind === "pet" || air > 0) {
     // Kneading, one presses after the other.
-    REST.forEach((x, i) => paw(i, x, desk - 1 - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0)))
-    return { cells, eyes, tips, crown, top }
+    for (const [i, [x, y]] of (view.paws ?? standing(view)).entries()) paw(i, x, y - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0))
+    return { cells, tints, eyes, tips, crown, top }
   }
-  const { places, keys } = pawPlaces(press, second)
+  const { places, keys } = pawPlaces(press, second, standing(view))
   // One that stands comes first: one that has left its place lies over it.
-  const order = places[0][0] === REST[0] && places[0][1] < desk ? [0, 1] : [1, 0]
+  const order = places[0][1] < desk ? [0, 1] : [1, 0]
   for (const i of order) paw(i, ...(view.paws ?? places)[i])
+  if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, desk + 1, "P")
+  const bite = view.film?.bite ?? null
+  if (bite !== null && hasBucket(view)) {
+    const [x, y] = (view.paws ?? places)[1]
+    if (bite >= 300 && bite < 700) stamp(CORN.piece, x - 1, y - 3, CORN.dye)
+    if (bite >= 550 && bite < 800) put(left + 6, crown + 8, "h")
+  }
   for (const { key, hit } of keys) {
     if (key === "space") for (let x = 5; x <= 11; x++) put(x, desk + 3, "P")
     else put(hit, desk + (typeof key === "string" ? 3 : 1), "P")
   }
-  return { cells, eyes, tips, crown, top }
+  return { cells, tints, eyes, tips, crown, top }
 }
 
 /** The colour of every cell in one frame. */
 function frameOf(view: CatView): Cells {
-  const { cells, eyes, tips, crown, top } = cellsOf(view)
+  const { cells, tints, eyes, tips, crown, top } = cellsOf(view)
   const { fire, tick, state, light, kind = "red", heart = null } = view
-  const ink = light ? WHITE : BLACK
+  // Behind the cat is only what the cat leaves free.
+  for (const { art, x, y, front } of view.parcel?.pieces ?? []) if (!front) art.forEach((line, r) => [...line].forEach((c, i) => {
+    const at = (y + r) * COLS + x + i
+    if (c !== "." && x + i >= 0 && x + i < COLS && y + r <= DESK) cells[at] ??= PAPER[c][light ? 1 : 0]
+  }))
+  const theme = light ? WHITE : BLACK
+  const coat = view.coat ? COATS[view.coat] : null
+  const ink: Inks = coat ? { ...theme, o: coat.o, f: coat.f, s: coat.s, n: coat.n, y: "#a1a1a1", "-": coat.lid, "2": coat.eye, "4": coat.eye } : theme
   const FIRE = embersOf(kind, light)
-  let frame: Cells = cells.map((c) => (c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (ink[c] ?? c)))
+  let frame: Cells = cells.map((c, at) => (c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (tints[at] ?? ink[c] ?? c)))
   const dot = (at: number, color: string) => {
     if (at >= 0) frame[at] = color
   }

@@ -1,5 +1,6 @@
 import type { FireKind } from "../rules"
 import { CatFire, COLS, drawCat, ROWS, type Accessory, type CatView } from "./cat-art"
+import type { Coat } from "./coats"
 import { isThing, OnNeck, split, THINGS } from "./things"
 
 /* A still picture of the cat in one thing, to choose it by. */
@@ -7,6 +8,7 @@ import { isThing, OnNeck, split, THINGS } from "./things"
 export interface Portrait {
   wear?: readonly Accessory[]
   light: boolean
+  coat?: Coat | null
   /** It burns so. */
   kind?: FireKind | null
   /** The whole cat, not only the part with the thing. */
@@ -34,10 +36,10 @@ function cells(view: Partial<CatView>) {
   return drawn
 }
 
-function ablaze(kind: FireKind, light: boolean) {
+function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
   const fire = new CatFire()
-  for (let tick = 0; tick < LIT; tick++) cells({ light, kind, fire, tick, state: "flow" })
-  return cells({ light, kind, fire, tick: LIT, state: "flow" })
+  for (let tick = 0; tick < LIT; tick++) cells({ light, coat, kind, fire, tick, state: "flow" })
+  return cells({ light, coat, kind, fire, tick: LIT, state: "flow" })
 }
 
 const isLow = (one: Accessory) => {
@@ -45,7 +47,7 @@ const isLow = (one: Accessory) => {
   return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck)
 }
 
-export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, kind = null, whole = false, low = wear.some(isLow), locked = false }: Portrait) {
+export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, low = wear.some(isLow), locked = false }: Portrait) {
   const { width, height } = portraitSize(whole)
   const up = whole ? 0 : low ? BODY : HEAD
   ctx.clearRect(0, 0, width, height)
@@ -56,10 +58,10 @@ export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light,
     }
   }
   if (kind) {
-    paint(ablaze(kind, light), locked ? () => SHADE : undefined)
-    if (locked) paint(cells({ light, tick: LIT }))
+    paint(ablaze(kind, light, coat), locked ? () => SHADE : undefined)
+    if (locked) paint(cells({ light, coat, tick: LIT }))
     return
   }
-  const bare = new Set(locked ? cells({ light }).map(String) : [])
-  paint(cells({ light, wear }), (cell) => (locked && !bare.has(String(cell)) ? SHADE : cell[2]))
+  const bare = new Set(locked ? cells({ light, coat }).map(String) : [])
+  paint(cells({ light, coat, wear }), (cell) => (locked && !bare.has(String(cell)) ? SHADE : cell[2]))
 }

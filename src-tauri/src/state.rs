@@ -1,10 +1,11 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, Media, MediaTracker, PRIZES, Playback, Prize, ProgressStore, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Clip, ClipTracker, Config, ConfigStore, Event, InputEvent, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -30,6 +31,7 @@ pub struct AppState {
     config_error: Option<String>,
     events: Vec<Event>,
     media: Media,
+    clip: Clip,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -69,6 +71,7 @@ pub struct Core {
     /// When keys went down since the last look, not which: the keyboard does not wait while the progress is written.
     pressed: Mutex<Vec<Duration>>,
     seen: Mutex<Seen>,
+    clip: Mutex<ClipTracker>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
@@ -85,6 +88,7 @@ impl Core {
             progress: Mutex::new(progress),
             pressed: Mutex::default(),
             seen: Mutex::default(),
+            clip: Mutex::default(),
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
@@ -111,6 +115,7 @@ impl Core {
             config_error,
             events: seen.events.clone(),
             media: seen.media,
+            clip: lock(&self.clip).clip(),
             buds: seen.buds,
             bluetooth: seen.bluetooth,
             supported: SENSORS.supported(),
@@ -242,6 +247,26 @@ pub fn open_all(app: &AppHandle, secret: Option<&str>) -> bool {
     right
 }
 
+/// Has something been copied? Asked on the main thread, ten times a second.
+pub fn look_at_clip(app: &AppHandle) {
+    let core = app.state::<Core>();
+    let on = lock(&core.store).config().clipboard;
+    let new = lock(&core.clip).see(on, SENSORS.clip_changes(), || SENSORS.clip_kind());
+    if new {
+        tell(app);
+    }
+}
+
+/// Something was dropped on the cat: from now on it is in the clipboard.
+pub fn keep_dropped(app: &AppHandle, files: &[PathBuf]) {
+    let core = app.state::<Core>();
+    if !lock(&core.store).config().clipboard || !SENSORS.keep_dropped(files) {
+        return;
+    }
+    lock(&core.clip).expect_drop();
+    look_at_clip(app);
+}
+
 /// The last minutes, before the app quits.
 pub fn save_progress(app: &AppHandle) {
     save_minutes(&app.state::<Core>(), Duration::MAX);
@@ -293,9 +318,7 @@ pub fn watch(app: AppHandle) {
             let now = start.elapsed();
             let shows = audio.update(&apps, player.as_ref(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
             let media = audio.see(shows, now);
-            if media.playback == Playback::Playing {
-                events.push(Event::AudioPlaying);
-            }
+            events.extend(media.events());
             let buds = SENSORS.airpods();
             if buds.is_some() {
                 events.push(Event::AirpodsConnected);

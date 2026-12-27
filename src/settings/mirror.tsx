@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react"
 
 import { COLS, createPainter, ROWS, type Accessory } from "../cat/cat-art"
+import type { Skin } from "../cat/coats"
 import { createMotion, FRAME_MS } from "../cat/motion"
 
 /** The cat as it is on the screen now. What is chosen flies onto it, as there. */
-export function Mirror({ wear, light }: { wear: readonly Accessory[]; light: boolean }) {
+export function Mirror({ wear, light, coat }: { wear: readonly Accessory[] } & Skin) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const props = useRef({ wear, light })
+  const props = useRef({ wear, light, coat })
   const redraw = useRef(() => {})
 
   useEffect(() => {
@@ -33,9 +34,9 @@ export function Mirror({ wear, light }: { wear: readonly Accessory[]; light: boo
   }, [])
 
   useEffect(() => {
-    props.current = { wear, light }
+    props.current = { wear, light, coat }
     redraw.current()
-  }, [wear, light])
+  }, [wear, light, coat])
 
   return <canvas ref={canvas} className="mirror" width={COLS} height={ROWS} aria-hidden />
 }

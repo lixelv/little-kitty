@@ -1,17 +1,18 @@
 import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
+import { COLORS, skinOf, type Color } from "../cat/coats"
 import { activeEvents, asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced } from "./advanced"
 import { setIgnored } from "./edit"
 import { comes } from "./names"
+import { Preview } from "./preview"
 import { ProgressCard } from "./progress-card"
+import { Tiles } from "./tiles"
 import { useAppState } from "./use-app-state"
 import { useLight } from "./use-light"
 import { Wardrobe } from "./wardrobe"
-
-const COLORS: Record<Config["color"], string> = { system: "Как в системе", black: "Чёрный", white: "Белый" }
 
 const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…", latest: "Это последняя версия.", failed: "GitHub не ответил, попробую ещё раз сам." }
 
@@ -66,7 +67,7 @@ export function Settings() {
   }
   const playing = playingApps.filter((id) => !config.audio.ignore.includes(id))
   const error = configError ?? failure
-  const light = config.color === "system" ? system : config.color === "white"
+  const skin = skinOf(config.color, system)
   const active = activeEvents(events, new Date())
   const on = worn(config.accessories, active, opened)
   const inWords = (id: PrizeId, brief?: boolean) => {
@@ -128,7 +129,7 @@ export function Settings() {
               bluetooth={bluetooth}
               opened={opened}
               comes={inWords}
-              light={light}
+              skin={skin}
               disabled={configError !== null}
               onChange={(accessories) => save({ accessories })}
               onBluetooth={() => void run("request_bluetooth")}
@@ -171,22 +172,20 @@ export function Settings() {
   return (
     <main key={page} className={left.current ? "page home" : "home"}>
       {notices}
-      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened)} light={light} />
+      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened)} skin={skin} />
       <fieldset disabled={configError !== null}>
-        <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} light={light} onChange={(accessories) => save({ accessories })} />
+        <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Link title="Когда что надевать" onGo={() => go("when")}>
           Праздники, зима, музыка, порядок и цвета вещей
         </Link>
         <section>
-          <h2>Котик</h2>
-          <div className="events">
-            {(Object.keys(COLORS) as Config["color"][]).map((color) => (
-              <label key={color}>
-                <input type="radio" name="color" checked={config.color === color} onChange={() => save({ color })} />
-                {COLORS[color]}
-              </label>
-            ))}
-          </div>
+          <Tiles<Color>
+            label="Котик"
+            name="color"
+            value={config.color}
+            tiles={(Object.keys(COLORS) as Color[]).map((id) => ({ id, title: COLORS[id], picture: <Preview {...skinOf(id, system)} /> }))}
+            onPick={(color) => save({ color })}
+          />
           <label className="line">
             <input type="checkbox" checked={config.clickThrough} onChange={() => save({ clickThrough: !config.clickThrough })} />
             Пропускать клики
@@ -196,6 +195,11 @@ export function Settings() {
             <input type="checkbox" checked={config.autostart} onChange={() => save({ autostart: !config.autostart })} />
             Запускать вместе с системой
           </label>
+          <label className="line">
+            <input type="checkbox" checked={config.clipboard} onChange={() => save({ clipboard: !config.clipboard })} />
+            Показывать буфер обмена
+          </label>
+          <p className="hint under">Котик держит то, что ты скопировал, а потом прячет за спину. Наведи курсор на его лапки, и он достанет: файл или текст можно вытащить из лапок. И наоборот, перетащить на котика новое. Пароли из менеджеров он не показывает.</p>
         </section>
       </fieldset>
       <Link title="Дополнительно" onGo={() => go("more")}>

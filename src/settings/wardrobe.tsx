@@ -1,3 +1,4 @@
+import type { Skin } from "../cat/coats"
 import { asToday, drawnAs, fireIn, type AccessoryId, type AccessoryRule, type EventId, type Opened, type Part, type Prize, type PrizeId } from "../rules"
 import { choose, chosen, homeOf } from "./edit"
 import { BECAUSE, nameOf, PARTS } from "./names"
@@ -12,12 +13,12 @@ interface Props {
   prizes: readonly Prize[]
   opened: Opened
   comes: (id: PrizeId) => string
-  light: boolean
+  skin: Skin
   onChange: (rules: AccessoryRule[]) => void
 }
 
 /** For each part of the body one thing that the cat always wears there, and how it burns. */
-export function Wardrobe({ rules, worn, active, prizes, opened, comes, light, onChange }: Props) {
+export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onChange }: Props) {
   const ruleOf = (id: AccessoryId) => rules.find((rule) => rule.id === id)!
   const mine = rules.filter((rule) => rule.id === "none" || opened(rule.id))
   const today = asToday(rules, active, opened)
@@ -36,10 +37,10 @@ export function Wardrobe({ rules, worn, active, prizes, opened, comes, light, on
           value={always === null ? "none" : homeOf(ruleOf(always)) === part ? always : null}
           other={always ? nameOf(always) : undefined}
           tiles={[
-            { id: "none", title: nameOf("none"), picture: <Preview light={light} whole={part === "fire"} low={part === "neck" || part === "paws"} /> },
+            { id: "none", title: nameOf("none"), picture: <Preview {...skin} whole={part === "fire"} low={part === "neck" || part === "paws"} /> },
             ...things.map((rule) => {
               const locked = !opened(rule.id as PrizeId)
-              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} whole={part === "fire"} light={light} locked={locked} /> }
+              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
             }),
           ]}
           onPick={(id) => onChange(choose(rules, part, id === "none" ? null : id))}

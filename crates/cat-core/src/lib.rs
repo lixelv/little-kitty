@@ -1,6 +1,7 @@
 //! Everything the cat needs that is neither macOS nor Windows: tested on any system.
 mod airpods;
 mod audio;
+mod clip;
 mod config;
 mod keycodes;
 mod place;
@@ -11,6 +12,7 @@ mod version;
 
 pub use airpods::{Advert, advert, is_airpods, model_of};
 pub use audio::MediaTracker;
+pub use clip::{Clip, ClipFrom, ClipKind, ClipTracker, FILE, TEXT, clip_kind, is_secret};
 pub use config::{AccessoryId, AccessoryRule, AudioConfig, Color, Config, Part, Style};
 pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
 pub use place::{Rect, visible_place};

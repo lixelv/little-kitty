@@ -1,4 +1,4 @@
-import { eyesOf, pawPlaces, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
+import { BUCKET_UP, eyesOf, GLASSES_UP, hasBucket, pawPlaces, standing, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
 
 /*
  * Between two poses. The brain says where things belong at once; here they get there: a paw
@@ -16,6 +16,9 @@ const PAW_COLS = 3
 const LID_MS = 60
 const LOOK_MS = 45
 const TAIL_MS = 70
+/** The bucket of popcorn goes up and down by a cell, and the glasses to the forehead and back. */
+const BUCKET_MS = 45
+const GLASSES_MS = 60
 /** What it wears comes from this many cells above, and goes up there. */
 const HIGH = 12
 const ON_MS = 280
@@ -32,12 +35,14 @@ export function createMotion() {
   let eyes: Eyes = "open"
   let look: Look = [0, 0]
   let tail: Tail = "still"
-  const changed = { eyes: 0, look: 0, tail: 0 }
+  const changed = { eyes: 0, look: 0, tail: 0, bucket: 0, glasses: 0 }
   const rest = pawPlaces(null).places
   const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0 }))
   /** `up` is how high each was when it began to come or to go. */
   const worn = new Map<Accessory, { since: number; leaving: boolean; up: number }>()
   let hot = -Infinity
+  let bucket = 0
+  let glasses = 0
 
   /** One step at a time, and no sooner than after `ms`. */
   const step = (what: keyof typeof changed, ms: number, now: number, move: () => void) => {
@@ -48,11 +53,15 @@ export function createMotion() {
 
   return (view: CatView, now: number): { view: CatView; moving: boolean } => {
     const { act, state } = view
-    let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "stretch" || act?.kind === "carry" || !!view.gift
+    let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "carry" || !!view.gift || !!view.parcel?.moving
 
     const lids = view.eyes ?? eyesOf(view)
     const swish = view.tail ?? tailOf(view)
+    const bucketGoes = hasBucket(view) ? BUCKET_UP : 0
+    const glassesGo = view.film?.paused ? GLASSES_UP : 0
     if (first) {
+      bucket = bucketGoes
+      glasses = glassesGo
       eyes = lids
       tail = swish
       look = view.look
@@ -62,17 +71,23 @@ export function createMotion() {
     if (eyes !== lids) step("eyes", LID_MS, now, () => (eyes = eyes !== "half" && lids !== "half" && closed(eyes) !== closed(lids) ? "half" : lids))
     if (tail !== swish) step("tail", TAIL_MS, now, () => (tail = toward(tail, swish)))
     if (!same(look, view.look)) step("look", LOOK_MS, now, () => (look = [look[0] + Math.sign(view.look[0] - look[0]), look[1] + Math.sign(view.look[1] - look[1])]))
+    // With the keyboard gone it cannot stay.
+    if (bucket !== bucketGoes) step("bucket", act?.kind === "carry" ? BUCKET_MS / 3 : BUCKET_MS, now, () => (bucket += Math.sign(bucketGoes - bucket)))
+    if (glasses !== glassesGo) step("glasses", GLASSES_MS, now, () => (glasses += Math.sign(glassesGo - glasses)))
+    moving ||= bucket !== bucketGoes || glasses !== glassesGo || (view.film?.bite ?? null) !== null
     moving ||= eyes !== lids || tail !== swish || !same(look, view.look)
 
-    pawPlaces(view.press, view.second).places.forEach((to, i) => {
+    const stand = standing(view, bucketGoes > 0 && bucket === BUCKET_UP)
+    pawPlaces(view.press, view.second, stand).places.forEach((to, i) => {
       const paw = paws[i]
-      if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, rest[i]) ? BACK_MS : HIT_MS })
+      if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, stand[i]) && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS })
       // The first frame already shows it on its way.
       const p = paw.ms ? Math.min(1, (now - paw.began + FRAME_MS / 2) / paw.ms) : 1
       const eased = 1 - (1 - p) ** 2
       const [x, y] = [0, 1].map((axis) => Math.round(paw.from[axis] + (paw.to[axis] - paw.from[axis]) * eased))
       // From key to key it is lifted, not dragged.
-      paw.at = p === 1 ? paw.to : [x, paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
+      const keys = Math.min(paw.from[1], paw.to[1]) >= rest[i][1]
+      paw.at = p === 1 ? paw.to : [x, !keys || paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
       moving ||= p < 1
     })
     // Two that set out at different moments could meet: the one on its way keeps clear of the other.
@@ -100,6 +115,6 @@ export function createMotion() {
     }
 
     if (state === "warm" || state === "flow") hot = now
-    return { view: { ...view, eyes, tail, look, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, cooled: (now - hot) / 100 }, moving }
+    return { view: { ...view, eyes, tail, look, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, film: { paused: false, bite: null, ...view.film, bucket, up: glasses }, cooled: (now - hot) / 100 }, moving }
   }
 }

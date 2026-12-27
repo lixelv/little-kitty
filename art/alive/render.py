@@ -1,4 +1,4 @@
-"""GIFs of petting, burning and going out, sleep, stretching, two keys at once, carrying, and the start with things put on; black and white: cd art/alive && python3 render.py [accessories,…]. With accessories only the stills are made."""
+"""GIFs of petting, burning and going out, sleep, two keys at once, carrying, and the start with things put on; black and white: cd art/alive && python3 render.py [accessories,…]. With accessories only the stills are made."""
 import json, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw

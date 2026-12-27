@@ -1,4 +1,8 @@
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
+
+use crate::ClipKind;
 
 /// What an accessory can be worn at. `Always` and those of the calendar are the page's own; a system reports the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -11,7 +15,11 @@ pub enum Event {
     KnowledgeDay,
     /// The last three days of October.
     Halloween,
+    /// Only sound: music.
     AudioPlaying,
+    /// These two also while it is paused.
+    VideoPlaying,
+    VideoFullscreen,
     AirpodsConnected,
 }
 
@@ -93,7 +101,6 @@ pub struct Shows {
 pub enum Playback {
     #[default]
     None,
-    /// The same as the event `AudioPlaying`.
     Playing,
     /// What has just played was paused and may go on.
     Paused,
@@ -115,6 +122,18 @@ pub struct Media {
     pub medium: Medium,
     /// The app that plays has a window over a whole screen.
     pub fullscreen: bool,
+}
+
+impl Media {
+    /// The events that it means.
+    pub fn events(self) -> Vec<Event> {
+        match (self.playback, self.medium) {
+            (Playback::Playing, Medium::Sound) => vec![Event::AudioPlaying],
+            (Playback::Playing | Playback::Paused, Medium::Video) if self.fullscreen => vec![Event::VideoPlaying, Event::VideoFullscreen],
+            (Playback::Playing | Playback::Paused, Medium::Video) => vec![Event::VideoPlaying],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// What the page is told about the keyboard and the mouse. Codes are those of the browser's `KeyboardEvent.code`.
@@ -162,11 +181,32 @@ pub trait Sensors: Send + Sync + 'static {
     fn secure_input(&self) -> bool;
     /// False without the permission.
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
+    /// The clipboard's own number of what is in it: another one after every copy.
+    fn clip_changes(&self) -> u64;
+    /// Without looking at the contents. None while somebody else holds the clipboard: ask again.
+    fn clip_kind(&self) -> Option<ClipKind>;
+    /// Copies what has just been dropped on the cat. False if it cannot hold that.
+    fn keep_dropped(&self, files: &[PathBuf]) -> bool;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn headphones_are_for_music_and_popcorn_for_a_film() {
+        use {Event::*, Medium::*};
+        let events = |playback, medium, fullscreen| Media { playback, medium, fullscreen }.events();
+        assert_eq!(events(Playback::Playing, Sound, false), [AudioPlaying]);
+        // Music from an app over the whole screen is still music.
+        assert_eq!(events(Playback::Playing, Sound, true), [AudioPlaying]);
+        assert_eq!(events(Playback::Paused, Sound, false), []);
+        assert_eq!(events(Playback::Playing, Video, false), [VideoPlaying]);
+        for playback in [Playback::Playing, Playback::Paused] {
+            assert_eq!(events(playback, Video, true), [VideoPlaying, VideoFullscreen]);
+        }
+        assert_eq!(events(Playback::None, Sound, false), []);
+    }
 
     /// The names that `Media` in src/rules.ts has.
     #[test]

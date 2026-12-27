@@ -16,7 +16,7 @@ const PRIZES = [...ladder.matchAll(/^ {4}after\(.*?"([\w-]+)", Rarity::(\w+)\)/g
 const bow = PRIZES.find(({ id }) => id === "bow")!
 
 type Brain = ReturnType<typeof create>
-const createBrain = (rest = 60_000) => create(0, () => rest, () => 1)
+const createBrain = (rest = 60_000) => create(0, () => rest)
 /** Ticks on with something due, and tells when the box came and when it was over. */
 function play(b: Brain, to: number, due: Prize | null, each: (t: number) => void = () => {}, from = 0) {
   const seen: { came?: number; told?: PrizeId; at?: number } = {}

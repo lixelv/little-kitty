@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent, type PointerEvent } from "react"
 import { flushSync } from "react-dom"
 
 import type { Style } from "../cat/things"
+import type { Skin } from "../cat/coats"
 import { asToday, drawnAs, fireIn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type EventId, type Opened, type PrizeId } from "../rules"
 import { move, setStyle, toggleEvent } from "./edit"
 import { EVENTS, looksOf, nameOf } from "./names"
@@ -23,14 +24,14 @@ interface Props {
   /** When a prize comes, in words. */
   comes: (id: PrizeId, brief?: boolean) => string
   /** The white cat is the one that wears them. */
-  light: boolean
+  skin: Skin
   disabled: boolean
   onChange: (rules: AccessoryRule[]) => void
   /** Asks for Bluetooth, to see which AirPod is in an ear. */
   onBluetooth: () => void
 }
 
-export function AccessoryList({ rules, supported, worn, active, buds, bluetooth, opened, comes, light, disabled, onChange, onBluetooth }: Props) {
+export function AccessoryList({ rules, supported, worn, active, buds, bluetooth, opened, comes, skin, disabled, onChange, onBluetooth }: Props) {
   const list = useRef<HTMLOListElement>(null)
   /** While a line is dragged: which one, and the list as it would be. */
   const [drag, setDrag] = useState<{ id: AccessoryId; rules: AccessoryRule[] } | null>(null)
@@ -119,7 +120,7 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
             tiles={looks.map(({ style, title }) => {
               const prize = (style ? `${rule.id}-${style}` : rule.id) as PrizeId
               const locked = !opened(prize)
-              return { id: style ?? "", title, locked: locked ? comes(prize, true) : undefined, picture: <Preview wear={drawnAs([{ ...rule, style }], [rule.id])} light={light} locked={locked} /> }
+              return { id: style ?? "", title, locked: locked ? comes(prize, true) : undefined, picture: <Preview wear={drawnAs([{ ...rule, style }], [rule.id])} {...skin} locked={locked} /> }
             })}
             onPick={(style) => onChange(setStyle(rules, rule.id, style || undefined, on))}
           />
@@ -148,7 +149,7 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
             >
               ⠿
             </span>
-            <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} light={light} locked={locked} />
+            <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} {...skin} locked={locked} />
             <div className="rule">
               {rule.id === "none" || locked ? (
                 <div className="what">

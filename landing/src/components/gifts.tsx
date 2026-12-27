@@ -26,7 +26,7 @@ export function Gifts() {
       <div className="sticky top-0 z-10 border-b bg-card md:static md:order-last md:border-b-0 md:border-l">
         <div className="flex h-full items-stretch md:flex-col">
           <div className="flex shrink-0 items-end justify-center border-r px-2 pt-3 min-[360px]:px-3 md:flex-1 md:border-r-0 md:border-b md:pt-8">
-            <Cat key={turn} wear={[]} kind={null} light={light} gift={gift} className="w-[104px] md:w-[242px]" />
+            <Cat key={turn} wear={[]} kind={null} light={light} coat={null} gift={gift} className="w-[104px] md:w-[242px]" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-4 py-3 md:flex-none md:p-5">
             <p aria-live="polite" className="text-sm text-muted-foreground">
@@ -52,7 +52,7 @@ export function Gifts() {
             name="gift"
             value={things.find(({ id }) => id === gift?.id)?.id ?? null}
             other={`от ${from(things[0].at)} до ${things.at(-1)!.at / 60} часов`}
-            tiles={things.map(({ id }) => ({ id, title: nameOf(id), picture: <Portrait wear={fireIn(id) ? [] : asWorn(id)} kind={fireIn(id)} light={light} /> }))}
+            tiles={things.map(({ id }) => ({ id, title: nameOf(id), picture: <Portrait wear={fireIn(id) ? [] : asWorn(id)} kind={fireIn(id)} light={light} coat={null} /> }))}
             onPick={(id) => give({ id, rarity, at: things.find((one) => one.id === id)!.at })}
           />
         ))}

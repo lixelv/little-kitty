@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
 
 use crate::panel::{LABEL, SIZE};
+use crate::state;
 
 /// Where the window was left, in window.json: its top left corner.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -118,7 +119,10 @@ pub fn watch(app: AppHandle, file: PathBuf) {
         loop {
             let held = watch.lock().unwrap_or_else(PoisonError::into_inner).carried;
             let (handle, watch) = (app.clone(), watch.clone());
-            let _ = app.run_on_main_thread(move || drop(watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle)));
+            let _ = app.run_on_main_thread(move || {
+                let _ = watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle);
+                state::look_at_clip(&handle);
+            });
             thread::sleep(if held { HELD } else { LOOK });
         }
     });

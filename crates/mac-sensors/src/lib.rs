@@ -4,19 +4,23 @@
 mod audio;
 mod bluetooth;
 mod buds;
+mod clipboard;
 mod input;
 mod player;
 mod screen;
 
-use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Player, Sensors, Shows, Source};
+use std::path::PathBuf;
+
+use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
 
 pub use bluetooth::bluetooth_models;
+pub use clipboard::drag_out;
 
 pub struct MacSensors;
 
 impl Sensors for MacSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::AirpodsConnected]
+        &[Event::Always, Event::NewYear, Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen, Event::AirpodsConnected]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
@@ -66,5 +70,18 @@ impl Sensors for MacSensors {
 
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         input::start(on)
+    }
+
+    fn clip_changes(&self) -> u64 {
+        clipboard::changes()
+    }
+
+    fn clip_kind(&self) -> Option<ClipKind> {
+        Some(clipboard::kind())
+    }
+
+    /// Text comes without files, so what was dropped is asked of the system.
+    fn keep_dropped(&self, _: &[PathBuf]) -> bool {
+        clipboard::keep_dropped()
     }
 }

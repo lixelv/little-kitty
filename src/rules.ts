@@ -1,9 +1,10 @@
 import type { Accessory } from "./cat/cat-art"
+import type { Color } from "./cat/coats"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
-export type EventId = "always" | "new-year" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "airpods-connected"
+export type EventId = "always" | "new-year" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected"
 /** "fire" is what typing fast does to it. */
-export type Part = "ears" | "top" | "paws" | "neck" | "fire"
+export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire"
 export type FireKind = "red" | "blue" | "snow" | "ice"
 export type FireId = `fire-${FireKind}`
 export type AccessoryId = "airpods" | "headphones" | "mittens" | "none" | ThingId | FireId
@@ -21,10 +22,12 @@ export interface AccessoryRule {
 
 /** config.json, the same as `Config` in cat-core. */
 export interface Config {
-  color: "system" | "black" | "white"
+  color: Color
   clickThrough: boolean
   /** Start with the system. */
   autostart: boolean
+  /** The cat holds what was copied. */
+  clipboard: boolean
   audio: { ignore: string[] }
   accessories: AccessoryRule[]
 }
@@ -47,7 +50,8 @@ export type Bluetooth = "unasked" | "denied" | "allowed"
 
 /**
  * What plays on the computer, the same as `Media` in cat-core. All of it changes together, about once a second.
- * - "playing" is always the same as the event "audio-playing", whatever plays: music or a film.
+ * - The events are made of it: "audio-playing" is sound that plays, "video-playing" a video, "video-fullscreen" a film;
+ *   the last two hold while it is paused, too.
  * - "paused" is what played and may go on; for how long nobody knows, so what waits for it must look right for minutes.
  *   `medium` is then still what it was. When it is closed, or has been paused for long, it is "none".
  * - With "none" the rest is "sound" and false.
@@ -59,6 +63,16 @@ export interface Media {
   medium: "sound" | "video"
   /** The app that plays has a window over a whole screen. */
   fullscreen: boolean
+}
+
+/** What is in the clipboard, the same as `Clip` in cat-core. The contents the pages are never told. */
+export interface Clip {
+  /** "none" also for passwords and for what the cat has no picture for. */
+  kind: "none" | "file" | "files" | "text"
+  /** Another number is another copy, even of the same. */
+  count: number
+  /** "start": it was there before the cat looked; "drop": it was dropped on the cat. */
+  from: "start" | "copy" | "drop"
 }
 
 export type Rarity = "common" | "rare" | "epic" | "legendary"
@@ -89,6 +103,7 @@ export interface AppState {
   /** The system's events that are on: "always" and those of the calendar are ours. */
   events: EventId[]
   media: Media
+  clip: Clip
   buds: Buds
   bluetooth: Bluetooth
   /** The events this system can notice. */
@@ -141,7 +156,7 @@ export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<EventI
 }
 
 /** The fewer days an event has, the more its look counts. */
-const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "audio-playing", "winter"]
+const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "video-fullscreen", "video-playing", "audio-playing", "winter"]
 
 /** The conditions of a thing that may have a look of their own, the one that counts first. */
 export const ownDays = ({ when }: AccessoryRule): EventId[] => RAREST.filter((event) => when.includes(event))

@@ -1,3 +1,4 @@
+import { COLORS, skinOf, type Color } from "@app/cat/coats"
 import type { Style } from "@app/cat/things"
 import { drawnAs, fireIn, type AccessoryId, type EventId, type Part } from "@app/rules"
 import { homeOf } from "@app/settings/edit"
@@ -18,10 +19,9 @@ const EVENTS: { id: EventId; name: string }[] = [
   { id: "knowledge-day", name: "1 сентября" },
   { id: "halloween", name: "Хэллоуин" },
   { id: "audio-playing", name: "Играет музыка" },
+  { id: "video-fullscreen", name: "Видео на весь экран" },
   { id: "airpods-connected", name: "Подключены AirPods" },
 ]
-const COLORS = { system: "Как в системе", black: "Чёрный", white: "Белый" }
-type Color = keyof typeof COLORS
 
 /** Everything the cat has, to try on. `today` are the events of the calendar that hold now. */
 export function FittingRoom({ today }: { today: readonly EventId[] }) {
@@ -30,7 +30,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
   const [color, setColor] = useState<Color>("system")
   const [rush, setRush] = useState(0)
   const { on, styles, wear, kind, names } = outfit(fitting)
-  const light = color === "system" ? systemLight : color === "white"
+  const skin = skinOf(color, systemLight)
   const { events } = fitting
 
   const turned = (next: string[]) => {
@@ -49,7 +49,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
       <div className="sticky top-0 z-10 border-b bg-card md:static md:order-last md:border-b-0 md:border-l">
         <div className="flex items-stretch md:sticky md:top-0 md:block">
           <div className="flex shrink-0 items-end justify-center border-r px-2 pt-3 min-[360px]:px-3 md:border-r-0 md:border-b md:pt-8">
-            <Cat wear={wear} kind={kind} light={light} rush={rush} className="w-[104px] md:w-[242px]" />
+            <Cat wear={wear} kind={kind} {...skin} rush={rush} className="w-[104px] md:w-[242px]" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-4 py-3 md:p-5">
             <p aria-live="polite" className="text-sm text-muted-foreground">
@@ -92,11 +92,11 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
                 value={now === undefined ? "none" : here ? now : null}
                 other={now && nameOf(now)}
                 tiles={[
-                  { id: "none", title: nameOf("none"), picture: <Portrait light={light} whole={part === "fire"} low={part === "neck" || part === "paws"} /> },
+                  { id: "none", title: nameOf("none"), picture: <Portrait {...skin} whole={part === "fire"} low={part === "neck" || part === "paws"} /> },
                   ...things.map((rule) => ({
                     id: rule.id,
                     title: nameOf(rule.id),
-                    picture: <Portrait wear={drawnAs([{ ...rule, style: styles[rule.id] }], [rule.id])} kind={fireIn(rule.id)} whole={part === "fire"} light={light} />,
+                    picture: <Portrait wear={drawnAs([{ ...rule, style: styles[rule.id] }], [rule.id])} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} />,
                   })),
                 ]}
                 onPick={(id) => choose(part, id)}
@@ -108,7 +108,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
                     of={nameOf(now).toLowerCase()}
                     name={`${part}-look`}
                     value={styles[now] ?? looks[0].style ?? ""}
-                    tiles={looks.map(({ style, title }) => ({ id: style ?? "", title, picture: <Portrait wear={drawnAs([{ id: now, parts: [], when: [], style }], [now])} light={light} /> }))}
+                    tiles={looks.map(({ style, title }) => ({ id: style ?? "", title, picture: <Portrait wear={drawnAs([{ id: now, parts: [], when: [], style }], [now])} {...skin} /> }))}
                     onPick={(style) => setFitting(setLook(fitting, now, style || undefined))}
                   />
                 </div>
@@ -116,18 +116,13 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
             </div>
           )
         })}
-        <div>
-          <p id="color" className="mb-2 font-medium">
-            Цвет котика
-          </p>
-          <ToggleGroup type="single" variant="outline" spacing={0} aria-labelledby="color" value={color} onValueChange={(next) => next && setColor(next as Color)}>
-            {Object.entries(COLORS).map(([id, name]) => (
-              <ToggleGroupItem key={id} value={id}>
-                {name}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
+        <Tiles<Color>
+          label="Котик"
+          name="color"
+          value={color}
+          tiles={(Object.keys(COLORS) as Color[]).map((id) => ({ id, title: COLORS[id], picture: <Portrait {...skinOf(id, systemLight)} /> }))}
+          onPick={setColor}
+        />
       </div>
     </div>
   )

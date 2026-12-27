@@ -4,8 +4,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 
 import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState } from "../rules"
 import { createBrain, restAfter, type InputEvent } from "./brain"
+import { createCinema } from "./cinema"
+import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
 import { createMotion, FRAME_MS } from "./motion"
+import { createParcel } from "./parcel"
+import { PAPER } from "./parcel-art"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#cat")!
 canvas.width = COLS
@@ -13,6 +17,11 @@ canvas.height = ROWS
 const paint = createPainter(canvas.getContext("2d")!)
 const lightTheme = matchMedia("(prefers-color-scheme: light)")
 const motion = createMotion()
+const cinema = createCinema()
+const parcel = createParcel(navigator.userAgent.includes("Mac"))
+/** Points in a cell of the window, and pixels in a cell of the picture that goes with the pointer. */
+const CELL = 4
+const SHARP = 8
 const brain = createBrain(performance.now(), () => restAfter(new Date()))
 /** The window is being dragged. */
 let held = false
@@ -32,9 +41,10 @@ function draw() {
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
   const wear = drawnAs(rules, worn(rules, active, opened), buds, opened)
   const now = performance.now()
-  const light = config.color === "system" ? lightTheme.matches : config.color === "white"
   // Whatever is in a box, it burns as before until that is out.
-  const { view, moving } = motion(brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), now)
+  const { light, coat } = skinOf(config.color, lightTheme.matches)
+  const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat }
+  const { view, moving } = motion(cinema(parcel.view(cat, now), state.media.playback === "paused", now), now)
   paint(view)
   clearTimeout(next)
   if (moving) next = setTimeout(draw, FRAME_MS)
@@ -43,15 +53,19 @@ function draw() {
 await Promise.all([
   listen<AppState>("state", (e) => {
     state = e.payload
+    parcel.clip(state.clip, performance.now())
     draw()
   }),
   listen<InputEvent>("input", (e) => {
     brain.input(e.payload, performance.now())
+    parcel.input(e.payload, performance.now())
     draw()
   }),
   listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy, carried, grabs: known } }) => {
     const now = performance.now()
     brain.pointer(dx, dy, now)
+    // From the middle of the face, as `follow.rs` counts.
+    parcel.pointer(dx / CELL + COLS * 0.39, dy / CELL + ROWS / 2, now, state?.config.clickThrough)
     // Not what was said before the app knew of the last press.
     if ((grabs === 0 || known === grabs) && (carried !== null || held)) {
       brain.carried(carried, now)
@@ -59,22 +73,65 @@ await Promise.all([
     }
     draw()
   }),
+  // The app itself copies what is dropped; these are only for the paws.
+  // Not those of the settings window.
+  listen("tauri://drag-enter", () => (parcel.over(!!state?.config.clipboard), draw()), { target: "cat" }),
+  listen("tauri://drag-leave", () => (parcel.over(false), draw()), { target: "cat" }),
+  listen("tauri://drag-drop", () => (parcel.over(false), draw()), { target: "cat" }),
+  listen<boolean>("given", ({ payload }) => {
+    parcel.given(payload, performance.now())
+    draw()
+  }),
 ])
 const first = await invoke<AppState>("get_state")
 // Something newer may have come while it was on its way.
 state ??= first
+parcel.clip(state.clip, performance.now())
 brain.appear(performance.now())
 draw()
 
 setInterval(() => {
   const due = state?.prizes.find(({ id }) => id === state!.progress.due)
-  const prize = brain.tick(performance.now(), state?.events.includes("audio-playing"), due)
+  const prize = brain.tick(performance.now(), state?.media.playback === "playing", due)
   if (prize) void invoke("take_prize", { prize })
   draw()
 }, 100)
 
+/** What the cat holds is pulled out of its paws: from here on the system carries it. */
+async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
+  const [w, h] = [art[0].length, art.length]
+  const picture = new OffscreenCanvas(w * SHARP, h * SHARP)
+  const ctx = picture.getContext("2d")!
+  const { light } = skinOf(state!.config.color, lightTheme.matches)
+  art.forEach((line, r) => [...line].forEach((c, i) => {
+    if (c === ".") return
+    ctx.fillStyle = PAPER[c][light ? 1 : 0]
+    ctx.fillRect(i * SHARP, r * SHARP, SHARP, SHARP)
+  }))
+  const png = new Uint8Array(await (await picture.convertToBlob()).arrayBuffer())
+  parcel.take(performance.now())
+  draw()
+  if (!(await invoke<boolean>("give", { picture: [...png], place: [x, y, w, h].map((cells) => cells * CELL) }))) parcel.given(false, performance.now())
+}
+/** Pressed on what it holds, where; it is taken once the pointer moves. */
+let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> } | null = null
+/** So far, in points, it is still a click. */
+const CLICK = 3
+addEventListener("pointermove", (e) => {
+  if (!pressed || Math.hypot(e.clientX - pressed.at[0], e.clientY - pressed.at[1]) < CLICK) return
+  const { what } = pressed
+  pressed = null
+  if (e.buttons & 1) void give(what)
+})
+addEventListener("pointerup", () => (pressed = null))
+
 addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return
+  const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / CELL), Math.floor(e.clientY / CELL))
+  if (what) {
+    pressed = { at: [e.clientX, e.clientY], what }
+    return
+  }
   // With Ctrl it is a right click on a Mac.
   if (!e.ctrlKey) {
     held = true

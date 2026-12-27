@@ -55,6 +55,16 @@ jobs:
       - run: npm ci && npm test && npm run build
       - run: cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
       - run: npm run tauri build
+      # Настоящей Windows под рукой нет: хотя бы запускается ли он и переживает ли скопированное.
+      - name: starts
+        shell: pwsh
+        run: |
+          $cat = Start-Process target/release/LittleKitty.exe -PassThru
+          Start-Sleep 15
+          Set-Clipboard "text"; Start-Sleep 3
+          Set-Clipboard -Path Cargo.toml, package.json; Start-Sleep 3
+          if ($cat.HasExited) { throw "exited with $($cat.ExitCode)" }
+          Stop-Process $cat
       - run: mv target/release/bundle/nsis/*-setup.exe LittleKitty-setup.exe
       - uses: actions/upload-artifact@v7
         with: { name: windows, path: LittleKitty-setup.exe, if-no-files-found: error }

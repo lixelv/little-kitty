@@ -11,6 +11,11 @@ pub enum Color {
     System,
     Black,
     White,
+    Ginger,
+    Calico,
+    Siamese,
+    Ragdoll,
+    Chinchilla,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,6 +23,7 @@ pub enum Color {
 pub enum Part {
     Ears,
     Top,
+    Face,
     Paws,
     Neck,
     /// What typing fast does to it.
@@ -49,6 +55,8 @@ pub enum AccessoryId {
     Scarf,
     BowTie,
     Bell,
+    /// With the glasses for the cinema.
+    Popcorn,
     /// It burns, or snow falls on it, or it turns to ice.
     FireRed,
     FireBlue,
@@ -106,6 +114,8 @@ pub struct Config {
     pub click_through: bool,
     /// Start with the system.
     pub autostart: bool,
+    /// The cat holds what was copied.
+    pub clipboard: bool,
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
 }
@@ -127,7 +137,7 @@ impl AccessoryId {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { color: Color::System, click_through: false, autostart: true, audio: AudioConfig::default(), accessories: accessories() }
+        Config { color: Color::System, click_through: false, autostart: true, clipboard: true, audio: AudioConfig::default(), accessories: accessories() }
     }
 }
 
@@ -199,7 +209,7 @@ mod tests {
 
     /// The whole file as it is written at first.
     fn approved() -> String {
-        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
+        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
     }
 
     fn error(from: &str, to: &str) -> String {
@@ -227,6 +237,7 @@ mod tests {
     #[test]
     fn a_short_file_is_filled_with_the_defaults() {
         assert_eq!(Config::parse(r#"{ "color": "white" }"#).unwrap(), Config { color: Color::White, ..Config::default() });
+        assert_eq!(Config::parse(r#"{ "color": "chinchilla" }"#).unwrap().color, Color::Chinchilla);
     }
 
     #[test]
@@ -256,7 +267,7 @@ mod tests {
         assert!(error("clickThrough", "clickTrough").contains("clickTrough"));
         assert!(error(r#""id": "crown""#, r#""id": "airpods""#).contains("airpods"));
         assert!(error(r#""id": "none""#, r#""id": "crown""#).contains("crown"));
-        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "paws", "neck", "fire"], "when": ["always"] },"#, "").contains("none"));
+        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire"], "when": ["always"] },"#, "").contains("none"));
         assert!(error(r#""neck", "fire"], "when": ["always"]"#, r#""neck", "fire"], "when": []"#).contains("none"));
         assert!(!Config::parse("").unwrap_err().is_empty());
     }

@@ -21,10 +21,11 @@
   { "id": "scarf", "parts": ["neck"], "when": ["winter"] },
   { "id": "bow-tie", "parts": ["neck"], "when": [] },
   { "id": "bell", "parts": ["neck"], "when": [] },
+  { "id": "popcorn", "parts": ["face"], "when": ["video-fullscreen"] },
   { "id": "fire-snow", "parts": ["fire"], "when": ["winter"] },
   { "id": "fire-red", "parts": ["fire"], "when": ["always"] },
   { "id": "fire-blue", "parts": ["fire"], "when": [] },
   { "id": "fire-ice", "parts": ["fire"], "when": [] },
-  { "id": "none", "parts": ["ears", "top", "paws", "neck", "fire"], "when": ["always"] },
+  { "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire"], "when": ["always"] },
   { "id": "crown", "parts": ["top"], "when": ["always"] }
 ]
