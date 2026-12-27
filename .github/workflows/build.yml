@@ -57,7 +57,8 @@ jobs:
       - run: npm run tauri build
       # Настоящей Windows под рукой нет: хотя бы запускается ли он и переживает ли скопированное.
       - name: starts
-        shell: pwsh
+        # Не pwsh: там не скопировать файлы.
+        shell: powershell
         run: |
           $cat = Start-Process target/release/LittleKitty.exe -PassThru
           Start-Sleep 15
