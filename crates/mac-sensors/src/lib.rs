@@ -5,8 +5,10 @@ mod audio;
 mod bluetooth;
 mod buds;
 mod input;
+mod player;
+mod screen;
 
-use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Player, Sensors, Shows, Source};
 
 pub use bluetooth::bluetooth_models;
 
@@ -19,6 +21,18 @@ impl Sensors for MacSensors {
 
     fn audio_apps(&self) -> Vec<AudioApp> {
         audio::apps()
+    }
+
+    fn player(&self) -> Option<Player> {
+        player::ask()
+    }
+
+    fn forget_player(&self) {
+        player::forget();
+    }
+
+    fn shows(&self, source: &Source) -> Shows {
+        screen::shows(source)
     }
 
     fn airpods(&self) -> Option<Buds> {

@@ -3,8 +3,9 @@
 
 mod audio;
 mod input;
+mod player;
 
-use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Event, InputEvent, Player, Sensors, Shows, Source};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 pub use input::left_button;
@@ -27,6 +28,16 @@ impl Sensors for WinSensors {
 
     fn audio_apps(&self) -> Vec<AudioApp> {
         audio::apps().unwrap_or_default()
+    }
+
+    fn player(&self) -> Option<Player> {
+        player::ask()
+    }
+
+    fn forget_player(&self) {}
+
+    fn shows(&self, source: &Source) -> Shows {
+        player::shows(source)
     }
 
     fn airpods(&self) -> Option<Buds> {

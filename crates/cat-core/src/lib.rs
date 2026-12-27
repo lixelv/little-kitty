@@ -10,11 +10,11 @@ mod store;
 mod version;
 
 pub use airpods::{Advert, advert, is_airpods, model_of};
-pub use audio::AudioTracker;
+pub use audio::MediaTracker;
 pub use config::{AccessoryId, AccessoryRule, AudioConfig, Color, Config, Part, Style};
 pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
 pub use place::{Rect, visible_place};
 pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};
-pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Sensors};
+pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Player, Sensors, Shows, Source};
 pub use store::ConfigStore;
 pub use version::{Retry, newer};

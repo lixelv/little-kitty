@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "cat-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -655,7 +655,7 @@ dependencies = [
 
 [[package]]
 name = "desktop-cat"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cat-core",
  "mac-sensors",
@@ -1808,11 +1808,12 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mac-sensors"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cat-core",
  "dispatch2",
  "objc2",
+ "objc2-app-kit",
  "objc2-core-audio",
  "objc2-core-bluetooth",
  "objc2-core-foundation",
@@ -3924,7 +3925,7 @@ dependencies = [
 
 [[package]]
 name = "win-sensors"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cat-core",
  "windows",

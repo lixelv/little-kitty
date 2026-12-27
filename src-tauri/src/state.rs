@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, AudioTracker, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, Media, PRIZES, Prize, ProgressStore, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, Media, MediaTracker, PRIZES, Playback, Prize, ProgressStore, Sensors};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -275,7 +275,7 @@ fn send(app: &AppHandle, event: InputEvent) {
 pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         let start = Instant::now();
-        let mut audio = AudioTracker::default();
+        let mut audio = MediaTracker::default();
         let mut listening = false;
         let mut secure = false;
         loop {
@@ -284,7 +284,16 @@ pub fn watch(app: AppHandle) {
             let ignore = core.config().audio.ignore;
             let apps = SENSORS.audio_apps();
             let mut events = Vec::new();
-            if audio.update(&apps, &ignore, start.elapsed()) {
+            let player = if audio.asks(&apps, &ignore) {
+                SENSORS.player()
+            } else {
+                SENSORS.forget_player();
+                None
+            };
+            let now = start.elapsed();
+            let shows = audio.update(&apps, player.as_ref(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
+            let media = audio.see(shows, now);
+            if media.playback == Playback::Playing {
                 events.push(Event::AudioPlaying);
             }
             let buds = SENSORS.airpods();
@@ -292,7 +301,7 @@ pub fn watch(app: AppHandle) {
                 events.push(Event::AirpodsConnected);
             }
             let input_allowed = SENSORS.input_allowed();
-            *lock(&core.seen) = Seen { events, media: Media::default(), buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
+            *lock(&core.seen) = Seen { events, media, buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
             if input_allowed && !listening {
                 let handle = app.clone();
                 let scrolled = Cell::new(None::<Instant>);

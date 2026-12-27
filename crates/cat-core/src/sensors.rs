@@ -39,10 +39,52 @@ pub enum Bluetooth {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AudioApp {
     pub bundle_id: String,
+    /// 0 when it is not one process.
+    pub pid: u32,
     /// It plays.
     pub output: bool,
     /// It listens to the microphone.
     pub input: bool,
+}
+
+/// What the system's own "Now Playing" is about: one app, the last that played.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Player {
+    pub app: String,
+    /// The app the user knows it as, if it is another one: Safari plays in a helper.
+    pub owner: Option<String>,
+    /// 0 when nobody knows: then it says nothing about the apps that have sound open.
+    pub pid: u32,
+    /// Otherwise it is paused.
+    pub playing: bool,
+}
+
+/// Whose sound it is, for a look at its windows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Source {
+    pub apps: Vec<String>,
+    pub pids: Vec<u32>,
+}
+
+impl Source {
+    /// Is that process one of its own? `app` is what the process is called, if anybody knows.
+    pub fn owns(&self, pid: u32, app: Option<&str>) -> bool {
+        self.pids.contains(&pid) || app.is_some_and(|app| self.apps.iter().any(|own| same_app(own, app)))
+    }
+}
+
+/// An app and its helpers: "com.google.Chrome" and "com.google.chrome.helper".
+pub(crate) fn same_app(a: &str, b: &str) -> bool {
+    let (a, b) = (a.to_lowercase(), b.to_lowercase());
+    let within = |long: &str, short: &str| !short.is_empty() && long.strip_prefix(short).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+    within(&a, &b) || within(&b, &a)
+}
+
+/// What is to be seen of a source.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Shows {
+    pub video: bool,
+    pub fullscreen: bool,
 }
 
 /// Whether something plays on this computer.
@@ -104,6 +146,11 @@ pub trait Sensors: Send + Sync + 'static {
     /// The events this system can notice.
     fn supported(&self) -> &'static [Event];
     fn audio_apps(&self) -> Vec<AudioApp>;
+    /// None also when the system does not tell.
+    fn player(&self) -> Option<Player>;
+    /// Nothing plays: `player` will not be asked for a while.
+    fn forget_player(&self);
+    fn shows(&self, source: &Source) -> Shows;
     /// The AirPods connected to this computer. None if there are none, or if it is known that neither is in an ear.
     fn airpods(&self) -> Option<Buds>;
     fn bluetooth(&self) -> Bluetooth;

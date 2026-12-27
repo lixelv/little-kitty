@@ -10,7 +10,7 @@ use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS
 use windows::core::{Interface, PWSTR, Result};
 
 /// The file's name in lower case, "spotify.exe": it is what an app is known by.
-fn name(process: u32) -> Option<String> {
+pub fn name(process: u32) -> Option<String> {
     let mut path = [0u16; 1024];
     let mut length = path.len() as u32;
     // SAFETY: the handle is closed here, and no more than `length` units are written.
@@ -59,7 +59,7 @@ pub fn apps() -> Result<Vec<AudioApp>> {
     for (flow, plays) in [(eRender, true), (eCapture, false)] {
         for id in processes(&devices, flow)?.into_iter().filter_map(name) {
             let at = apps.iter().position(|app| app.bundle_id == id).unwrap_or_else(|| {
-                apps.push(AudioApp { bundle_id: id, output: false, input: false });
+                apps.push(AudioApp { bundle_id: id, pid: 0, output: false, input: false });
                 apps.len() - 1
             });
             if plays {

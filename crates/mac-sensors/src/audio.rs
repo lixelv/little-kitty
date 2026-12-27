@@ -6,7 +6,7 @@ use cat_core::AudioApp;
 use objc2_core_audio::{
     AudioObjectGetPropertyData, AudioObjectGetPropertyDataSize, AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertySelector, kAudioHardwarePropertyProcessObjectList,
     kAudioObjectPropertyElementMain, kAudioObjectPropertyScopeGlobal, kAudioObjectSystemObject, kAudioProcessPropertyBundleID, kAudioProcessPropertyIsRunningInput,
-    kAudioProcessPropertyIsRunningOutput,
+    kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyPID,
 };
 use objc2_core_foundation::{CFRetained, CFString};
 
@@ -62,7 +62,7 @@ pub fn apps() -> Vec<AudioApp> {
         .filter_map(|process| {
             let output = number(process, kAudioProcessPropertyIsRunningOutput)? != 0;
             let input = number(process, kAudioProcessPropertyIsRunningInput)? != 0;
-            (output || input).then(|| AudioApp { bundle_id: text(process, kAudioProcessPropertyBundleID).unwrap_or_default(), output, input })
+            (output || input).then(|| AudioApp { bundle_id: text(process, kAudioProcessPropertyBundleID).unwrap_or_default(), pid: number(process, kAudioProcessPropertyPID).unwrap_or(0), output, input })
         })
         .collect()
 }

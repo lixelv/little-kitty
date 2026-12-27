@@ -8,7 +8,7 @@ fn main() {
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::time::{Duration, Instant};
 
-    use cat_core::{InputEvent, Sensors, is_airpods};
+    use cat_core::{InputEvent, MediaTracker, Sensors, is_airpods};
     use mac_sensors::{MacSensors, bluetooth_models};
     use objc2_core_foundation::{CFRunLoop, CFRunLoopRunResult, kCFRunLoopDefaultMode};
 
@@ -27,9 +27,17 @@ fn main() {
             }
         }));
     }
+    let mut tracker = MediaTracker::default();
+    let start = Instant::now();
     for second in 0..60 {
+        let open = MacSensors.audio_apps();
+        let player = MacSensors.player();
+        let now = start.elapsed();
+        let shows = tracker.update(&open, player.as_ref(), &[], now).map(|source| MacSensors.shows(source)).unwrap_or_default();
+        let media = tracker.see(shows, now);
+        println!("     {media:?} | player: {player:?} | {shows:?}");
         let apps: Vec<String> =
-            MacSensors.audio_apps().iter().map(|a| format!("{}{}{}", a.bundle_id, if a.output { " plays" } else { "" }, if a.input { " listens" } else { "" })).collect();
+            open.iter().map(|a| format!("{}{}{}", a.bundle_id, if a.output { " plays" } else { "" }, if a.input { " listens" } else { "" })).collect();
         let devices: Vec<String> = bluetooth_models().iter().map(|uid| format!("{uid:?}{}", if is_airpods(uid) { " = AirPods" } else { "" })).collect();
         println!("{second:2} s | keys {} (tap {listening}, password {}) | sound: {apps:?} | bluetooth: {devices:?}", presses.load(Ordering::Relaxed), MacSensors.secure_input());
         // Not a sleep: Core Audio learns of new devices through the main thread's run loop.
