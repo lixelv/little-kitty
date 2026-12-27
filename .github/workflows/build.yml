@@ -8,8 +8,8 @@ permissions:
   contents: read
 jobs:
   macos:
-    # Так у GitHub называется образ с macOS 27.
-    runs-on: xcode-27
+    # Та же, что в glasschat. Не менять.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
