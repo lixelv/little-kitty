@@ -7,6 +7,7 @@ import { createCinema } from "./cinema"
 import { DESK } from "./grid"
 import { createMotion } from "./motion"
 import { createParcel } from "./parcel"
+import { FOLDER } from "./parcel-art"
 
 const key = (code: string, more = {}): InputEvent => ({ kind: "key-down", code, repeat: false, meta: false, ctrl: false, alt: false, ...more })
 const up = (code: string): InputEvent => ({ kind: "key-up", code })
@@ -70,14 +71,14 @@ test("the pointer on the paws brings it out to be taken, and passing by does not
   expect(hidden(stay.pieces(4600))).toBe(true)
   const pass = play(3000, ({ parcel }, t) => {
     if (t === 1500) parcel.pointer(8, 23, t)
-    if (t === 1580) parcel.pointer(8, 3, t)
+    if (t === 1540) parcel.pointer(8, 3, t)
   }, { first: "file" })
   expect(pass.frames.some((f) => f.view.parcel!.pieces.some((p) => p.front))).toBe(false)
   // Neither the head nor what is beside the cat brings it.
   for (const [x, y] of [[8, 13], [0, 18], [18, 22]]) expect(play(3000, ({ parcel }, t) => t === 1500 && parcel.pointer(x, y, t), { first: "file" }).frames.every((f) => hidden(f.view.parcel!.pieces))).toBe(true)
 })
 
-test("it is taken only out of the paws, and comes back behind the back, or to the paws if nobody wanted it", () => {
+test("it is taken out of the paws and not from beside them, and comes back behind the back, or to the paws if nobody wanted it", () => {
   for (const away of [true, false]) {
     const { pieces } = play(8000, ({ parcel, clip }, t) => {
       if (t === 100) clip("file")
@@ -88,44 +89,69 @@ test("it is taken only out of the paws, and comes back behind the back, or to th
         expect(parcel.at(8, 22)).toBeNull()
       }
       if (t === 3000) parcel.given(away, t)
-      if (t === 7000) expect(parcel.at(8, 22)).toBeNull()
-    })
+          })
     expect(pieces(2500)).toEqual([])
     expect(held(pieces(3200))).toBe(!away)
     expect(hidden(pieces(7000))).toBe(true)
   }
 })
 
-test("nobody has to wait for it: it is taken on its way out, and while it comes", () => {
-  // On the paws from 1500 on: soon it is there, and it can be pulled before that.
-  const { pieces } = play(3000, ({ parcel }, t) => t === 1500 && parcel.pointer(8, 23, t), { first: "file" })
-  expect(held(pieces(1900))).toBe(true)
-  for (const at of [1600, 1680, 1760]) {
-    const { frames } = play(4000, ({ parcel }, t) => {
-      if (t === 1500) {
-        parcel.pointer(8, 23, t)
-        expect(parcel.at(8, 23)).toBeNull()
+test("nobody has to wait for it: whatever it is doing, it is taken from where it is going to be", () => {
+  const before: Record<string, (s: Stage, t: number) => void> = {
+    hidden: () => {},
+    hover: ({ parcel }, t) => t === 2000 && parcel.pointer(8, 23, t),
+    paste: (s, t) => t === 2000 && paste(s),
+    copy: ({ clip }, t) => t === 2000 && clip("files"),
+    drop: ({ clip }, t) => t === 2000 && clip("text", "drop"),
+    taken: ({ parcel }, t) => (t === 1500 && parcel.take(t), t === 2000 && parcel.given(true, t)),
+    typed: ({ press }, t) => t === 2000 && press(key("KeyF")),
+  }
+  for (const [name, act] of Object.entries(before)) for (let wait = 0; wait <= 900; wait += 60) {
+    const { frames } = play(5000, (stage, t) => {
+      act(stage, t)
+      if (t === 2000 + wait) {
+        // The whole place that brings it out gives it, not only its picture.
+        for (const [x, y] of [[8, 23], [2, 20], [13, 26]]) expect(stage.parcel.at(x, y), `${name} ${wait}`).not.toBeNull()
+        stage.parcel.take(t)
+        expect(stage.parcel.at(8, 23)).toBeNull()
       }
-      if (t === at) {
-        expect(parcel.at(8, 23), `${at}`).toMatchObject({ x: 5, y: 19 })
-        parcel.take(t)
-      }
-      if (t === 3000) parcel.given(false, t)
+      if (t === 4000) stage.parcel.given(false, t)
     }, { first: "file" })
-    expect(frames.filter((f) => f.t >= at && f.t < 3000).every((f) => hidden(f.view.parcel!.pieces)), `${at}`).toBe(true)
-    expect(held(frames.find((f) => f.t === 3100)!.view.parcel!.pieces)).toBe(true)
+    expect(frames.filter((f) => f.t >= 2100 + wait && f.t < 4000).every((f) => hidden(f.view.parcel!.pieces)), `${name} ${wait}`).toBe(true)
+    expect(held(frames.find((f) => f.t === 4100)!.view.parcel!.pieces), `${name} ${wait}`).toBe(true)
   }
-  // Just copied or just dropped it can be taken, too, and then it is over with coming.
-  for (const from of ["copy", "drop"] as const) for (const kind of ["file", "files", "text"] as const) {
-    const { frames } = play(3000, ({ parcel, clip }, t) => {
-      if (t === 1000) clip(kind, from)
-      if (t === 1300) {
-        expect(parcel.at(8, 23)).not.toBeNull()
-        parcel.take(t)
-      }
-    })
-    expect(frames.filter((f) => f.t >= 1300).every((f) => hidden(f.view.parcel!.pieces)), `${kind} ${from}`).toBe(true)
-  }
+})
+
+test("it is given asleep, too, but not while the cat is carried, and never without anything", () => {
+  play(9000, ({ parcel }, t) => t === 9000 && expect(parcel.at(8, 23)).not.toBeNull(), { first: "file", rest: 3000 })
+  play(3000, ({ brain, parcel }, t) => {
+    if (t >= 1000) brain.carried(0, t)
+    if (t === 2000) expect(parcel.at(8, 23)).toBeNull()
+  }, { first: "file" })
+  play(1000, ({ parcel }) => expect(parcel.at(8, 23)).toBeNull())
+  // The head carries the cat.
+  play(1000, ({ parcel }) => expect(parcel.at(8, 14)).toBeNull(), { first: "file" })
+})
+
+test("what was copied during a paste is what is taken", () => {
+  play(3000, (stage, t) => {
+    if (t === 2000) paste(stage)
+    if (t === 2040) stage.clip("files")
+    if (t === 2060) {
+      expect(stage.parcel.at(8, 23)!.art).toBe(FOLDER)
+      stage.parcel.take(t)
+    }
+    if (t === 2500) stage.parcel.given(false, t)
+    if (t === 3000) expect(stage.parcel.at(8, 23)!.art).toBe(FOLDER)
+  }, { first: "text" })
+})
+
+test("it is quick: out in a fifth of a second, and pasted in a quarter", () => {
+  const out = play(3000, ({ parcel }, t) => t === 1500 && parcel.pointer(8, 23, t), { first: "file" })
+  expect(held(out.pieces(1700))).toBe(true)
+  const pasted = play(3000, (stage, t) => t === 1500 && paste(stage), { first: "file" })
+  expect(flashes(pasted.frames)[0]).toBeLessThanOrEqual(1740)
+  expect(hidden(pasted.pieces(1960))).toBe(true)
 })
 
 test("pasting drives it into the keyboard every time, and it is there again", () => {
@@ -251,4 +277,4 @@ test("whatever happens to it, nothing jumps", () => {
       }
     }
   }
-})
+}, 60_000)

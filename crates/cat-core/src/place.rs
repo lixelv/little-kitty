@@ -7,6 +7,13 @@ pub struct Rect {
     pub h: f64,
 }
 
+impl Rect {
+    /// Whether the point is in it or no farther from it than its own width.
+    pub fn near(&self, (x, y): (f64, f64)) -> bool {
+        x >= self.x - self.w && x <= self.x + 2. * self.w && y >= self.y - self.w && y <= self.y + self.h + self.w
+    }
+}
+
 /// From the corner, on the first start.
 const MARGIN: f64 = 24.;
 
@@ -25,6 +32,14 @@ mod tests {
     use super::*;
 
     const MAIN: Rect = Rect { x: 0., y: 0., w: 1440., h: 900. };
+    #[test]
+    fn near_is_around_it() {
+        let cat = Rect { x: 100., y: 100., w: 88., h: 124. };
+        for (at, near) in [((140., 160.), true), ((20., 160.), true), ((270., 310.), true), ((0., 160.), false), ((140., 320.), false), ((290., 160.), false)] {
+            assert_eq!(cat.near(at), near, "{at:?}");
+        }
+    }
+
     const LEFT: Rect = Rect { x: -1920., y: 0., w: 1920., h: 1080. };
     const SIZE: (f64, f64) = (88., 124.);
 

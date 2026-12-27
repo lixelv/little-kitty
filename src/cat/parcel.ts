@@ -30,14 +30,14 @@ const HOLD_MS = 3600
 const HIDE_MS = 600
 const TUCK_MS = 200
 /** The same two ways back, when the pointer asks for it: nobody wants to wait. */
-const FETCH_MS = 200
-const UNTUCK_MS = 70
+const FETCH_MS = 100
+const UNTUCK_MS = 30
 /** Pasted: it is taken out, stays above the keyboard for a moment and goes in; then the cat is itself again. */
-const OUT = 50
-const UP = 320
-const DOWN = 360
-const IN = 440
-const PASTED = 660
+const OUT = 20
+const UP = 150
+const DOWN = 170
+const IN = 230
+const PASTED = 390
 /** The files come one after the other, and each takes so long. */
 const POPS = [0, 470, 940]
 const POP_MS = 220
@@ -49,7 +49,7 @@ const FOLD_MS = 350
 /** What is no longer held goes into the keyboard a row in so many ms. */
 const SINK_MS = 12
 /** The pointer has to stay on the paws a little, and may leave it for a little. */
-const STAY_MS = 80
+const STAY_MS = 50
 const LEAVE_MS = 400
 /** Taken away by the user, it is behind the cat again after this. */
 const BACK_MS = 1000
@@ -74,6 +74,8 @@ const holding = (art: Art): Pair => {
   const half = art[0].length >> 1
   return [[Math.max(2, 6 - half), DESK - 1], [Math.min(13, 9 + half - (art[0].length % 2 ? 0 : 1)), DESK - 1]]
 }
+/** On the paws, where it is or is going to be. */
+const onPaws = (x: number, y: number) => x >= 2 && x < 14 && y >= DESK - 8 && y <= DESK + 1
 const ASIDE: Pair = [[1, 23], [6, 25]]
 const READY: Pair = [[3, 23], [12, 23]]
 const REACH: Pair = [[2, 20], [13, 20]]
@@ -111,6 +113,8 @@ export function createParcel(mac: boolean) {
   let next: Clip | null = null
   /** The paws are not free: the cat is carried, asleep or has a box. */
   let away = false
+  /** The cat itself is in the user's hand or under a box. */
+  let held = false
   /** It is held until then, and stays out of sight until then. */
   let until = -Infinity
   let hidden = -Infinity
@@ -252,8 +256,7 @@ export function createParcel(mac: boolean) {
     /** Where the pointer is, in cells from the window's corner; `idle` when nothing can be taken by it. */
     pointer(x: number, y: number, now: number, idle = false) {
       const out = p < 1 && kind !== null
-      // On the paws, where it is going to be.
-      const near = !idle && (out ? x >= -1 && x <= 14 && y >= 14 && y <= DESK + 1 : x >= 2 && x < 14 && y >= DESK - 8 && y <= DESK + 1)
+      const near = !idle && (out ? x >= -1 && x <= 14 && y >= 14 && y <= DESK + 1 : onPaws(x, y))
       if (near && !mouse.near) mouse.since = now
       if (!near && mouse.near) mouse.left = now
       Object.assign(mouse, { x, y, near, moved: now })
@@ -262,18 +265,24 @@ export function createParcel(mac: boolean) {
     over(on: boolean) {
       over = on
     },
-    /** What can be taken at this place, with its picture. */
+    /** What can be taken at this place, with its picture. Nobody has to wait for it: on the paws it is taken whatever the cat is doing with it, seen or not. */
     at(x: number, y: number) {
-      if (!kind || away || taken !== null || doing?.kind === "slam") return null
-      const picture = art()
-      const [left, top] = heldAt(picture)
-      const inside = (art: Art, [left, top]: Place) => x >= left && x < left + art[0].length && y >= top && y < Math.min(top + art.length, DESK + 1)
-      // Nobody has to wait for it: it is taken on its way, too, and from where it is going to be.
-      if ((doing || p < 2) && inside(picture, [left, top])) return { art: picture, x: left, y: top }
-      return shown && inside(shown.art, [shown.x, shown.y]) ? { art: picture, x: shown.x, y: shown.y } : null
+      const what = next ? next.kind : (kind ?? "none")
+      if (what === "none" || held || taken !== null) return null
+      const picture = PICTURES[what]
+      if (onPaws(x, y)) return { art: picture, x: heldAt(picture)[0], y: heldAt(picture)[1] }
+      // Not in the paws yet, but it is seen here.
+      const here = shown && x >= shown.x && x < shown.x + shown.art[0].length && y >= shown.y && y < Math.min(shown.y + shown.art.length, DESK + 1)
+      return here ? { art: picture, x: shown!.x, y: shown!.y } : null
     },
     take(now: number) {
       doing = null
+      pasted = -Infinity
+      if (next) {
+        clip(next, now)
+        old = null
+      }
+      late = null
       taken = now
     },
     /** The user let it go: somebody took it, or it flew back to the paws. */
@@ -283,13 +292,14 @@ export function createParcel(mac: boolean) {
       over = false
       p = away ? 2 : 0
       hidden = away ? now + BACK_MS : -Infinity
-      until = away ? -Infinity : now + STAY_MS * 10
+      until = away ? -Infinity : now + 800
     },
     /** The cat with it. */
     view(view: CatView, now: number): CatView {
       const passed = Math.min(100, now - last)
       last = now
       away = view.act?.kind === "carry" || view.act?.kind === "land" || view.act?.kind === "startle" || view.state === "rest" || !!view.gift
+      held = view.act?.kind === "carry" || !!view.gift
       if (away && doing) drop(now)
       if (late && now - late.at > LATE_MS) late = null
       if (next && doing?.kind !== "slam") clip(next, now)
@@ -355,9 +365,9 @@ export function createParcel(mac: boolean) {
         const pressed: Pair = [[4, DESK], [11, DESK]]
         if (t < UP && doing.y === undefined) {
           const at = doing.p * (1 - phase(t, OUT, UP))
-          show(at, Math.round(2 * phase(t, OUT + 80, UP)))
+          show(at, Math.round(2 * phase(t, (OUT + UP) / 2, UP)))
           // Those that hold it already only rise with it.
-          hands = doing.p < 0.5 ? both(carrying(doing.p), high, soft(phase(t, OUT, UP))) : t < 40 ? null : at > 0.5 ? ASIDE : both(ASIDE, high, soft(phase(t, 160, UP)))
+          hands = doing.p < 0.5 ? both(carrying(doing.p), high, soft(phase(t, OUT, UP))) : t < OUT ? null : at > 0.5 ? ASIDE : both(ASIDE, high, soft(phase(t, (OUT + UP) / 2, UP)))
         } else if (t < IN) {
           const picture = doing.art ?? art()
           const [x, y] = heldAt(picture)

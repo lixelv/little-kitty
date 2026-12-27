@@ -64,6 +64,8 @@ struct Watch {
     screens: Vec<Rect>,
     moved: Option<Instant>,
     carried: bool,
+    /// The pointer is on the cat or not far from it.
+    near: bool,
     grabs: u32,
 }
 
@@ -78,6 +80,7 @@ impl Watch {
         let mouse = (mouse.x, main.h - mouse.y);
 
         let before = self.seen.replace((mouse, window));
+        self.near = window.near(mouse);
         // This needs no permission, unlike the buttons that mac-sensors tells about.
         let pressed = NSEvent::pressedMouseButtons() & 1 != 0;
         let grabs = GRABS.load(Ordering::Relaxed);
@@ -110,24 +113,36 @@ impl Watch {
 }
 
 const LOOK: Duration = Duration::from_millis(100);
-/// In the user's hand it is looked at oftener: it must feel at once that it was let go.
-const HELD: Duration = Duration::from_millis(33);
+/// In the user's hand it is looked at oftener: it must feel at once that it was let go. The same near the pointer, or the paws would be late.
+const CLOSE: Duration = Duration::from_millis(33);
 /// The window has stayed still this long: its place can be written down.
 const SETTLED: Duration = Duration::from_millis(500);
 
 pub fn watch(app: AppHandle, file: PathBuf) {
-    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None, carried: false, grabs: 0 }));
+    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None, carried: false, near: false, grabs: 0 }));
     thread::spawn(move || {
+        // When the clipboard was last looked at. That is not done oftener: what it says is believed when it says it twice,
+        // and a password's mark may come last.
+        let mut clip: Option<Instant> = None;
         loop {
-            let held = watch.lock().unwrap_or_else(PoisonError::into_inner).carried;
+            let close = {
+                let watch = watch.lock().unwrap_or_else(PoisonError::into_inner);
+                watch.carried || watch.near
+            };
+            let look_at_clip = clip.is_none_or(|at| at.elapsed() >= LOOK);
+            if look_at_clip {
+                clip = Some(Instant::now());
+            }
             let (handle, watch) = (app.clone(), watch.clone());
             let _ = app.run_on_main_thread(move || {
                 if let Some(mtm) = MainThreadMarker::new() {
                     watch.lock().unwrap_or_else(PoisonError::into_inner).look(&handle, mtm);
                 }
-                state::look_at_clip(&handle);
+                if look_at_clip {
+                    state::look_at_clip(&handle);
+                }
             });
-            thread::sleep(if held { HELD } else { LOOK });
+            thread::sleep(if close { CLOSE } else { LOOK });
         }
     });
 }
