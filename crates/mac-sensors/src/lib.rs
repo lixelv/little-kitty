@@ -45,6 +45,8 @@ impl Sensors for MacSensors {
             Event::VideoFullscreen,
             Event::AirpodsConnected,
             Event::Focus,
+            Event::Offline,
+            Event::Drive,
         ]
     }
 
@@ -114,6 +116,10 @@ impl Sensors for MacSensors {
         volume::start(tell.clone());
         network::start(tell.clone());
         drives::start(tell);
+    }
+
+    fn drive(&self) -> Option<PathBuf> {
+        drives::place()
     }
 
     fn clip_changes(&self) -> u64 {

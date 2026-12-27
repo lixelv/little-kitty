@@ -1,5 +1,6 @@
 [
   { "id": "airpods", "parts": ["ears"], "when": ["airpods-connected"] },
+  { "id": "wifi", "parts": ["top"], "when": ["offline"] },
   { "id": "headphones", "parts": ["ears", "top"], "when": ["audio-playing"], "style": "mono" },
   { "id": "santa-hat", "parts": ["top"], "when": ["new-year"] },
   { "id": "graduation-cap", "parts": ["top"], "when": ["knowledge-day"] },
@@ -34,10 +35,11 @@
   { "id": "desk-blue", "parts": ["desk"], "when": [] },
   { "id": "desk-mint", "parts": ["desk"], "when": [] },
   { "id": "desk-backlit", "parts": ["desk"], "when": [] },
+  { "id": "usb", "parts": ["side"], "when": ["drive"] },
   { "id": "scarf", "parts": ["neck"], "when": ["winter"] },
   { "id": "wreath", "parts": ["top"], "when": ["spring"] },
   { "id": "straw-hat", "parts": ["top"], "when": ["summer"] },
   { "id": "maple-leaf", "parts": ["top"], "when": ["autumn"] },
-  { "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire", "desk"], "when": ["always"] },
+  { "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire", "desk", "side"], "when": ["always"] },
   { "id": "crown", "parts": ["top"], "when": ["always"] }
 ]

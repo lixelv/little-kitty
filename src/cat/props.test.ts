@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import type { AppState } from "../rules"
 import { createBrain, type InputEvent } from "./brain"
-import { frameOf, type CatView } from "./cat-art"
+import { frameOf, type Accessory, type CatView } from "./cat-art"
 import { createMotion } from "./motion"
 import { createParcel } from "./parcel"
 import { createProps, type Prop } from "./props"
@@ -18,10 +18,10 @@ const quiet: News = { layout: { language: "ru", name: "русский", count: 0
 interface Stage { tell: (news: News) => void; press: (code: string) => void; copy: () => void; brain: ReturnType<typeof createBrain> }
 
 /** The whole cat with its things, every 20 ms. */
-function play(until: number, each: (stage: Stage, t: number) => void, { rest = 60_000, first = {} as News, light = false } = {}) {
+function play(until: number, each: (stage: Stage, t: number) => void, { rest = 60_000, first = {} as News, light = false, wear = null as Accessory[] | null } = {}) {
   const [brain, parcel, motion, props] = [createBrain(0, () => rest), createParcel(true), createMotion(), createProps([createTimer(), createSign(label), createVolume(), createDrive()])]
   let state = { ...quiet, ...first } as AppState
-  const frames: { t: number; view: CatView; moving: boolean }[] = []
+  const frames: { t: number; view: CatView; moving: boolean; opens: boolean }[] = []
   parcel.clip({ kind: "none", count: 1, from: "start" }, 0)
   props.see(state, 0)
   for (let t = 0; t <= until; t += 20) {
@@ -32,8 +32,8 @@ function play(until: number, each: (stage: Stage, t: number) => void, { rest = 6
       press: (code) => (brain.input(key(code), t), parcel.input(key(code), t), props.input(key(code), t)),
     }, t)
     if (t % 100 === 0) brain.tick(t)
-    const { view, moving } = motion(props.view(parcel.view(brain.view(t, [], light), t), t), t)
-    frames.push({ t, view, moving })
+    const { view, moving } = motion(props.view(parcel.view(brain.view(t, wear ?? (state.drive.state === "none" ? [] : ["usb"]), light), t), t), t)
+    frames.push({ t, view, moving, opens: props.opens(18, 28) })
   }
   const at = (t: number) => frames.find((f) => f.t === t)!
   return { frames, at, pieces: (t: number) => at(t).view.parcel?.pieces ?? [] }
@@ -124,6 +124,26 @@ test("a stick is held, then stands beside the keyboard until it is taken out", (
   expect(at(6000).view.hands ?? null).toBeNull()
   expect(at(7300).view.act).toBeNull()
   expect(pieces(7300)).toEqual([])
+})
+
+test("the stick can be opened where it is, in the paws and beside the keyboard, and only while there is one", () => {
+  const { at, frames } = play(9000, ({ tell }, t) => {
+    if (t === 1000) tell({ drive: { state: "in", pulled: 0 } })
+    if (t === 7000) tell({ drive: { state: "none", pulled: 0 } })
+  })
+  expect([900, 3000, 6000, 8000].map((t) => at(t).opens)).toEqual([false, false, true, false])
+  // From here on it is a piece like any other.
+  expect(frames.every(({ view }) => !view.wear.includes("usb"))).toBe(true)
+  // The one that always stands there is nobody's.
+  expect(play(1000, () => {}, { wear: ["usb"] }).at(900)).toMatchObject({ opens: false, view: { parcel: { pieces: [{ beside: true }] } } })
+})
+
+test("without the stick among its things it knows nothing of it", () => {
+  const { frames } = play(5000, ({ tell }, t) => {
+    if (t === 1000) tell({ drive: { state: "in", pulled: 0 } })
+    if (t === 3000) tell({ drive: { state: "none", pulled: 1 } })
+  }, { wear: [] })
+  expect(frames.every(({ view }) => !view.act && !view.parcel?.pieces.length)).toBe(true)
 })
 
 test("one that was there before the cat stands there at once, and pulled out it frightens the cat once", () => {

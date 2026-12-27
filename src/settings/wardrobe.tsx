@@ -1,4 +1,5 @@
 import type { Skin } from "../cat/coats"
+import { viewOf } from "../cat/portrait"
 import { asToday, drawnAs, fireIn, type AccessoryId, type AccessoryRule, type EventId, type Opened, type Part, type Prize, type PrizeId } from "../rules"
 import { choose, chosen, homeOf } from "./edit"
 import { bareOf, BECAUSE, nameOf, PARTS } from "./names"
@@ -37,10 +38,10 @@ export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onC
           value={always === null ? "none" : homeOf(ruleOf(always)) === part ? always : null}
           other={always ? nameOf(always) : undefined}
           tiles={[
-            { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} low={part === "desk" ? "desk" : part === "neck" || part === "paws"} /> },
+            { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} at={viewOf(part)} /> },
             ...things.map((rule) => {
               const locked = !opened(rule.id as PrizeId)
-              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
+              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened, active.has("offline"))} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
             }),
           ]}
           onPick={(id) => onChange(choose(rules, part, id === "none" ? null : id))}

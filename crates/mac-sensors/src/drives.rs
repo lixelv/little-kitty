@@ -1,8 +1,9 @@
 //! Sticks and cards, by Disk Arbitration. What is on them is not looked at.
 use std::collections::HashMap;
 use std::ffi::{CStr, c_char, c_void};
-use std::ptr::{NonNull, null};
-use std::sync::{Mutex, PoisonError};
+use std::path::PathBuf;
+use std::ptr::{NonNull, null, null_mut};
+use std::sync::{Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -37,6 +38,8 @@ unsafe extern "C" {
 const UPWARDS: u32 = 1 | 2;
 
 struct Disk {
+    /// The last one has the greatest.
+    nr: usize,
     /// The system was asked to let it go.
     asked: bool,
     written: Option<i64>,
@@ -47,6 +50,7 @@ struct Drives {
     tell: Tell,
     disks: Mutex<HashMap<String, Disk>>,
 }
+static DRIVES: OnceLock<&'static Drives> = OnceLock::new();
 
 /// "disk4" of "disk4s1".
 fn whole(name: &str) -> &str {
@@ -83,7 +87,8 @@ unsafe extern "C" fn appeared(disk: *const c_void, context: *mut c_void) {
     // Each of its parts comes, too.
     let first = drives.with(|disks| {
         let first = disks.is_empty();
-        disks.entry(name).or_insert(Disk { asked: false, written: None });
+        let nr = disks.values().map(|disk| disk.nr + 1).max().unwrap_or(0);
+        disks.entry(name).or_insert(Disk { nr, asked: false, written: None });
         first
     });
     if first {
@@ -155,8 +160,41 @@ fn watch(drives: &'static Drives) {
     });
 }
 
+/// What Finder shows: the device, "disk4s1", and the folder.
+fn mounted() -> Vec<(String, PathBuf)> {
+    // SAFETY: the first call only counts, the second fills no more than there is room for.
+    let all = unsafe {
+        let room = libc::getfsstat(null_mut(), 0, libc::MNT_NOWAIT).max(0) as usize;
+        let mut all: Vec<libc::statfs> = Vec::with_capacity(room);
+        let filled = libc::getfsstat(all.as_mut_ptr(), (room * size_of::<libc::statfs>()) as i32, libc::MNT_NOWAIT).max(0) as usize;
+        all.set_len(filled.min(room));
+        all
+    };
+    // SAFETY: both names end with a zero.
+    let text = |name: &[c_char]| unsafe { CStr::from_ptr(name.as_ptr()) }.to_string_lossy().into_owned();
+    all.iter()
+        .filter(|one| one.f_flags & libc::MNT_DONTBROWSE as u32 == 0)
+        .filter_map(|one| Some((text(&one.f_mntfromname).strip_prefix("/dev/")?.to_owned(), text(&one.f_mntonname).into())))
+        .collect()
+}
+
+/// The folder of the first of these disks that has one.
+fn first_place(disks: &[String], mounted: Vec<(String, PathBuf)>) -> Option<PathBuf> {
+    let at = |device: &str| disks.iter().position(|disk| disk == whole(device));
+    mounted.into_iter().filter_map(|(device, place)| Some((at(&device)?, place))).min_by_key(|(at, _)| *at).map(|(_, place)| place)
+}
+
+/// Where the stick that came last is.
+pub fn place() -> Option<PathBuf> {
+    let mut disks = DRIVES.get()?.with(|disks| disks.iter().map(|(name, disk)| (disk.nr, name.clone())).collect::<Vec<_>>());
+    disks.sort_by(|a, b| b.cmp(a));
+    first_place(&disks.into_iter().map(|(_, name)| name).collect::<Vec<_>>(), mounted())
+}
+
 pub fn start(tell: Tell) {
-    let context: *mut c_void = std::ptr::from_ref(Box::leak(Box::new(Drives { tell, disks: Mutex::default() }))).cast_mut().cast();
+    let drives: &'static Drives = Box::leak(Box::new(Drives { tell, disks: Mutex::default() }));
+    let _ = DRIVES.set(drives);
+    let context: *mut c_void = std::ptr::from_ref(drives).cast_mut().cast();
     let queue = DispatchQueue::new("littlekitty.drives", None);
     // SAFETY: the session is never let go, the context is leaked, the callbacks are plain functions.
     unsafe {
@@ -174,7 +212,22 @@ pub fn start(tell: Tell) {
 
 #[cfg(test)]
 mod tests {
-    use super::whole;
+    use super::{first_place, mounted, whole};
+
+    #[test]
+    fn the_last_stick_that_can_be_opened_is_opened() {
+        let disk = |name: &str, place: &str| (name.to_owned(), place.into());
+        let mounted = || vec![disk("disk3s1", "/"), disk("disk4s2", "/Volumes/OLD"), disk("disk5s1", "/Volumes/NEW"), disk("disk5s2", "/Volumes/MORE")];
+        let names = |names: &[&str]| names.iter().map(|&name| name.to_owned()).collect::<Vec<_>>();
+        assert_eq!(first_place(&names(&["disk5", "disk4"]), mounted()), Some("/Volumes/NEW".into()));
+        assert_eq!(first_place(&names(&["disk6", "disk4"]), mounted()), Some("/Volumes/OLD".into()));
+        assert_eq!(first_place(&names(&["disk6"]), mounted()), None);
+    }
+
+    #[test]
+    fn what_is_mounted_is_seen() {
+        assert!(mounted().iter().any(|(device, place)| device.starts_with("disk") && place.as_os_str() == "/"));
+    }
 
     #[test]
     fn a_part_belongs_to_its_disk() {

@@ -3,6 +3,7 @@ import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/ca
 import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
 import { createMotion, FRAME_MS } from "@app/cat/motion"
+import { createOffline } from "@app/cat/offline"
 import { createParcel } from "@app/cat/parcel"
 import type { Clip, FireKind, Media, Prize } from "@app/rules"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
@@ -63,6 +64,7 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
     const brain = createBrain(performance.now())
     const motion = createMotion()
     const cinema = createCinema()
+    const offline = createOffline()
     let next = 0
     const gone = new AbortController()
     const draw = () => {
@@ -74,7 +76,7 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
       if (still) return paint(calm({ ...view, film: { paused, bite: null } }))
-      const drawn = motion(cinema(view, paused, now), now)
+      const drawn = motion(cinema(offline.view(view, now), paused, now), now)
       paint(drawn.view)
       clearTimeout(next)
       if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)

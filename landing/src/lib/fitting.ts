@@ -2,7 +2,7 @@ import defaults from "@app/accessories.json"
 import type { Accessory } from "@app/cat/cat-art"
 import type { Style } from "@app/cat/things"
 import { asToday, drawnAs, fireOf, worn, type AccessoryId, type AccessoryRule, type EventId, type FireKind, type Part } from "@app/rules"
-import { nameOf } from "@app/settings/names"
+import { named } from "@app/settings/names"
 
 /** What a new config.json has: the app reads the same file. */
 export const RULES = defaults as AccessoryRule[]
@@ -74,11 +74,11 @@ export function outfit({ events, picked, bare, looks }: Fitting): Outfit {
   })
   // Named and drawn in the order of the list.
   const on = worn(rules, active).sort((a, b) => RULES.indexOf(ruleOf(a)) - RULES.indexOf(ruleOf(b)))
-  const names = on.filter((id) => !id.startsWith("fire-")).map((id) => (id === "airpods" ? nameOf(id) : nameOf(id).toLowerCase()))
+  const names = on.filter((id) => !id.startsWith("fire-")).map(named)
   return {
     on,
     styles: Object.fromEntries(rules.map(({ id, style }) => [id, style])),
-    wear: drawnAs(rules, on),
+    wear: drawnAs(rules, on, "both", undefined, active.has("offline")),
     kind: fireOf(on),
     names: names.join(", ").replace(/, ([^,]*)$/, " и $1") || "ничего",
   }

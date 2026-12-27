@@ -192,7 +192,7 @@ export function Settings() {
   return (
     <main key={page} className={left.current ? "page home" : "home"}>
       {notices}
-      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened)} skin={skin} />
+      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened, active.has("offline"))} skin={skin} />
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />

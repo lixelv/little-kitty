@@ -1,10 +1,15 @@
-import type { FireKind } from "../rules"
+import type { FireKind, Part } from "../rules"
 import { CatFire, COLS, drawCat, ROWS, type Accessory, type CatView } from "./cat-art"
 import type { Coat } from "./coats"
 import { isDesk } from "./desks"
 import { isThing, OnNeck, split, THINGS } from "./things"
 
 /* A still picture of the cat in one thing, to choose it by. */
+
+/** The head with room for a hat, higher up, below the eyes, the keyboard, or what stands beside that. */
+export type View = "head" | "above" | "body" | "desk" | "side"
+/** Where to look at a part of the cat that has nothing on. */
+export const viewOf = (part: Part): View => (part === "neck" || part === "paws" ? "body" : part === "desk" || part === "side" ? part : "head")
 
 export interface Portrait {
   wear?: readonly Accessory[]
@@ -14,18 +19,15 @@ export interface Portrait {
   kind?: FireKind | null
   /** The whole cat, not only the part with the thing. */
   whole?: boolean
-  /** Look below the eyes. By itself it looks at what the cat wears. */
-  low?: boolean | "desk"
+  /** Where to look. By itself it looks at what the cat wears. */
+  at?: View
   /** Only the shape of the thing. */
   locked?: boolean
 }
 
-/** The part that is shown, in cells: the head with room for a hat, or what is below the eyes. */
+/** The part that is shown, in cells, and its corner. */
 const SIZE = 17
-const HEAD = 2
-const BODY = 11
-/** All of the keyboard. */
-const BOARD = ROWS - SIZE
+const CORNER: Record<View, readonly [x: number, y: number]> = { head: [0, 2], above: [0, 0], body: [0, 11], desk: [0, ROWS - SIZE], side: [COLS - SIZE, ROWS - SIZE] }
 const SHADE = "#8f8f8f"
 /** So many ticks until it burns as it should. */
 const LIT = 45
@@ -45,19 +47,22 @@ function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
   return cells({ light, coat, kind, fire, tick: LIT, state: "flow" })
 }
 
-const isLow = (one: Accessory) => {
+function seenAt(one: Accessory): View {
   const { id } = split(one)
-  return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck)
+  if (id === "wifi" || id === "wifi-off") return "above"
+  if (id === "usb") return "side"
+  if (isDesk(id)) return "desk"
+  return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck) ? "body" : "head"
 }
 
-export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, low = wear.some(isDesk) ? "desk" : wear.some(isLow), locked = false }: Portrait) {
+export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, at = wear.map(seenAt).find((view) => view !== "head") ?? "head", locked = false }: Portrait) {
   const { width, height } = portraitSize(whole)
-  const up = whole ? 0 : low === "desk" ? BOARD : low ? BODY : HEAD
+  const [left, up] = whole ? [0, 0] : CORNER[at]
   ctx.clearRect(0, 0, width, height)
   const paint = (drawn: ReturnType<typeof cells>, colorOf = (cell: (typeof drawn)[number]) => cell[2]) => {
     for (const cell of drawn) {
       ctx.fillStyle = colorOf(cell)
-      ctx.fillRect(cell[0], cell[1] - up, 1, 1)
+      ctx.fillRect(cell[0] - left, cell[1] - up, 1, 1)
     }
   }
   if (kind) {

@@ -20,6 +20,8 @@ export interface Piece {
   dye?: Dye
   /** It stands beside the keyboard. The others stand on its upper edge, and what is lower is in it. */
   beside?: boolean
+  /** Pressed on, it opens. */
+  opens?: boolean
 }
 export interface ParcelView {
   pieces: Piece[]
@@ -131,6 +133,9 @@ export function createParcel(mac: boolean) {
   let last = 0
   /** The user has it: since when. */
   let taken: number | null = null
+  /** There is a stick, and since it came nothing was copied, brought or taken: the pointer is on its way to that. */
+  let stick = false
+  let guarded = false
   /** Something is being dragged over the cat. */
   let over = false
   /** What is before the cat now, on its way or in the paws. */
@@ -233,6 +238,7 @@ export function createParcel(mac: boolean) {
     next = null
     const first = count === null
     count = number
+    if (!first) guarded = false
     if (what === kind && doing?.kind === "pop" && now - doing.at < TWICE_MS) return
     makeRoom(now)
     if (from === "shot") beneath = shot ? beneath : kind
@@ -291,10 +297,16 @@ export function createParcel(mac: boolean) {
     /** Where the pointer is, in cells from the window's corner; `idle` when nothing can be taken by it. */
     pointer(x: number, y: number, now: number, idle = false) {
       const out = p < 1 && kind !== null
-      const near = !idle && (out ? x >= -1 && x <= 14 && y >= 14 && y <= DESK + 1 : onPaws(x, y))
+      const near = !idle && !guarded && (out ? x >= -1 && x <= 14 && y >= 14 && y <= DESK + 1 : onPaws(x, y))
       if (near && !mouse.near) mouse.since = now
       if (!near && mouse.near) mouse.left = now
       Object.assign(mouse, { x, y, near, moved: now })
+    },
+    /** A stick is there, or no longer: whoever goes to press on it does not want what was copied. */
+    stick(there: boolean, now: number) {
+      if (there === stick) return
+      stick = guarded = there
+      if (there && mouse.near) Object.assign(mouse, { near: false, left: now })
     },
     /** Something is dragged over the cat, or no longer. */
     over(on: boolean) {
@@ -312,6 +324,7 @@ export function createParcel(mac: boolean) {
     },
     take(now: number) {
       doing = null
+      guarded = false
       pasted = -Infinity
       if (next) {
         clip(next, now)

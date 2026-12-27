@@ -5,13 +5,14 @@ import { frameOf, type Accessory, type CatView } from "./cat-art"
 import { COLS, ROWS } from "./grid"
 import { createOffline } from "./offline"
 
-function play(until: number, online: (t: number) => boolean, { wear = [] as Accessory[], rest = 600_000, more = (_: number): Partial<CatView> => ({}) } = {}) {
+/** `online` as the app tells it: a blink of the network is none. */
+function play(until: number, online: (t: number) => boolean, { always = false, wear = [] as Accessory[], rest = 600_000, more = (_: number): Partial<CatView> => ({}) } = {}) {
   const [brain, offline] = [createBrain(0, () => rest), createOffline()]
+  const sign = (t: number): Accessory[] => (online(t) ? (always ? ["wifi"] : []) : ["wifi-off"])
   const frames = new Map<number, CatView>()
   for (let t = 0; t <= until; t += 20) {
-    offline.see({ online: online(t) }, t)
     if (t % 100 === 0) brain.tick(t)
-    frames.set(t, offline.view({ ...brain.view(t, wear, false), ...more(t) }, t))
+    frames.set(t, offline.view({ ...brain.view(t, [...wear, ...sign(t)], false), ...more(t) }, t, online(t)))
   }
   return { frames, at: (t: number) => frames.get(t)! }
 }
@@ -22,13 +23,8 @@ const sign = (view: CatView) => {
   return frameOf(view).flatMap((c, at) => (c === bare[at] ? [] : [{ x: at % COLS, y: Math.floor(at / COLS), c, over: bare[at] }]))
 }
 
-test("a blink of the network is nothing", () => {
-  const { frames } = play(20_000, (t) => t % 4000 < 1000)
-  expect([...frames.values()].every((view) => !view.offline && !view.parcel?.moving)).toBe(true)
-})
-
 test("the sign comes lit, goes out from the largest arc to the dot, falls askew, and is green when the network is back", () => {
-  const { at } = play(20_000, (t) => t < 1000 || t > 12_000)
+  const { at } = play(20_000, (t) => t < 6000 || t > 15_000)
   expect(at(5980).offline).toBeUndefined()
   expect(at(6700).offline).toMatchObject({ lit: ["on", "on", "on", "on"], tilt: 0 })
   expect(at(6940).offline!.lit).toEqual(["on", "on", "on", "off"])
@@ -39,6 +35,41 @@ test("the sign comes lit, goes out from the largest arc to the dot, falls askew,
   expect(at(14_980).offline!.tilt).toBeGreaterThan(0.2)
   expect(at(16_000).offline).toMatchObject({ lit: ["back", "back", "back", "back"], tilt: 0 })
   expect(at(17_000).offline).toBeUndefined()
+})
+
+test("worn always it is blue, goes out with the network, and is blue again after the green", () => {
+  const { frames, at } = play(20_000, (t) => t < 6000 || t > 12_000, { always: true })
+  const blue = { lit: ["on", "on", "on", "on"], tilt: 0, up: 0 }
+  expect(at(5000).offline).toMatchObject(blue)
+  expect(at(9000).offline).toMatchObject({ lit: [expect.anything(), "off", "off", "off"], up: 0 })
+  expect(at(13_000).offline!.lit).toEqual(["back", "back", "back", "back"])
+  expect(at(15_000).offline).toMatchObject(blue)
+  expect(at(15_000).parcel?.moving ?? false).toBe(false)
+  expect([...frames.values()].every((view) => !view.wear.some((what) => what.startsWith("wifi")))).toBe(true)
+})
+
+test("nobody lights it green when it is only taken off", () => {
+  const offline = createOffline()
+  const bare = createBrain(0).view(0, [], false)
+  const lit = Array.from({ length: 300 }, (_, i) => offline.view({ ...bare, wear: i < 200 ? ["wifi-off"] : [] }, i * 20, false).offline)
+  expect(lit.some((view) => view?.lit.includes("back"))).toBe(false)
+  expect(lit.at(-1)).toBeUndefined()
+})
+
+test("nothing jumps, whenever the network goes and comes", () => {
+  const { frames } = play(20_000, (t) => Math.floor(t / 1300) % 2 === 0)
+  let before = 12
+  for (const { offline } of frames.values()) {
+    const up = offline?.up ?? 12
+    expect(Math.abs(up - before)).toBeLessThanOrEqual(1)
+    before = up
+  }
+})
+
+test("as one of its things it is drawn by itself, on stickers and in the settings", () => {
+  const view = createBrain(0).view(0, ["wifi"], false)
+  expect(colors(view)).toContain("#0070f3")
+  expect(colors({ ...view, wear: ["wifi-off"] })).toContain("#da2f35")
 })
 
 test("it lies behind the cat and covers nothing of it, sitting, asleep and in the air", () => {
@@ -54,7 +85,7 @@ test("it lies behind the cat and covers nothing of it, sitting, asleep and in th
 
 test("a hat makes room for it, whatever else is worn stays", () => {
   const wear: Accessory[] = ["santa-hat", "scarf", "airpod-left", "mask", "desk-retro"]
-  const { at } = play(20_000, (t) => t < 1000 || t > 12_000, { wear })
+  const { at } = play(20_000, (t) => t < 6000 || t > 15_000, { wear })
   expect(at(5980).wear).toEqual(wear)
   expect(at(9000).wear).toEqual(wear.slice(1))
   expect(at(17_000).wear).toEqual(wear)

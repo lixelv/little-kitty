@@ -4,9 +4,9 @@ import type { Accessory } from "../cat/cat-art"
 import { paintPortrait, portraitSize, type Portrait } from "../cat/portrait"
 
 /** The cat in this, or burning so. */
-export function Preview({ wear = [], light, coat, kind, whole, low, locked }: Portrait) {
+export function Preview({ wear = [], light, coat, kind, whole, at, locked }: Portrait) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const what = wear.join()
-  useEffect(() => paintPortrait(canvas.current!.getContext("2d")!, { wear: what.split(",").filter(Boolean) as Accessory[], light, coat, kind, whole, low, locked }), [what, light, coat, kind, whole, low, locked])
+  useEffect(() => paintPortrait(canvas.current!.getContext("2d")!, { wear: what.split(",").filter(Boolean) as Accessory[], light, coat, kind, whole, at, locked }), [what, light, coat, kind, whole, at, locked])
   return <canvas ref={canvas} className={whole ? "preview whole" : "preview"} {...portraitSize(whole)} aria-hidden />
 }

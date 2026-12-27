@@ -58,6 +58,12 @@ pub fn check_update(app: AppHandle) {
     std::thread::spawn(move || state::check(&app, true));
 }
 
+/// The stick was pressed on. One that has no folder yet is not opened.
+#[tauri::command(async)]
+pub fn open_drive() -> Result<(), String> {
+    state::SENSORS.drive().map_or(Ok(()), update::open)
+}
+
 /// What went wrong comes with the state.
 #[tauri::command]
 pub fn install_update(app: AppHandle) {

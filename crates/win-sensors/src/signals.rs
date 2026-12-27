@@ -1,5 +1,6 @@
 //! What happens around the cat. Windows tells of none of it in one place, so it is asked, on a thread of its own.
 use std::ffi::c_void;
+use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::thread;
 use std::time::Duration;
@@ -112,9 +113,19 @@ fn protocol(letter: char) -> Option<&'static str> {
     }
 }
 
+/// The letters of the sticks among these drives.
+fn sticks(drives: u32) -> impl Iterator<Item = char> {
+    (0..26u8).filter(move |i| drives & (1 << i) != 0).map(|i| char::from(b'A' + i)).filter(|letter| protocol(*letter).is_some_and(|protocol| is_stick(protocol, false, false)))
+}
+
+/// Which came last nobody knows: the last letter.
+pub fn drive() -> Option<PathBuf> {
+    // SAFETY: only asks.
+    sticks(unsafe { GetLogicalDrives() }).last().map(|letter| PathBuf::from(format!("{letter}:\\")))
+}
+
 fn stick(drives: u32) -> Signal {
-    let in_ = (0..26u8).filter(|i| drives & (1 << i) != 0).filter_map(|i| protocol(char::from(b'A' + i))).any(|protocol| is_stick(protocol, false, false));
-    Signal::Stick(if in_ { Stick::In } else { Stick::None })
+    Signal::Stick(if sticks(drives).next().is_some() { Stick::In } else { Stick::None })
 }
 
 pub fn start(tell: Tell) {

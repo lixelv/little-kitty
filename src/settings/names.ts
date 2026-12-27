@@ -2,13 +2,15 @@ import { HEADPHONES, isThing, MITTENS, split, THINGS, type Style, type Styled, t
 import type { AccessoryId, EventId, Part, Prize, PrizeId, Rarity } from "../rules"
 
 /** Those that are not simple things. */
-const NAMES: Record<Exclude<AccessoryId, ThingId>, string> = { airpods: "AirPods", headphones: "Наушники", mittens: MITTENS.title, none: "Ничего", "fire-red": "Красное пламя", "fire-blue": "Синее пламя", "fire-snow": "Снег", "fire-ice": "Лёд", "fire-storm": "Гроза", "fire-matrix": "Матрица", "desk-contrast": "Контрастная клавиатура", "desk-retro": "Ретро-клавиатура", "desk-graphite": "Графитовая клавиатура", "desk-blue": "Синяя клавиатура", "desk-mint": "Мятная клавиатура", "desk-backlit": "Клавиатура с подсветкой" }
+const NAMES: Record<Exclude<AccessoryId, ThingId>, string> = { airpods: "AirPods", headphones: "Наушники", mittens: MITTENS.title, wifi: "Значок Wi‑Fi", usb: "Флешка", none: "Ничего", "fire-red": "Красное пламя", "fire-blue": "Синее пламя", "fire-snow": "Снег", "fire-ice": "Лёд", "fire-storm": "Гроза", "fire-matrix": "Матрица", "desk-contrast": "Контрастная клавиатура", "desk-retro": "Ретро-клавиатура", "desk-graphite": "Графитовая клавиатура", "desk-blue": "Синяя клавиатура", "desk-mint": "Мятная клавиатура", "desk-backlit": "Клавиатура с подсветкой" }
 export const nameOf = (id: AccessoryId) => (isThing(id) ? THINGS[id].title : NAMES[id])
-export const EVENTS: Record<EventId, string> = { always: "Всегда", "new-year": "Новый год", spring: "Весна", summer: "Лето", autumn: "Осень", winter: "Зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "Играет музыка", "video-playing": "Любое видео", "video-fullscreen": "Видео на весь экран", "airpods-connected": "AirPods подключены", focus: "Включено «Не беспокоить»" }
+/** Inside a sentence. */
+export const named = (id: AccessoryId) => (id === "airpods" ? nameOf(id) : nameOf(id)[0].toLowerCase() + nameOf(id).slice(1))
+export const EVENTS: Record<EventId, string> = { always: "Всегда", "new-year": "Новый год", spring: "Весна", summer: "Лето", autumn: "Осень", winter: "Зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "Играет музыка", "video-playing": "Любое видео", "video-fullscreen": "Видео на весь экран", "airpods-connected": "AirPods подключены", focus: "Включено «Не беспокоить»", offline: "Нет сети", drive: "Вставлена флешка" }
 /** Why something is on now, after "потому что". */
-export const BECAUSE: Record<Exclude<EventId, "always">, string> = { "new-year": "Новый год", spring: "весна", summer: "лето", autumn: "осень", winter: "зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "играет музыка", "video-playing": "идёт видео", "video-fullscreen": "видео на весь экран", "airpods-connected": "AirPods подключены", focus: "включено «Не беспокоить»" }
+export const BECAUSE: Record<Exclude<EventId, "always">, string> = { "new-year": "Новый год", spring: "весна", summer: "лето", autumn: "осень", winter: "зима", "knowledge-day": "1 сентября", halloween: "Хэллоуин", "audio-playing": "играет музыка", "video-playing": "идёт видео", "video-fullscreen": "видео на весь экран", "airpods-connected": "AirPods подключены", focus: "включено «Не беспокоить»", offline: "нет сети", drive: "вставлена флешка" }
 /** From the head down. */
-export const PARTS: Record<Part, string> = { top: "Голова", ears: "Уши", face: "Мордочка", neck: "Шея", paws: "Лапки", desk: "Клавиатура", fire: "От быстрой печати" }
+export const PARTS: Record<Part, string> = { top: "Голова", ears: "Уши", face: "Мордочка", neck: "Шея", paws: "Лапки", desk: "Клавиатура", side: "Рядом с клавиатурой", fire: "От быстрой печати" }
 /** What a part has when nothing is chosen for it. */
 export const bareOf = (part: Part) => (part === "desk" ? "Обычная" : nameOf("none"))
 export const RARITIES: Record<Rarity, string> = { common: "обычная", rare: "редкая", epic: "эпическая", legendary: "легендарная" }
@@ -29,7 +31,7 @@ export function looksOf(id: AccessoryId): Look[] {
 /** What a prize is called: a style with its thing. */
 export function titleOf(prize: PrizeId): string {
   const { id, style } = split(prize as AccessoryId | Styled)
-  const name = id === "airpods" ? nameOf(id) : nameOf(id).toLowerCase()
+  const name = named(id)
   const look = style && looksOf(id).find((look) => look.style === style)?.title
   return look ? `${name} «${look}»` : name
 }

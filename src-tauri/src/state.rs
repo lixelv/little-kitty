@@ -6,8 +6,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors,
-    Signals, Timer, TimerStore, TimerView, Volume,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, Outage, PRIZES, Prize, ProgressStore, Sensors,
+    Signals, Stick, Timer, TimerStore, TimerView, Volume,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -39,7 +39,6 @@ pub struct AppState {
     shots_wait: bool,
     layout: Option<Layout>,
     volume: Option<Volume>,
-    online: bool,
     drive: Drive,
     pub timer: Option<TimerView>,
     buds: Buds,
@@ -132,18 +131,18 @@ impl Core {
             let progress = store.progress();
             Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
         };
-        let Signals { layout, volume, online, drive } = lock(&self.signals).clone();
+        let Signals { layout, volume, drive, .. } = lock(&self.signals).clone();
         let seen = lock(&self.seen);
         AppState {
             config,
             config_error,
-            events: seen.events.clone(),
+            // At once, not when the system is asked next.
+            events: seen.events.iter().copied().chain((drive.state != Stick::None).then_some(Event::Drive)).collect(),
             media: seen.media,
             clip: lock(&self.clip).clip(),
             shots_wait: seen.shots_wait,
             layout,
             volume,
-            online,
             drive,
             timer: lock(&self.timer).view(timers::now()),
             buds: seen.buds,
@@ -403,6 +402,7 @@ pub fn watch(app: AppHandle) {
     thread::spawn(move || {
         let start = Instant::now();
         let mut audio = MediaTracker::default();
+        let mut outage = Outage::default();
         let mut listening = false;
         let mut secure = false;
         loop {
@@ -433,6 +433,10 @@ pub fn watch(app: AppHandle) {
             }
             if SENSORS.focus(config.accessories.iter().any(|rule| rule.when.contains(&Event::Focus))) {
                 events.push(Event::Focus);
+            }
+            let online = lock(&core.signals).online;
+            if outage.see(online, now) {
+                events.push(Event::Offline);
             }
             let input_allowed = SENSORS.input_allowed();
             *lock(&core.seen) = Seen {

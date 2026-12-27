@@ -27,6 +27,10 @@ pub enum Event {
     AirpodsConnected,
     /// "Do Not Disturb", or another Focus.
     Focus,
+    /// There has been no network for a while.
+    Offline,
+    /// A USB stick or a card is in.
+    Drive,
 }
 
 /// Which AirPods are in the ears; both also when nobody knows.
@@ -195,6 +199,8 @@ pub trait Sensors: Send + Sync + 'static {
     fn stop_input(&self) {}
     /// Tells what happens around the cat, from any thread, and first how things are. Called once, on the main thread.
     fn start_signals(&self, tell: Arc<dyn Fn(Signal) + Send + Sync>);
+    /// Where the stick that came last can be opened.
+    fn drive(&self) -> Option<PathBuf>;
     /// The clipboard's own number of what is in it: another one after every copy.
     fn clip_changes(&self) -> u64;
     /// Without looking at the contents. None while somebody else holds the clipboard: ask again.

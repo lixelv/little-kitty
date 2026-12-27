@@ -42,6 +42,7 @@ fn main() {
             commands::check_update,
             commands::install_update,
             commands::open_releases,
+            commands::open_drive,
             commands::take_prize,
             commands::open_all,
             commands::grab,

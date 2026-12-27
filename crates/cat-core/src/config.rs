@@ -50,12 +50,16 @@ pub enum Part {
     Fire,
     /// Its keyboard.
     Desk,
+    /// Beside the keyboard.
+    Side,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AccessoryId {
     Airpods,
+    /// A neon sign of the network over its head.
+    Wifi,
     Headphones,
     SantaHat,
     GraduationCap,
@@ -96,6 +100,8 @@ pub enum AccessoryId {
     DeskBlue,
     DeskMint,
     DeskBacklit,
+    /// A USB stick.
+    Usb,
     None,
     Crown,
 }
@@ -295,7 +301,9 @@ fn add_new(list: &mut Vec<AccessoryRule>) {
         if let Some(none) = list.iter().position(|rule| rule.id == AccessoryId::None)
             && list.iter().all(|rule| rule.id != new.id)
         {
-            list.insert(none, new);
+            // The sign is over whatever is on the head, or it would never be seen.
+            let hat = list[..none].iter().position(|rule| new.id == AccessoryId::Wifi && rule.parts.contains(&Part::Top));
+            list.insert(hat.unwrap_or(none), new);
         }
     }
 }
@@ -343,6 +351,7 @@ mod tests {
         assert_eq!(on(Event::NewYear), [SantaHat, Mittens]);
         assert_eq!(on(Event::Winter), [Mittens, FireSnow, Scarf]);
         assert_eq!([Event::Spring, Event::Summer, Event::Autumn, Event::Focus].map(on), [[Wreath], [StrawHat], [MapleLeaf], [Mask]]);
+        assert_eq!([Event::Offline, Event::Drive].map(on), [[Wifi], [Usb]]);
         assert_eq!(on(Event::Always), [FireRed, None, Crown]);
         let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
         assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear, Some(Style::Red))])));
@@ -389,6 +398,14 @@ mod tests {
         assert!(off.accessories.iter().any(|rule| rule.id == AccessoryId::Mittens && rule.when.is_empty()));
     }
 
+    #[test]
+    fn in_an_older_file_the_sign_of_the_network_lies_over_the_hats() {
+        let rule = |id, part| AccessoryRule { id, parts: vec![part], when: vec![Event::Always], style: None, styles: BTreeMap::new() };
+        let list = vec![rule(AccessoryId::BowTie, Part::Neck), rule(AccessoryId::Crown, Part::Top), rule(AccessoryId::None, Part::Top)];
+        let new = Config::parse(&Config { accessories: list, ..Config::default() }.to_text()).unwrap().accessories;
+        assert_eq!(new[..3].iter().map(|rule| rule.id).collect::<Vec<_>>(), [AccessoryId::BowTie, AccessoryId::Wifi, AccessoryId::Crown]);
+    }
+
     /// What the user had chosen themselves in 0.4.1 stays on in winter, and the red fire, which nobody chose, makes way for snow.
     #[test]
     fn in_an_older_file_the_seasons_do_not_take_off_what_was_chosen() {
@@ -405,6 +422,7 @@ mod tests {
         let at = |list: &[AccessoryRule], id| list.iter().position(|rule| rule.id == id).unwrap();
         let new = read(&list);
         assert!(at(&new, AccessoryId::BowTie) < at(&new, AccessoryId::Scarf));
+        assert!(at(&new, AccessoryId::Usb) < at(&new, AccessoryId::None));
         assert!(at(&new, AccessoryId::FireSnow) < at(&new, AccessoryId::FireRed));
         // Only once: from then on the order is the user's.
         let mut own = new;
@@ -460,8 +478,8 @@ mod tests {
         assert!(error("clickThrough", "clickTrough").contains("clickTrough"));
         assert!(error(r#""id": "crown""#, r#""id": "airpods""#).contains("airpods"));
         assert!(error(r#""id": "none""#, r#""id": "crown""#).contains("crown"));
-        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire", "desk"], "when": ["always"] },"#, "").contains("none"));
-        assert!(error(r#""fire", "desk"], "when": ["always"]"#, r#""fire", "desk"], "when": []"#).contains("none"));
+        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire", "desk", "side"], "when": ["always"] },"#, "").contains("none"));
+        assert!(error(r#""fire", "desk", "side"], "when": ["always"]"#, r#""fire", "desk", "side"], "when": []"#).contains("none"));
         assert!(!Config::parse("").unwrap_err().is_empty());
     }
 

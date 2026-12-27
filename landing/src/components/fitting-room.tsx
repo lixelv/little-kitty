@@ -1,4 +1,5 @@
 import { COLORS, skinOf, type Color } from "@app/cat/coats"
+import { viewOf } from "@app/cat/portrait"
 import type { Style } from "@app/cat/things"
 import { drawnAs, fireIn, type AccessoryId, type EventId, type Part } from "@app/rules"
 import { homeOf } from "@app/settings/edit"
@@ -24,6 +25,8 @@ const EVENTS: { id: EventId; name: string }[] = [
   { id: "audio-playing", name: "Играет музыка" },
   { id: "video-fullscreen", name: "Видео на весь экран" },
   { id: "focus", name: "«Не беспокоить»" },
+  { id: "offline", name: "Нет сети" },
+  { id: "drive", name: "Вставлена флешка" },
   { id: "airpods-connected", name: "Подключены AirPods" },
 ]
 
@@ -96,7 +99,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
                 value={now === undefined ? "none" : here ? now : null}
                 other={now && nameOf(now)}
                 tiles={[
-                  { id: "none", title: bareOf(part), picture: <Portrait {...skin} whole={part === "fire"} low={part === "desk" ? "desk" : part === "neck" || part === "paws"} /> },
+                  { id: "none", title: bareOf(part), picture: <Portrait {...skin} whole={part === "fire"} at={viewOf(part)} /> },
                   ...things.map((rule) => ({
                     id: rule.id,
                     title: nameOf(rule.id),

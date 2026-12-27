@@ -262,6 +262,9 @@ export const HEADPHONES = {
   blue: { title: "Синие", low: true, band: LOW, cup: [".xx.", "xBBU", "xBHU", "xBHU", "xBBU", ".xx."], dye: { B: BLUE, H: YELLOW, U: ["#ededed", "#454545"] } },
 } satisfies Partial<Record<Style, Phones>>
 
+/** The network's sign, lit and not, and the stick beside the keyboard. */
+export type SignalId = "wifi" | "wifi-off" | "usb"
+
 /** What comes in more than one look. */
 export type StyledId = "headphones" | "mittens" | "scarf" | "octopus" | "bow-tie"
 export type Styled = `${StyledId}-${Style}`

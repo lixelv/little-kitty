@@ -1,4 +1,6 @@
 //! What happens around the cat, told by the system the moment it does: the layout, the volume, the network, a USB stick.
+use std::time::Duration;
+
 use serde::Serialize;
 
 /// A sensor's own words.
@@ -99,6 +101,29 @@ impl Signals {
     }
 }
 
+/// A blink of the network is no news, nor is one that comes back for a moment.
+#[derive(Debug, Default)]
+pub struct Outage {
+    /// Since when it is not as it is said to be.
+    since: Option<Duration>,
+    on: bool,
+}
+
+impl Outage {
+    const GONE: Duration = Duration::from_secs(5);
+    const BACK: Duration = Duration::from_secs(3);
+
+    /// Is there no network? Asked again and again, with the time.
+    pub fn see(&mut self, online: bool, now: Duration) -> bool {
+        if online != self.on {
+            self.since = None;
+        } else if now.saturating_sub(*self.since.get_or_insert(now)) >= if self.on { Self::BACK } else { Self::GONE } {
+            (self.on, self.since) = (!self.on, None);
+        }
+        self.on
+    }
+}
+
 fn rounded(level: f32) -> f32 {
     (level.clamp(0., 1.) * 100.).round() / 100.
 }
@@ -111,6 +136,17 @@ pub fn is_stick(protocol: &str, internal: bool, network: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_real_outage_counts() {
+        let mut outage = Outage::default();
+        let mut see = |online, second| outage.see(online, Duration::from_secs(second));
+        assert_eq!([(false, 0), (false, 4), (true, 5), (false, 6), (false, 10)].map(|(online, at)| see(online, at)), [false; 5]);
+        assert!(see(false, 11));
+        // It comes back for a moment, and then for good.
+        assert_eq!([(true, 12), (true, 14), (false, 15), (true, 16), (true, 18)].map(|(online, at)| see(online, at)), [true; 5]);
+        assert!(!see(true, 19));
+    }
 
     fn layout(language: &str, name: &str) -> Signal {
         Signal::Layout { language: language.into(), name: name.into() }

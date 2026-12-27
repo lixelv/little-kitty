@@ -63,7 +63,6 @@ function hear(news: AppState) {
   state = news
   parcel.clip(news.clip, now)
   props.see(news, now)
-  offline.see(news, now)
 }
 
 function draw() {
@@ -74,14 +73,15 @@ function draw() {
   const active = activeEvents(state.events, today())
   const accessories = asToday(config.accessories, active, opened)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
-  const wear = drawnAs(rules, worn(rules, active, opened), buds, opened)
+  const wear = drawnAs(rules, worn(rules, active, opened), buds, opened, active.has("offline"))
   const now = performance.now()
+  parcel.stick(wear.includes("usb") && state.drive.state !== "none", now)
   const midnight = midnightAt(today())
   // Whatever is in a box, it burns as before until that is out.
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
+  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now, !active.has("offline")), state.media.playback === "paused", now), midnight), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
@@ -166,25 +166,32 @@ async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
   draw()
   if (!(await invoke<boolean>("give", { picture: [...png], place: [x, upside ? ROWS - y - h : y, w, h].map((cells) => cells * cell()) }))) parcel.given(false, performance.now())
 }
+/** The cell of the picture under the pointer. */
+const cellAt = (e: MouseEvent) => where(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell()))
 const where = (x: number, y: number) => (upside ? flipped(x, y) : ([x, y] as const))
-/** Pressed on what it holds, where; it is taken once the pointer moves. */
-let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> } | null = null
+/** Pressed on what it holds, where; it is taken once the pointer moves. The stick is not taken but opened, when it is let go. */
+let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> | "stick" } | null = null
 /** So far, in points, it is still a click. */
 const CLICK = 3
 // Not `pointerdown` and the rest: the system keeps the release after a drag to itself, and WebKit then tells of no new press.
 addEventListener("mousemove", (e) => {
   if (!pressed || Math.hypot(e.clientX - pressed.at[0], e.clientY - pressed.at[1]) < CLICK) return
   const { what } = pressed
+  if (what === "stick") return
   pressed = null
   if (e.buttons & 1) void give(what)
 })
-addEventListener("mouseup", () => (pressed = null))
+addEventListener("mouseup", (e) => {
+  if (pressed?.what === "stick" && props.opens(...cellAt(e))) void invoke("open_drive")
+  pressed = null
+})
 
 addEventListener("mousedown", (e) => {
   if (e.button !== 0) return
   if (state?.timer?.rang) void invoke("stop_timer")
   if (palette.open) void invoke("close_palette")
-  const what = e.ctrlKey ? null : parcel.at(...where(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell())))
+  // What is on top is pressed on.
+  const what = e.ctrlKey ? null : props.opens(...cellAt(e)) ? "stick" : parcel.at(...cellAt(e))
   if (what) {
     pressed = { at: [e.clientX, e.clientY], what }
     return

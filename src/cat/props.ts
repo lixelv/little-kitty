@@ -41,6 +41,8 @@ export const isAway = ({ act, state, gift }: CatView) => state === "rest" || !!g
 /** The first in `order` that has something to show is seen. */
 export function createProps(order: readonly Prop[]) {
   let typed = -Infinity
+  /** Where the stick is that can be opened. */
+  let stick: Piece | undefined
   return {
     see(state: AppState, now: number) {
       for (const prop of order) prop.see(state, now)
@@ -48,6 +50,8 @@ export function createProps(order: readonly Prop[]) {
     input(e: InputEvent, now: number) {
       if (e.kind === "key-down") typed = now
     },
+    /** Is there a stick to open at this place? */
+    opens: (x: number, y: number) => !!stick && x >= stick.x && x < stick.x + stick.art[0].length && y >= stick.y && y < stick.y + stick.art.length,
     /** The cat with it; `view` comes with what was copied. */
     view(view: CatView, now: number): CatView {
       const { parcel } = view
@@ -62,10 +66,14 @@ export function createProps(order: readonly Prop[]) {
       }
       let beside: ReturnType<NonNullable<Prop["beside"]>> = null
       for (const prop of order) if ((beside ??= prop.beside?.(view, now) ?? null)) break
-      if (!shown && !beside) return view
+      stick = [...(shown?.pieces ?? []), ...(beside?.pieces ?? [])].find(({ opens }) => opens)
+      // From here on the stick is one of the pieces.
+      const wear = view.wear.includes("usb") ? view.wear.filter((what) => what !== "usb") : view.wear
+      if (!shown && !beside) return wear === view.wear ? view : { ...view, wear }
       const typing = view.press !== null || now - typed < TYPED_MS
       return {
         ...view,
+        wear,
         ...(shown && { hands: typing ? null : shown.hands }),
         ...(shown?.act && !view.act && { act: shown.act, eyes: "open" as const }),
         parcel: {

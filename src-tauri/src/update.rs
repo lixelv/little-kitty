@@ -157,8 +157,13 @@ fn swap(bundle: &Path, dmg: &Path, version: &str) -> Result<(), String> {
 
 /// For when it could not be installed.
 pub fn open_page() -> Result<(), String> {
+    open(format!("{RELEASES}/latest"))
+}
+
+/// In the browser or in Finder.
+pub fn open(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
     let open = if cfg!(windows) { "explorer" } else { "/usr/bin/open" };
-    Command::new(open).arg(format!("{RELEASES}/latest")).spawn().map(drop).map_err(|e| e.to_string())
+    Command::new(open).arg(what).spawn().map(drop).map_err(|e| e.to_string())
 }
 
 #[cfg(all(test, target_os = "macos"))]

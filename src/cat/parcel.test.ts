@@ -171,6 +171,28 @@ test("pasting drives it into the keyboard every time, and it is there again", ()
   expect(play(3000, ({ press }, t) => t === 1000 && press(key("KeyV", { meta: true }))).frames.some((f) => f.view.parcel!.flash)).toBe(false)
 })
 
+test("a stick keeps the pointer from what was copied, until something is copied or taken, or it is gone", () => {
+  // The pointer comes, goes and comes again.
+  const out = (frees: (stage: Stage, t: number) => void) => {
+    const { frames } = play(6000, (stage, t) => {
+      if (t === 1000) stage.parcel.stick(true, t)
+      if (t === 1500 || t === 4500) stage.parcel.pointer(8, 23, t)
+      if (t === 2500) stage.parcel.pointer(40, 0, t)
+      frees(stage, t)
+    }, { first: "file" })
+    return [2400, 5900].map((at) => !hidden(frames.find(({ t }) => t === at)!.view.parcel!.pieces))
+  }
+  expect(out(() => {})).toEqual([false, false])
+  expect(out(({ parcel }, t) => t === 3000 && parcel.stick(false, t))).toEqual([false, true])
+  expect(out(({ clip }, t) => t === 2600 && clip("files"))).toEqual([false, true])
+  expect(out(({ parcel }, t) => t === 2600 && (parcel.take(t), parcel.given(true, t + 100)))).toEqual([false, true])
+  // Pulled out of the paws it is all the same.
+  play(2000, ({ parcel }, t) => {
+    if (t === 1000) parcel.stick(true, t)
+    if (t === 1500) expect(parcel.at(8, 23)).not.toBeNull()
+  }, { first: "file" })
+})
+
 const flashes = (frames: ReturnType<typeof play>["frames"]) => frames.filter((f, i) => i && f.view.parcel!.flash && !frames[i - 1].view.parcel!.flash).map((f) => f.t)
 const paste = ({ press }: Stage) => (press(key("KeyV", { meta: true })), press(up("KeyV")))
 

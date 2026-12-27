@@ -1,11 +1,11 @@
-import type { AppState } from "../rules"
 import type { CatView } from "./cat-art"
 import { COLS, LEFT, type Cells } from "./grid"
 import { split, THINGS, isThing, OnHead, type Art } from "./things"
 
 /*
- * There is no network: a neon Wi-Fi sign comes down over the cat's head, goes out arc by arc and falls askew on it.
- * A key makes it try again. When the network is back it stands up, lights up green and goes away.
+ * A neon Wi-Fi sign over the cat's head, a thing like any other. By default it is there when the network is not: it comes
+ * down, goes out arc by arc and falls askew. A key makes it try again. When the network is back it stands up and lights up
+ * green; then it goes away, or is blue again where it is always worn.
  */
 
 /** Lit, not, green again; the dot is red then, bright or dim. */
@@ -22,9 +22,8 @@ export interface OfflineView {
   sparks: readonly (readonly [lamp: number, k: number])[]
 }
 
-/** So long without a network until it is worth a sign, and so long with one until it goes. */
-const GONE_MS = 5000
-const BACK_MS = 3000
+/** So many rows above its place it is out of the window. */
+const HIGH = 12
 /** A hat goes first. */
 const MAKES_WAY_MS = 220
 const COME_MS = 300
@@ -42,7 +41,8 @@ const STAND_MS = 300
 const GREEN_MS = 250
 const GREENS_MS = 150
 const LEAVE_MS = 1200
-const LEFT_MS = 1500
+/** Where it is always, it is blue again so long after that. */
+const BLUE_MS = 400
 const TILT = 0.3
 /** The dot changes this often; and now and then the smallest arc flickers. */
 const BLINK_MS = 700
@@ -52,9 +52,6 @@ const SIGN: Art = ["...3333333...", ".33.......33.", "3...........3", "....22222
 /** For the black cat and for the white one. */
 const INK: Record<Lamp, readonly [string, string]> = { on: ["#0070f3", "#3291ff"], off: ["#a1a1a1", "#666666"], back: ["#62c073", "#62c073"], dead: ["#da2f35", "#da2f35"], dim: ["#7d1a1e", "#7d1a1e"] }
 
-const clamp = (v: number) => Math.max(0, Math.min(1, v))
-const phase = (t: number, a: number, b: number) => clamp((t - a) / (b - a))
-const soft = (p: number) => 1 - (1 - p) ** 2
 /** Hats: they would stand where the sign does. */
 const isHat = (id: string) => isThing(id) && (THINGS[id] as object) instanceof OnHead
 
@@ -72,58 +69,77 @@ export function drawOffline(frame: Cells, cells: Cells, crown: number, { lit, ti
   for (const [lamp, k] of sparks) for (const side of [-1, 1]) put(middle + side * Math.round(lamp * 2 + 0.7 + k * 0.7), Math.round(dot - lamp * 1.6 + 0.2 * k * k), k < 2 ? "#ffd500" : "#ff990a")
 }
 
+/** As it is by itself: where nothing moves, or before anything does. */
+const LIT: OfflineView = { lit: ["on", "on", "on", "on"], tilt: 0, up: 0, fallen: 0, sparks: [] }
+const OUT: OfflineView = { lit: ["dead", "off", "off", "off"], tilt: TILT, up: 0, fallen: 1, sparks: [] }
+/** The sign as one of the things it wears, so many rows above its place. */
+export function signOf(wear: readonly string[], lift: Readonly<Record<string, number | undefined>>): OfflineView | null {
+  const what = (["wifi", "wifi-off"] as const).find((what) => wear.includes(what))
+  return what ? { ...(what === "wifi" ? LIT : OUT), up: lift[what] ?? 0 } : null
+}
+
+/** Brings the sign to life: from here on it is no more among what the cat wears. */
 export function createOffline() {
-  let online = true
-  let since = 0
-  let wanted = false
-  /** When the sign came, and when it began to go. */
-  let came = Infinity
-  let goes = -Infinity
+  let last: number | null = null
+  let has = false
+  /** Since when it may come down. */
+  let came = -Infinity
+  /** It is out since then, or lit again since then. */
+  let dark = false
+  let out = -Infinity
+  let back = -Infinity
+  let up = HIGH
+  let fallen = 0
 
   return {
-    see(state: Pick<AppState, "online">, now: number) {
-      if (state.online === online) return
-      online = state.online
-      since = now
-    },
-    view(view: CatView, now: number): CatView {
-      if (!online && !wanted && now - since >= GONE_MS) {
-        wanted = true
-        came = now + MAKES_WAY_MS
-        goes = Infinity
-      }
-      if (online && wanted && now - since >= BACK_MS) {
-        wanted = false
-        goes = now
-      }
-      const [t, u] = [now - came, now - goes]
-      if ((!wanted && !(u < LEFT_MS)) || view.gift) return view
-      const wear = view.wear.filter((what) => !isHat(split(what).id))
-      const starts = t < FALL_MS + FALLS_MS + SHAKES_MS
-      const frames = { parcel: { pieces: [], flash: false, ...view.parcel, moving: true } }
-      if (t < 0) return { ...view, wear, ...frames }
+    /** `online` only tells a sign that is taken away because the network is back from one that is not wanted. */
+    view(view: CatView, now: number, online = true): CatView {
+      const passed = now - (last ?? now)
+      last = now
+      const off = view.wear.includes("wifi-off")
+      const on = off || view.wear.includes("wifi")
+      if (on && !has) came = now + MAKES_WAY_MS
+      if (on && off && !dark) out = Math.max(now, came)
+      if (dark && (on ? !off : has && online)) back = now
+      dark = on ? off : dark && !online
+      has = on
+      const [d, u] = [now - out, now - back]
+      const goal = has ? (now >= came ? 0 : HIGH) : u >= LEAVE_MS ? HIGH : 0
+      const step = (from: number, to: number, by: number) => (to > from ? Math.min(to, from + by) : Math.max(to, from - by))
+      up = step(up, goal, (passed * HIGH) / COME_MS)
+      const falls = dark && d >= FALL_MS ? 1 : 0
+      fallen = step(fallen, falls, passed / (falls ? FALLS_MS : STAND_MS))
+
+      const seen = has || up < HIGH
+      if (!seen && !on) return view
+      const wear = view.wear.filter((what) => what !== "wifi" && what !== "wifi-off" && !isHat(split(what).id))
+      const starts = dark && d < FALL_MS + FALLS_MS + SHAKES_MS
+      const lights = !dark && u < LEAVE_MS + BLUE_MS
+      const frames = (up !== goal || fallen !== falls || now < came || starts || lights) && { parcel: { pieces: [], flash: false, ...view.parcel, moving: true } }
+      if (view.gift) return { ...view, wear }
+      if (up >= HIGH) return { ...view, wear, ...frames }
 
       const asleep = view.state === "rest"
       const pressed = view.press !== null
       const tries = !asleep && (pressed || [0, 2, 3].includes(Math.floor((now % TRY_MS) / 100)))
       const lamp = (n: number): Lamp => {
-        if (u >= 0) return u >= GREEN_MS + n * GREENS_MS ? "back" : "off"
-        const out = OUT_MS + (3 - n) * NEXT_MS
-        if (t < out - FLICKER_MS) return "on"
-        if (t < out) return Math.floor(t / 40) % 3 ? "on" : "off"
+        if (!dark) return u < GREEN_MS + n * GREENS_MS ? "off" : lights ? "back" : "on"
+        const at = OUT_MS + (3 - n) * NEXT_MS
+        if (d < at - FLICKER_MS) return "on"
+        if (d < at) return Math.floor(d / 40) % 3 ? "on" : "off"
         if (n === 0) return asleep || Math.floor(now / BLINK_MS) % 2 ? "dead" : "dim"
         return n === 1 && !starts && tries ? "on" : "off"
       }
-      const fallen = u >= 0 ? 1 - soft(phase(u, 0, STAND_MS)) : phase(t, FALL_MS, FALL_MS + FALLS_MS) ** 2
-      const shakes = u < 0 && ((pressed && !asleep && !starts) || (t >= FALL_MS + FALLS_MS && t < FALL_MS + FALLS_MS + SHAKES_MS))
+      const shakes = dark && ((pressed && !asleep && !starts) || (starts && d >= FALL_MS + FALLS_MS))
+      const bends = falls ? fallen ** 2 : fallen
       const offline: OfflineView = {
         lit: [lamp(0), lamp(1), lamp(2), lamp(3)],
-        tilt: fallen * (TILT + (shakes ? 0.1 : 0)),
-        up: 12 * (1 - soft(phase(t, 0, COME_MS)) + phase(u, LEAVE_MS, LEFT_MS) ** 2),
-        fallen,
-        sparks: [1, 2, 3].map((n) => [n, Math.floor((t - OUT_MS - (3 - n) * NEXT_MS) / SPARK_MS)] as const).filter(([, k]) => k >= 0 && k < SPARKS),
+        tilt: bends * (TILT + (shakes ? 0.1 : 0)),
+        up,
+        fallen: bends,
+        sparks: dark ? [1, 2, 3].map((n) => [n, Math.floor((d - OUT_MS - (3 - n) * NEXT_MS) / SPARK_MS)] as const).filter(([, k]) => k >= 0 && k < SPARKS) : [],
       }
-      return { ...view, wear, offline, ...((starts || u >= 0) && frames) }
+      return { ...view, wear, offline, ...frames }
     },
   }
 }

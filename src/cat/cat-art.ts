@@ -11,13 +11,14 @@ import type { FireKind } from "../rules"
 import { deskIn, deskInk, isDesk, type DeskId } from "./desks"
 import { CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
-import { drawOffline, type OfflineView } from "./offline"
+import { drawOffline, signOf, type OfflineView } from "./offline"
+import { BESIDE, STANDS, stickDye } from "./props/stick-art"
 import { EMOTIONS, type EmotionId, type Sketch } from "./emotions"
 import { drawGift, type Gift } from "./gift-art"
 import { PAPER } from "./parcel-art"
 import type { ParcelView } from "./parcel"
 import { COLS, DESK, LEFT, ROWS, TOP, type Cells } from "./grid"
-import { BUCKET, CORN, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type Styled, type Thing, type ThingId } from "./things"
+import { BUCKET, CORN, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type SignalId, type Styled, type Thing, type ThingId } from "./things"
 
 export { CatFire, COLS, ROWS }
 
@@ -81,7 +82,7 @@ const LYING = [
   ".osssssssosffffffo.",
   "..oooooooooooooooo.",
 ]
-export type Accessory = "airpod-left" | "airpod-right" | "mittens" | ThingId | DeskId | Styled
+export type Accessory = "airpod-left" | "airpod-right" | "mittens" | SignalId | ThingId | DeskId | Styled
 /** How far a cup slides down with its ear, when a mouse button holds it. */
 const CUP_DOWN = 1
 /** The bud is greyer inside the ear, the stem goes down the outer side; the other is its mirror. */
@@ -650,6 +651,7 @@ function cellsOf(view: CatView) {
     stamp(BUCKET.art.slice(0, Math.max(0, bucket - 2)), BUCKET.x, row + 2, BUCKET.dye)
   }
   for (const { art, x, y, front, dye = PAPER, beside } of view.parcel?.pieces ?? []) if (front) stamp(beside ? art : art.slice(0, Math.max(0, desk + 1 - y)), x, y, dye)
+  if (wear.includes("usb")) stamp(STANDS, BESIDE, ROWS - STANDS.length - (lift.usb ?? 0), stickDye(true))
   // The front paws are sprites of their own, over everything else. Lying it has none before it.
   front()
   if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top }
@@ -741,7 +743,8 @@ export function frameOf(view: CatView): Cells {
     })
   }
   if (fire) frame = fire.over({ raw: cells.map((c) => (c && c.length > 1 ? "x" : c)), colors: frame, crown, tick }, kind, light)
-  if (view.offline) drawOffline(frame, cells, crown, view.offline, light)
+  const sign = view.offline ?? signOf(view.wear, view.lift ?? {})
+  if (sign) drawOffline(frame, cells, crown, sign, light)
   if (heart !== null && heart < HEART_TICKS) {
     const [x, y] = [LEFT + 9 + (heart % 8 >= 4 ? 1 : 0), top - 5 - Math.floor(heart / 3)]
     const art = heart < 1.5 || heart >= HEART_TICKS - 1.5 ? SMALL_HEART : HEART

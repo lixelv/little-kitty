@@ -36,7 +36,7 @@ impl Sensors for WinSensors {
         &[Event::Always, Event::NewYear, Event::Spring,
  Event::Summer,
  Event::Autumn,
- Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen]
+ Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen, Event::Offline, Event::Drive]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {
@@ -81,6 +81,10 @@ impl Sensors for WinSensors {
 
     fn start_signals(&self, tell: Tell) {
         signals::start(tell);
+    }
+
+    fn drive(&self) -> Option<PathBuf> {
+        signals::drive()
     }
 
     fn clip_changes(&self) -> u64 {

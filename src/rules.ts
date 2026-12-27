@@ -3,12 +3,12 @@ import type { Color } from "./cat/coats"
 import type { DeskId } from "./cat/desks"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
-export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus"
-/** "fire" is what typing fast does to it, "desk" its keyboard. */
-export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk"
+export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive"
+/** "fire" is what typing fast does to it, "desk" its keyboard, "side" what stands beside that. */
+export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk" | "side"
 export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix"
 export type FireId = `fire-${FireKind}`
-export type AccessoryId = "airpods" | "headphones" | "mittens" | "none" | ThingId | DeskId | FireId
+export type AccessoryId = "airpods" | "headphones" | "mittens" | "wifi" | "usb" | "none" | ThingId | DeskId | FireId
 
 /** One line of the list in config.json. */
 export interface AccessoryRule {
@@ -155,8 +155,6 @@ export interface AppState {
   shotsWait: boolean
   layout: Layout | null
   volume: Volume | null
-  /** There is a way out into the network. */
-  online: boolean
   drive: Drive
   timer: Timer | null
   buds: Buds
@@ -211,7 +209,7 @@ export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<EventI
 }
 
 /** The fewer days an event has, the more its look counts. */
-const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "video-fullscreen", "video-playing", "focus", "audio-playing", ...SEASONS]
+const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "offline", "drive", "video-fullscreen", "video-playing", "focus", "audio-playing", ...SEASONS]
 
 /** The conditions of a thing that may have a look of their own, the one that counts first. */
 export const ownDays = ({ when }: AccessoryRule): EventId[] => RAREST.filter((event) => when.includes(event))
@@ -232,11 +230,12 @@ export function roomFor(rules: readonly AccessoryRule[], { id, boxed }: { id: Pr
   return rules.filter((rule) => rule.id === "none" || !rule.parts.some((part) => parts.includes(part)))
 }
 
-/** The accessories as the drawing knows them, a locked style as the plain one. A bud is on the same side as the user's own, as in a mirror. */
-export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything): Accessory[] {
+/** The accessories as the drawing knows them, a locked style as the plain one. A bud is on the same side as the user's own, as in a mirror; without a network its sign is out. */
+export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything, offline = false): Accessory[] {
   return ids.flatMap((id): Accessory[] => {
     if (id === "none" || isFire(id)) return []
     if (id === "airpods") return buds === "both" ? ["airpod-left", "airpod-right"] : [`airpod-${buds}`]
+    if (id === "wifi") return [offline ? "wifi-off" : id]
     const style = rules.find((r) => r.id === id)?.style
     const styled = `${id}-${style}` as Styled
     if (style && opened(styled)) return [styled]

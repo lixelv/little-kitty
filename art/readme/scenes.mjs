@@ -38,13 +38,13 @@ const cmd = (t, code) => typing([[t, "MetaLeft", 260, { meta: true }], [t + 60, 
 const words = (from, every, count, letters = "ASKDLJQPWOEI") => Array.from({ length: count }, (_, i) => [Math.round((from + i * every + ((i * 37) % 5) * 12) / 20) * 20, i % 6 === 5 ? "Space" : `Key${letters[(i * 7 + 3) % letters.length]}`])
 
 /** Nothing has happened on the computer yet. */
-const QUIET = { layout: { language: "en", name: "English", count: 0 }, volume: { level: 0.3, muted: false, count: 0 }, online: true, drive: { state: "none", pulled: 0 }, timer: null }
+const QUIET = { layout: { language: "en", name: "English", count: 0 }, volume: { level: 0.3, muted: false, count: 0 }, drive: { state: "none", pulled: 0 }, timer: null }
 
 /**
  * One cat for the whole scene: a list of {cells, x, y}, a frame every 40 ms.
  * mouse(t) is the pointer in cells from the cat's window, null when it is not there; `at` is where the window is.
  */
-function live({ length, light = false, coat = null, events = [], wear = () => [], kind = null, rest = 1e9, mouse, look, due = null, paused, clip, news, each = () => {}, age = BEFORE, at = () => [0, 0], outfit = (view) => view }) {
+function live({ length, light = false, coat = null, events = [], wear = () => [], kind = null, rest = 1e9, mouse, look, due = null, paused, clip, news, dark, each = () => {}, age = BEFORE, at = () => [0, 0], outfit = (view) => view }) {
   const brain = createBrain(0, () => rest)
   const motion = createMotion()
   const cinema = createCinema(() => 0.12)
@@ -52,7 +52,7 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
   const props = createProps([createTimer(), createSign((label) => lettered(label) ?? []), createVolume(), createDrive()])
   const offline = createOffline()
   let state = QUIET
-  if (news) props.see(state, 0), offline.see(state, 0)
+  if (news) props.see(state, 0)
   const frames = []
   if (clip) parcel.clip({ kind: clip.kind, count: 0, from: "start" }, 0)
   let was = ""
@@ -61,7 +61,7 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
     const now = t + age
     const local = t < 0 ? 0 : t
     for (const { t: when, e } of events) if (when === t) brain.input(e, now), parcel.input(e, now), props.input(e, now)
-    for (const [when, what] of news ?? []) if (when === t) props.see((state = { ...state, ...what }), now), offline.see(state, now)
+    for (const [when, what] of news ?? []) if (when === t) props.see((state = { ...state, ...what }), now)
     clip?.copies.forEach((when, i) => when === t && parcel.clip({ kind: clip.kind, count: i + 1, from: "copy" }, now))
     each(brain, t, now)
     const [ox, oy] = at(local)
@@ -76,7 +76,7 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
       brain.tick(now, !!paused, due && t >= due.from && t < due.from + 6000 ? due.prize : null)
     }
     const bare = { ...outfit(brain.view(now, wear(local), typeof light === "function" ? light(local) : light, kind), t), coat }
-    const { view } = motion(cinema(clip ? parcel.view(bare, now) : news ? offline.view(props.view(bare, now), now) : bare, !!paused?.(local), now), now)
+    const { view } = motion(cinema(clip ? parcel.view(bare, now) : news ? offline.view(props.view({ ...bare, wear: [...bare.wear, ...(dark?.(local) ? ["wifi-off"] : []), ...(state.drive.state !== "none" ? ["usb"] : [])] }, now), now) : bare, !!paused?.(local), now), now)
     if (t < 0 || t % FRAME) continue
     const cells = []
     drawCat({ fillStyle: "", clearRect() {}, fillRect(x, y) { cells.push([x, y, this.fillStyle]) } }, view)
@@ -301,7 +301,7 @@ function fire() {
 function pair(what) {
   const length = 3 * SWAY, tw = 26
   const keys = typing(Array.from({ length: 62 }, (_, i) => [600 + i * 100, `Key${"ASKDLJQP"[(i * 3) % 8]}`, 60]))
-  const own = what === "offline" ? { news: [[0, { online: false }], [11_000, { online: true }]], events: typing([8200, 8440, 8640, 8900, 9100].map((t, i) => [t, `Key${"AKSLD"[i]}`])) } : { kind: what, events: keys }
+  const own = what === "offline" ? { news: [], dark: (t) => t >= 5000 && t < 14_000, events: typing([8200, 8440, 8640, 8900, 9100].map((t, i) => [t, `Key${"AKSLD"[i]}`])) } : { kind: what, events: keys }
   return scene({
     w: 2 * tw, h: 35, length, from: what === "offline" ? 4400 : 0, back: tiled([0, 1], tw, (i) => (i % 2 ? DARK : LIGHT)),
     cats: [0, 1].map((i) => ({ x: i * tw + 2, y: 2, frames: live({ length, light: i % 2 === 1, look: [[0, 0]], ...own }) })),
@@ -341,7 +341,7 @@ function notices() {
   const tiles = [
     { news: [[1500, layout("ru", "русский", 1)], [6000, layout("en", "English", 2)], [11_000, layout("el", "Ελληνικά", 3)], [15_500, layout("en", "English", 4)]] },
     { news: [...[0.4, 0.5, 0.6, 0.7].map((level, i) => [2000 + i * 160, loud(level, i + 1)]), ...[0.6, 0.5, 0.4, 0.3].map((level, i) => [9000 + i * 160, loud(level, i + 5)])] },
-    { news: [[0, { online: false }], [14_000, { online: true }]], events: typing(words(7000, 700, 9)) },
+    { news: [], dark: (t) => t >= 5000 && t < 17_000, events: typing(words(7000, 700, 9)) },
     { news: [[600, glass(1, 5)], [4000, glass(0.75, 4)], [8000, glass(0.5, 3)], [12_000, glass(0.25, 1)], [16_500, { timer: null }]], events: typing(words(2000, 300, 40)) },
   ]
   return scene({
@@ -379,6 +379,17 @@ function life() {
 
 const SCENES = { "hero-dark": () => hero(true), "hero-light": () => hero(false), cats, film, clipboard, wardrobe, box, fire, desks, emotions, notices, life }
 const asked = process.argv.slice(2)
+/** A stick comes, is pressed on and goes. */
+function stick() {
+  const length = 3 * SWAY, tw = 28
+  const hand = (t) => way(t, [[7000, [26, 10]], [8200, [19, 28]], [11_000, [19, 28]], [12_200, [30, 16]]])
+  return scene({
+    w: 2 * tw, h: 35, length, from: 2600, back: tiled([0, 1], tw, (i) => (i % 2 ? DARK : LIGHT)),
+    mice: (t) => (t < 7000 || t > 12_200 ? [] : [0, 1].map((i) => { const [x, y] = hand(t); return x + 2 < tw - 1 ? [x + i * tw + 2, y + 2] : null })),
+    cats: [0, 1].map((i) => ({ x: i * tw + 2, y: 2, frames: live({ length, light: i % 2 === 1, look: [[0, 0]], news: [[1000, { drive: { state: "in", pulled: 0 } }], [13_000, { drive: { state: "none", pulled: 0 } }]] }) })),
+  })
+}
+if (asked.includes("stick")) SCENES.stick = stick
 for (const what of ["storm", "matrix", "offline"]) if (asked.includes(what)) SCENES[what] = () => pair(what)
 const out = {}
 for (const [name, make] of Object.entries(SCENES)) if (!asked.length || asked.includes(name)) {
