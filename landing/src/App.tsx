@@ -8,6 +8,9 @@ import { Cat, type Trick } from "@/components/cat"
 import { DownloadButton } from "@/components/download-button"
 import { FittingRoom } from "@/components/fitting-room"
 import { Gifts } from "@/components/gifts"
+import { Pockets } from "@/components/pockets"
+import { Skins } from "@/components/skins"
+import { Theatre } from "@/components/theatre"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { downloadUrl } from "@/lib/download"
 import { fittingOf, outfit } from "@/lib/fitting"
@@ -75,12 +78,57 @@ function Hero() {
   )
 }
 
+function Coats() {
+  return (
+    <Section title="Семь котиков на выбор" lead="Все живые и все доступны сразу. Поводи по ним курсором или что-нибудь напечатай.">
+      <Skins />
+      <p className="mt-8 max-w-prose text-sm text-muted-foreground">Ещё котик умеет быть чёрным или белым вместе с темой системы.</p>
+    </Section>
+  )
+}
+
+function Films() {
+  return (
+    <Section title="Смотрит и слушает вместе с тобой" lead="Включишь фильм на весь экран, и у котика появится попкорн. Поставишь на паузу, и он тоже подождёт.">
+      <Theatre />
+    </Section>
+  )
+}
+
+function Clipboard() {
+  return (
+    <Section title="Держит то, что ты скопировал" lead="Файл, папка или стикер с текстом сразу у него в лапках. Попробуй прямо здесь.">
+      <Pockets />
+      <p className="mt-4 max-w-prose text-sm text-muted-foreground">
+        В приложении файл или текст можно ещё и вытащить из лапок и перетащить куда нужно. На Windows котик ловит только файлы, а текст видит, когда ты его копируешь.
+      </p>
+    </Section>
+  )
+}
+
+const MORE = [
+  { title: "Засыпает", text: "Через минуту без дела котик зевает и ложится, а ночью ещё быстрее. Пока играет музыка или фильм, не спит." },
+  { title: "Висит за загривок", text: "Возьми его и перенеси, куда удобно. Место он запомнит." },
+  { title: "Снимает один AirPod", text: "Вынешь наушник из уха, и котик снимет такой же. Только на Mac, нужно разрешение на Bluetooth." },
+  { title: "Одевается по случаю", text: "Для каждого события можно выбрать вещь и её цвет: на Новый год, например, варежки красные." },
+  { title: "Не мешает", text: "Включи «Пропускать клики», и мышь будет попадать в окна под ним. Запускается он вместе с системой, это тоже можно выключить." },
+  { title: "Обновляется сам", text: "Замечает новую версию и ставит её, когда ты нажмёшь «Обновить»." },
+]
+
+function More() {
+  return (
+    <Section title="И ещё он" lead="Мелочи, которые замечаешь, когда живёшь с ним.">
+      <Facts of={MORE} className="sm:grid-cols-2 lg:grid-cols-3" />
+    </Section>
+  )
+}
+
 function Fitting() {
   return (
-    <Section title="Переодевается сам" lead="Котик замечает праздники, зиму и музыку. Примерь на него всё, что у него есть.">
+    <Section title="Переодевается сам" lead="Котик замечает праздники, зиму, музыку и кино. Примерь на него всё, что у него есть.">
       <FittingRoom today={TODAY} />
       <p className="mt-4 max-w-prose text-sm text-muted-foreground">
-        В приложении сезонные вещи, наушники, снег и красное пламя есть с самого начала. Что и когда надевать, выбирается в настройках.
+        В приложении все цвета котика, сезонные вещи, наушники, попкорн, снег и красное пламя есть с самого начала. Что и когда надевать, выбирается в настройках.
       </p>
     </Section>
   )
@@ -99,26 +147,37 @@ function Prizes() {
 
 const PRIVACY = [
   { title: "Нажатия не сохраняются", text: "Котик узнаёт о нажатии, двигает лапой и забывает. Ни клавиши, ни слова, ни их число в файл не попадают. Записывается только, сколько минут ты печатал и что за это открылось." },
-  { title: "Пароли", text: "Когда ты вводишь пароль, на Mac система скрывает нажатия и от котика." },
+  { title: "Пароли с клавиатуры", text: "Когда ты вводишь пароль, на Mac система скрывает нажатия и от котика." },
   {
     title: "Нажатия не уходят в интернет",
     text: "В сеть приложение выходит только за новой версией: спрашивает у GitHub, не вышла ли она, и скачивает её, если ты нажмёшь «Обновить». Эта страница тоже никуда не отправляет то, что ты здесь печатаешь.",
   },
-  { title: "Звук никто не слушает", text: "Котик только спрашивает у системы, играет ли сейчас какая-то программа. Сам звук он не записывает." },
+  { title: "Звук никто не слушает", text: "Котик только спрашивает у системы, что играет, музыка или видео, и не стоит ли на паузе. Сам звук он не записывает и названий не узнаёт." },
+  {
+    title: "Скопированное никуда не уходит",
+    text: "Котик смотрит только, что это: файл, несколько файлов или текст. Содержимое он берёт, лишь когда ты бросаешь его на котика или тянешь из лапок, и оно остаётся на компьютере. Текст на стикере не видно. Всё это выключается одной галочкой.",
+  },
+  { title: "Пароли из менеджера", text: "Если менеджер паролей пометил скопированное как пароль, котик его не показывает и не читает." },
 ]
 
 function Privacy() {
   return (
     <Section title="Всё остаётся на твоём компьютере" lead="Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата.">
-      <dl className="grid gap-8 md:grid-cols-2">
-        {PRIVACY.map(({ title, text }) => (
-          <div key={title}>
-            <dt className="font-medium">{title}</dt>
-            <dd className="mt-2 text-muted-foreground">{text}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts of={PRIVACY} className="md:grid-cols-2" />
     </Section>
+  )
+}
+
+function Facts({ of, className }: { of: readonly { title: string; text: string }[]; className: string }) {
+  return (
+    <dl className={cn("grid gap-8", className)}>
+      {of.map(({ title, text }) => (
+        <div key={title}>
+          <dt className="font-medium">{title}</dt>
+          <dd className="mt-2 text-muted-foreground">{text}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -198,8 +257,12 @@ export function App() {
   return (
     <main>
       <Hero />
+      <Coats />
+      <Films />
+      <Clipboard />
       <Fitting />
       <Prizes />
+      <More />
       <Privacy />
       <Install />
     </main>

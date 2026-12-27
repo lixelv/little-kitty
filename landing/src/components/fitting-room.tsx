@@ -49,7 +49,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
       <div className="sticky top-0 z-10 border-b bg-card md:static md:order-last md:border-b-0 md:border-l">
         <div className="flex items-stretch md:sticky md:top-0 md:block">
           <div className="flex shrink-0 items-end justify-center border-r px-2 pt-3 min-[360px]:px-3 md:border-r-0 md:border-b md:pt-8">
-            <Cat wear={wear} kind={kind} {...skin} rush={rush} className="w-[104px] md:w-[242px]" />
+            <Cat wear={wear} kind={kind} {...skin} rush={rush} playback={events.some((id) => id === "audio-playing" || id === "video-fullscreen") ? "playing" : "none"} className="w-[104px] md:w-[242px]" />
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-4 py-3 md:p-5">
             <p aria-live="polite" className="text-sm text-muted-foreground">

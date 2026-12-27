@@ -3,8 +3,9 @@ import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/ca
 import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
 import { createMotion, FRAME_MS } from "@app/cat/motion"
-import type { FireKind, Prize } from "@app/rules"
-import { useEffect, useRef, type PointerEvent } from "react"
+import { createParcel } from "@app/cat/parcel"
+import type { Clip, FireKind, Media, Prize } from "@app/rules"
+import { useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { listenPage, tapCode } from "@/lib/page-input"
 import { useMedia } from "@/lib/use-media"
@@ -32,18 +33,29 @@ interface Props extends Skin {
   rush?: number
   /** Comes in a box as soon as the cat is there. For another box take another cat. */
   gift?: Prize | null
+  /** What plays: as long as it does the cat stays awake, and on a pause it lifts its glasses. */
+  playback?: Media["playback"]
+  /** What was copied. Without it the cat's paws know nothing of the clipboard. */
+  clip?: Clip
+  /** Every time this grows, the cat pastes what it has. */
+  paste?: number
+  /** Something is being dragged over it. */
+  over?: boolean
   onTrick?: (trick: Trick) => void
   className?: string
 }
 
+const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
+
 /** The cat of the app. It hears the keyboard and the mouse of the whole page. */
-export function Cat({ wear, kind, light, coat, rush = 0, gift = null, onTrick, className }: Props) {
+export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback = "none", clip, paste = 0, over = false, onTrick, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useMedia("(prefers-reduced-motion: reduce)")
   const input = useRef<(e: InputEvent) => void>(() => {})
-  const props = useRef({ wear, kind, light, coat, onTrick, still })
+  const props = useRef({ wear, kind, light, coat, playback, onTrick, still })
   const redraw = useRef(() => {})
   const due = useRef(gift)
+  const [parcel] = useState(() => (clip ? createParcel(MAC) : null))
 
   useEffect(() => {
     const el = canvas.current!
@@ -54,19 +66,22 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, onTrick, c
     let next = 0
     const gone = new AbortController()
     const draw = () => {
-      const { wear, kind, light, coat, still, onTrick } = props.current
+      const { wear, kind, light, coat, playback, still, onTrick } = props.current
       const now = performance.now()
-      const view = { ...brain.view(now, wear, light, kind), coat }
+      const paused = playback === "paused"
+      const bare = { ...brain.view(now, wear, light, kind), coat }
+      const view = parcel ? parcel.view(bare, now) : bare
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
-      if (still) return paint(calm(view))
-      const drawn = motion(cinema(view, false, now), now)
+      if (still) return paint(calm({ ...view, film: { paused, bite: null } }))
+      const drawn = motion(cinema(view, paused, now), now)
       paint(drawn.view)
       clearTimeout(next)
       if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)
     }
     input.current = (e) => {
       brain.input(e, performance.now())
+      parcel?.input(e, performance.now())
       const { kind, onTrick } = props.current
       if (e.kind === "key-down" && brain.view(performance.now(), [], false, kind).press !== null) onTrick?.("type")
       if (e.kind === "buttons" && e.held & 3) onTrick?.("ear")
@@ -74,19 +89,19 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, onTrick, c
     }
     redraw.current = draw
     listenPage((e) => input.current(e), gone.signal)
-    addEventListener(
-      "pointermove",
-      (e) => {
-        const box = el.getBoundingClientRect()
-        const scale = APP_WIDTH / box.width
-        brain.pointer((e.clientX - box.left - box.width * 0.39) * scale, (e.clientY - box.top - box.height * 0.5) * scale, performance.now())
-        props.current.onTrick?.("look")
-        draw()
-      },
-      { signal: gone.signal, passive: true },
-    )
+    const follow = (e: MouseEvent) => {
+      const box = el.getBoundingClientRect()
+      const scale = APP_WIDTH / box.width
+      const now = performance.now()
+      brain.pointer((e.clientX - box.left - box.width * 0.39) * scale, (e.clientY - box.top - box.height * 0.5) * scale, now)
+      parcel?.pointer(((e.clientX - box.left) / box.width) * COLS, ((e.clientY - box.top) / box.height) * ROWS, now)
+      props.current.onTrick?.("look")
+      draw()
+    }
+    // While something is dragged there are no moves of the pointer.
+    for (const type of ["pointermove", "dragover"] as const) addEventListener(type, follow, { signal: gone.signal, passive: true })
     const timer = setInterval(() => {
-      if (brain.tick(performance.now(), false, due.current)) due.current = null
+      if (brain.tick(performance.now(), props.current.playback === "playing", due.current)) due.current = null
       draw()
     }, 100)
     draw()
@@ -95,12 +110,28 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, onTrick, c
       clearInterval(timer)
       clearTimeout(next)
     }
-  }, [])
+  }, [parcel])
 
   useEffect(() => {
-    props.current = { wear, kind, light, coat, onTrick, still }
+    props.current = { wear, kind, light, coat, playback, onTrick, still }
     redraw.current()
-  }, [wear, kind, light, coat, onTrick, still])
+  }, [wear, kind, light, coat, playback, onTrick, still])
+
+  useEffect(() => {
+    if (clip) parcel?.clip(clip, performance.now())
+    redraw.current()
+  }, [parcel, clip])
+
+  useEffect(() => {
+    parcel?.over(over)
+    redraw.current()
+  }, [parcel, over])
+
+  useEffect(() => {
+    if (!paste) return
+    parcel?.input({ kind: "key-down", code: "KeyV", repeat: false, meta: MAC, ctrl: !MAC, alt: false }, performance.now())
+    redraw.current()
+  }, [parcel, paste])
 
   useEffect(() => {
     if (!rush || still) return
