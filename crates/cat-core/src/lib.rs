@@ -15,6 +15,6 @@ pub use config::{AccessoryId, AccessoryRule, AudioConfig, Color, Config, Part, S
 pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
 pub use place::{Rect, visible_place};
 pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};
-pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Sensors};
+pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Sensors};
 pub use store::ConfigStore;
 pub use version::{Retry, newer};

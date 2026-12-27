@@ -45,6 +45,22 @@ export type Buds = "both" | "left" | "right"
 /** May the app listen to Bluetooth? Without it nobody knows which bud is in an ear. "unasked": the user has not been asked yet. */
 export type Bluetooth = "unasked" | "denied" | "allowed"
 
+/**
+ * What plays on the computer, the same as `Media` in cat-core. All of it changes together, about once a second.
+ * - "playing" is always the same as the event "audio-playing", whatever plays: music or a film.
+ * - "paused" is what played and may go on; for how long nobody knows, so what waits for it must look right for minutes.
+ *   `medium` is then still what it was. When it is closed, or has been paused for long, it is "none".
+ * - With "none" the rest is "sound" and false.
+ * A film: `medium === "video" && fullscreen`, playing or paused. A video in a window is not `fullscreen`.
+ */
+export interface Media {
+  playback: "none" | "playing" | "paused"
+  /** "sound" also when nobody knows. */
+  medium: "sound" | "video"
+  /** The app that plays has a window over a whole screen. */
+  fullscreen: boolean
+}
+
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 /** What typing opens: an accessory or its style. */
 export type PrizeId = Exclude<AccessoryId, "none"> | Styled
@@ -72,6 +88,7 @@ export interface AppState {
   configError: string | null
   /** The system's events that are on: "always" and those of the calendar are ours. */
   events: EventId[]
+  media: Media
   buds: Buds
   bluetooth: Bluetooth
   /** The events this system can notice. */

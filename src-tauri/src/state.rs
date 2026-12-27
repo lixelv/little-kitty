@@ -4,7 +4,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, AudioTracker, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, PRIZES, Prize, ProgressStore, Sensors};
+use cat_core::{AudioApp, AudioTracker, Bluetooth, Buds, Config, ConfigStore, Event, InputEvent, Media, PRIZES, Prize, ProgressStore, Sensors};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -29,6 +29,7 @@ pub struct AppState {
     config: Config,
     config_error: Option<String>,
     events: Vec<Event>,
+    media: Media,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -55,6 +56,7 @@ struct Opened {
 #[derive(Default)]
 struct Seen {
     events: Vec<Event>,
+    media: Media,
     buds: Buds,
     bluetooth: Bluetooth,
     input_allowed: bool,
@@ -108,6 +110,7 @@ impl Core {
             config,
             config_error,
             events: seen.events.clone(),
+            media: seen.media,
             buds: seen.buds,
             bluetooth: seen.bluetooth,
             supported: SENSORS.supported(),
@@ -289,7 +292,7 @@ pub fn watch(app: AppHandle) {
                 events.push(Event::AirpodsConnected);
             }
             let input_allowed = SENSORS.input_allowed();
-            *lock(&core.seen) = Seen { events, buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
+            *lock(&core.seen) = Seen { events, media: Media::default(), buds: buds.unwrap_or_default(), bluetooth: SENSORS.bluetooth(), input_allowed, playing_apps: playing(&apps) };
             if input_allowed && !listening {
                 let handle = app.clone();
                 let scrolled = Cell::new(None::<Instant>);

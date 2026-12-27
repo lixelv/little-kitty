@@ -45,6 +45,36 @@ pub struct AudioApp {
     pub input: bool,
 }
 
+/// Whether something plays on this computer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Playback {
+    #[default]
+    None,
+    /// The same as the event `AudioPlaying`.
+    Playing,
+    /// What has just played was paused and may go on.
+    Paused,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Medium {
+    /// Only sound; also when nobody knows.
+    #[default]
+    Sound,
+    Video,
+}
+
+/// What plays. The same as `Media` in src/rules.ts, where it says what the pages may count on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Media {
+    pub playback: Playback,
+    pub medium: Medium,
+    /// The app that plays has a window over a whole screen.
+    pub fullscreen: bool,
+}
+
 /// What the page is told about the keyboard and the mouse. Codes are those of the browser's `KeyboardEvent.code`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -85,4 +115,18 @@ pub trait Sensors: Send + Sync + 'static {
     fn secure_input(&self) -> bool;
     /// False without the permission.
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The names that `Media` in src/rules.ts has.
+    #[test]
+    fn the_page_knows_these_names() {
+        let json = |media: Media| serde_json::to_string(&media).unwrap();
+        assert_eq!(json(Media::default()), r#"{"playback":"none","medium":"sound","fullscreen":false}"#);
+        assert_eq!(json(Media { playback: Playback::Playing, medium: Medium::Video, fullscreen: true }), r#"{"playback":"playing","medium":"video","fullscreen":true}"#);
+        assert_eq!(serde_json::to_string(&Playback::Paused).unwrap(), r#""paused""#);
+    }
 }
