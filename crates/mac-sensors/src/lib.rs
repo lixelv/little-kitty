@@ -6,6 +6,7 @@ mod bluetooth;
 mod buds;
 mod clipboard;
 mod drives;
+mod focus;
 mod input;
 mod layout;
 mod network;
@@ -32,6 +33,9 @@ impl Sensors for MacSensors {
         &[
             Event::Always,
             Event::NewYear,
+            Event::Spring,
+            Event::Summer,
+            Event::Autumn,
             Event::Winter,
             Event::KnowledgeDay,
             Event::Halloween,
@@ -39,6 +43,7 @@ impl Sensors for MacSensors {
             Event::VideoPlaying,
             Event::VideoFullscreen,
             Event::AirpodsConnected,
+            Event::Focus,
         ]
     }
 
@@ -65,6 +70,14 @@ impl Sensors for MacSensors {
             return None;
         }
         buds::in_ears(&models)
+    }
+
+    fn focus(&self, wanted: bool) -> bool {
+        if wanted {
+            return focus::is_on();
+        }
+        focus::forget();
+        false
     }
 
     fn bluetooth(&self) -> Bluetooth {

@@ -72,11 +72,15 @@ pub enum AccessoryId {
     Cactus,
     Sushi,
     Toaster,
+    Wreath,
+    StrawHat,
+    MapleLeaf,
     Scarf,
     BowTie,
     Bell,
     /// With the glasses for the cinema.
     Popcorn,
+    Mask,
     /// It burns, or snow falls on it, or it turns to ice.
     FireRed,
     FireBlue,
@@ -255,7 +259,8 @@ mod tests {
         let on = |event: Event| Config::default().accessories.into_iter().filter(|rule| rule.when.contains(&event)).map(|rule| rule.id).collect::<Vec<_>>();
         use AccessoryId::*;
         assert_eq!(on(Event::NewYear), [SantaHat, Mittens]);
-        assert_eq!(on(Event::Winter), [Mittens, Scarf, FireSnow]);
+        assert_eq!(on(Event::Winter), [Mittens, FireSnow, Scarf]);
+        assert_eq!([Event::Spring, Event::Summer, Event::Autumn, Event::Focus].map(on), [[Wreath], [StrawHat], [MapleLeaf], [Mask]]);
         assert_eq!(on(Event::Always), [FireRed, None, Crown]);
         let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
         assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear, Some(Style::Red))])));

@@ -123,6 +123,19 @@ class Glasses extends Thing {
     super.draw((art, x, y) => stamp(art, x, y, GLASSES), pose, up)
   }
 }
+/** Over the nose and the mouth. On a chin that lies on the keyboard only its top is seen. */
+class Mask extends Thing {
+  fit({ top, desk, lies }: Pose) {
+    return { art: this.art.slice(0, lies ? desk - top - MASK_ROW : undefined), y: MASK_ROW }
+  }
+
+  override draw(stamp: (art: Art, x: number, y: number, dye?: Dye) => void, pose: Pose, up = 0) {
+    super.draw((art, x, y) => stamp(art, x, y, MASK), pose, up)
+  }
+}
+const MASK_ROW = 7
+const MASK: Dye = { b: ["#99ceff", "#99ceff"], B: ["#52a8ff", "#52a8ff"], e: ["#ededed", "#8f8f8f"] }
+
 const GLASSES: Dye = { u: ["#ededed", "#454545"], R: same("#ff6166"), b: BLUE }
 export const BUCKET = { x: 4, art: ["xrwrwrwrx", "xrwrwrwrx", ".xwrwrwx.", ".xwrwrwx.", ".xxxxxxx."], dye: { x: ["#000000", "#8f8f8f"], r: same("#da2f35"), w: same("#ffffff") } satisfies Dye }
 /** The corn over its edge, and one piece of it. */
@@ -130,6 +143,7 @@ export const CORN = { art: [".a.cb.bc.", "acbacbacb"], piece: ["ab"], dye: { a: 
 
 export const THINGS = {
   popcorn: new Glasses("Попкорн и очки", 2, ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."]),
+  mask: new Mask("Медицинская маска", 1, ["e...bbb...e", ".ebbbbbbbe.", "..BBBBBBB..", "...bbbbb..."]),
   "santa-hat": new OnHead("Новогодняя шапка", 3, ["...xxx..", "..xhhxx.", ".xhhhhwx", ".wwwww.."]),
   "graduation-cap": new OnHead("Шапка выпускника", 1, [".....x.....", "...xxCxx...", ".xxCCCCCxx.", "xCCCCqCCCCx", ".xxCCCCCxqx", "...CCCCC.q.", "...CCCCC.qq"]),
   pumpkin: new OnHead("Тыква", 1, [".....EE....", "..xxxExxx..", ".xQQqQQqQx.", "xQQqQQQqQQx", "xQQqQQQqQQx", ".xQQqQqQQx.", "..QQQQQQQ.."]),
@@ -155,6 +169,9 @@ export const THINGS = {
   cactus: new OnHead("Кактус", 3, ["...t...", "..EJE..", "E.EJE..", "E.EJE.E", "EEEJE.E", "..EJEEE", "..EJE..", ".QQQQQ.", "..QQQ.."]),
   sushi: new OnHead("Суши", 1, ["..HHHJHHH..", ".HwHHJHHwH.", "HHwHHJHHwHH", "wwwwwJwwwww", ".wwwwJwwww."]),
   toaster: new OnHead("Тостер", 1, ["..xQQQQQx..", "..QqqqqqQ..", "..QqqqqqQ..", "..QqqqqqQ..", ".xxxxxxxxx.", "xgggggggggx", "xgwggggggCx", "xgwgggggggx", ".GGGGGGGGG."]),
+  wreath: new OnHead("Венок", 0, [".....tw......", "..wtEqqEtw...", ".tqqtJJwqqwt.", ".EtwEEJEtwEJ.", "..J...E...J.."], 2),
+  "straw-hat": new OnHead("Соломенная шляпа", -1, ["....xxxxxxx....", "...xqqqqqqqx...", "...xqQqQqQqx...", "...xhhhhhhhx...", ".xxqQqQqQqQqxx.", "xqqqqqqqqqqqqqx", ".xxxxxxxxxxxxx."], 2),
+  "maple-leaf": new OnHead("Кленовый лист", 2, ["....Q....", ".Q.QQQ.Q.", "QQQQhQQQQ", ".QhQhQhQ.", "..QhhhQ..", ".QQQhQQQ.", "....h...."], 1),
   crown: new OnHead("Корона", 3, ["x.x.x.x", "xqxqxqx", "xqqqqqx", "xqqqqqx", "xQmlmQx", ".xxxxx."], 1),
   scarf: new Scarf("Шарф", 1, ["xhhhhhhhhhx", ".xhhhhhhhx.", "..xxxxhhhx.", ".....xwwwx.", ".....xhhhx.", ".....xwwwx."], ["xhhhhhhhhhx", ".xhhhhhwwx."], "Красный", {
     // Of the other cat's colour, with stripes of its own.

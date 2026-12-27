@@ -2,7 +2,7 @@ import type { Accessory } from "./cat/cat-art"
 import type { Color } from "./cat/coats"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
-export type EventId = "always" | "new-year" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected"
+export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus"
 /** "fire" is what typing fast does to it. */
 export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire"
 export type FireKind = "red" | "blue" | "snow" | "ice"
@@ -19,6 +19,9 @@ export interface AccessoryRule {
   /** How it looks while one of its conditions holds, if not as usual; null is as it did at first. */
   styles?: Partial<Record<EventId, Style | null>>
 }
+
+/** They follow one another all year round: what is worn only for them gives way to what was chosen by hand. */
+export const SEASONS: readonly EventId[] = ["spring", "summer", "autumn", "winter"]
 
 /** A cell of the drawing is 3, 4 or 6 points. */
 export type Size = "small" | "normal" | "large"
@@ -162,13 +165,13 @@ export interface AppState {
 /** December and the first ten days of January. */
 const newYear = (date: Date) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 10)
 
-/** December, January and February. */
-const winter = (date: Date) => [11, 0, 1].includes(date.getMonth())
+/** By whole months, the winter from December. */
+const seasonOf = (date: Date): EventId => (["winter", "spring", "summer", "autumn"] as const)[Math.floor(((date.getMonth() + 1) % 12) / 3)]
 
 export function activeEvents(system: readonly EventId[], date: Date): Set<EventId> {
   const active = new Set<EventId>(["always", ...system])
   if (newYear(date)) active.add("new-year")
-  if (winter(date)) active.add("winter")
+  active.add(seasonOf(date))
   if (date.getMonth() === 8 && date.getDate() === 1) active.add("knowledge-day")
   if (date.getMonth() === 9 && date.getDate() >= 29) active.add("halloween")
   return active
@@ -197,7 +200,7 @@ export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<EventI
 }
 
 /** The fewer days an event has, the more its look counts. */
-const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "video-fullscreen", "video-playing", "audio-playing", "winter"]
+const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "video-fullscreen", "video-playing", "focus", "audio-playing", ...SEASONS]
 
 /** The conditions of a thing that may have a look of their own, the one that counts first. */
 export const ownDays = ({ when }: AccessoryRule): EventId[] => RAREST.filter((event) => when.includes(event))

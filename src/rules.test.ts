@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 
 import list from "./accessories.json"
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, type AccessoryRule, type EventId, type Prize, type Progress } from "./rules"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, SEASONS, type AccessoryRule, type EventId, type Prize, type Progress } from "./rules"
 
 const rules: AccessoryRule[] = [
   { id: "airpods", parts: ["ears"], when: ["airpods-connected"] },
@@ -21,6 +21,11 @@ test("December", () => {
 
 test("the hat's first and last days", () => {
   expect(["2026-11-30", "2026-12-01", "2027-01-10", "2027-01-11"].map((day) => wear([], day).length)).toEqual([0, 1, 1, 0])
+})
+
+test("every day is in one season", () => {
+  const season = (day: string) => [...activeEvents([], new Date(`${day}T12:00`))].filter((event) => SEASONS.includes(event))
+  expect(["2027-02-28", "2027-03-01", "2027-05-31", "2027-06-01", "2027-08-31", "2027-09-01", "2027-11-30", "2027-12-01"].map(season)).toEqual([["winter"], ["spring"], ["spring"], ["summer"], ["summer"], ["autumn"], ["autumn"], ["winter"]])
 })
 
 test("nothing under `none` is worn, and the crown is once it is above", () => {
@@ -84,7 +89,11 @@ test("a new cat over the year", () => {
   expect(newCat("2026-12-26", ["audio-playing"])).toEqual({ wear: ["headphones-mono", "mittens-red", "scarf"], fire: "snow" })
   // After the holidays the mittens are plain again.
   expect(newCat("2027-01-11")).toEqual({ wear: ["mittens", "scarf"], fire: "snow" })
-  expect(newCat("2027-03-01")).toEqual({ wear: [], fire: "red" })
+  expect(newCat("2027-03-01")).toEqual({ wear: ["wreath"], fire: "red" })
+  expect(newCat("2027-07-01").wear).toEqual(["straw-hat"])
+  expect(newCat("2027-10-01").wear).toEqual(["maple-leaf"])
+  expect(newCat("2027-07-01", ["focus"]).wear).toEqual(["mask", "straw-hat"])
+  expect(newCat("2027-07-01", ["focus", "video-fullscreen"]).wear).toEqual(["popcorn", "straw-hat"])
   expect(newCat("2027-09-01").wear).toEqual(["graduation-cap"])
   expect(newCat("2027-10-31").wear).toEqual(["pumpkin"])
 })

@@ -390,7 +390,8 @@ pub fn watch(app: AppHandle) {
             let core = app.state::<Core>();
             lock(&core.store).reload();
             lock(&core.timer).reload();
-            let ignore = core.config().audio.ignore;
+            let config = core.config();
+            let ignore = config.audio.ignore;
             let apps = SENSORS.audio_apps();
             let mut events = Vec::new();
             let player = if audio.asks(&apps, &ignore) {
@@ -406,6 +407,9 @@ pub fn watch(app: AppHandle) {
             let buds = SENSORS.airpods();
             if buds.is_some() {
                 events.push(Event::AirpodsConnected);
+            }
+            if SENSORS.focus(config.accessories.iter().any(|rule| rule.when.contains(&Event::Focus))) {
+                events.push(Event::Focus);
             }
             let input_allowed = SENSORS.input_allowed();
             *lock(&core.seen) = Seen {

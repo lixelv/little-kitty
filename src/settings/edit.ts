@@ -1,5 +1,5 @@
 import { isThing, type Style } from "../cat/things"
-import type { AccessoryId, AccessoryRule, Config, EventId, Part } from "../rules"
+import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type EventId, type Part } from "../rules"
 
 /* What the settings do to config.json. Each gives a new copy. */
 
@@ -36,9 +36,11 @@ export function chosen(rules: readonly AccessoryRule[], part: Part): AccessoryId
 export function choose(rules: readonly AccessoryRule[], part: Part, id: AccessoryId | null): AccessoryRule[] {
   if (id === null) return rules.map((r) => (r.id !== "none" && r.parts.includes(part) ? never(r, "always") : r))
   const picked = wearAlways(rules, rules.find((r) => r.id === id)!)
-  // Under `none` nothing is worn: it comes up, but not over what the holidays, the winter and music bring.
-  const [at, end] = [id, "none"].map((what) => picked.findIndex((r) => r.id === what))
-  return end >= 0 && at > end ? move(picked, at, end) : picked
+  const at = picked.findIndex((r) => r.id === id)
+  // Under `none` nothing is worn: it comes up, over what only a season brings, but not over the holidays and music.
+  const seasonal = (r: AccessoryRule) => shares(picked[at], r) && r.when.length > 0 && r.when.every((event) => SEASONS.includes(event))
+  const to = picked.findIndex((r) => r.id === "none" || seasonal(r))
+  return to >= 0 && at > to ? move(picked, at, to) : picked
 }
 
 /** How a thing looks on such a day, or as a rule. The same look as usual is no look of its own. */

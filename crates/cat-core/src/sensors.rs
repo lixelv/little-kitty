@@ -11,6 +11,9 @@ use crate::{ClipKind, Signal};
 pub enum Event {
     Always,
     NewYear,
+    Spring,
+    Summer,
+    Autumn,
     Winter,
     /// The first of September.
     KnowledgeDay,
@@ -22,6 +25,8 @@ pub enum Event {
     VideoPlaying,
     VideoFullscreen,
     AirpodsConnected,
+    /// "Do Not Disturb", or another Focus.
+    Focus,
 }
 
 /// Which AirPods are in the ears; both also when nobody knows.
@@ -173,6 +178,10 @@ pub trait Sensors: Send + Sync + 'static {
     fn shows(&self, source: &Source) -> Shows;
     /// The AirPods connected to this computer. None if there are none, or if it is known that neither is in an ear.
     fn airpods(&self) -> Option<Buds>;
+    /// Is a Focus on? Asked every second; when nothing is worn for it, it is not `wanted`, and nobody need listen.
+    fn focus(&self, _wanted: bool) -> bool {
+        false
+    }
     fn bluetooth(&self) -> Bluetooth;
     /// The system asks the user.
     fn request_bluetooth(&self);

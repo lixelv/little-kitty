@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 
-import { activeEvents, asToday, drawnAs, lookOn, openedBy, type AccessoryRule, type Config } from "../rules"
+import list from "../accessories.json"
+import { activeEvents, asToday, drawnAs, lookOn, openedBy, worn, type AccessoryId, type AccessoryRule, type Config, type Part } from "../rules"
 import { choose, chosen, move, setIgnored, setStyle, toggleEvent } from "./edit"
 
 const rules: AccessoryRule[] = [
@@ -61,6 +62,19 @@ test("what is under `none` is not chosen, and choosing it brings it up", () => {
   expect(ids(crowned)).toEqual(["headphones", "santa-hat", "sprout", "airpods", "scarf", "crown", "none"])
   // The order that the user gave stays.
   expect(ids(choose(wardrobe, "top", "sprout"))).toEqual(ids(wardrobe))
+})
+
+test("what is chosen by hand is over what the season brings, not over a holiday", () => {
+  const wears = (part: Part, id: AccessoryId, date: string) => {
+    const on = worn(choose(list as AccessoryRule[], part, id), activeEvents([], new Date(`${date}T12:00`)))
+    return on.filter((id) => (list as AccessoryRule[]).find((rule) => rule.id === id)!.parts.includes(part))
+  }
+  expect(wears("top", "ushanka", "2027-07-01")).toEqual(["ushanka"])
+  expect(wears("top", "crown", "2027-07-01")).toEqual(["crown"])
+  expect(wears("neck", "bow-tie", "2027-01-20")).toEqual(["bow-tie"])
+  expect(wears("fire", "fire-blue", "2027-01-20")).toEqual(["fire-blue"])
+  expect(wears("fire", "fire-red", "2027-01-20")).toEqual(["fire-red"])
+  expect(wears("top", "ushanka", "2026-12-31")).toEqual(["santa-hat"])
 })
 
 test("nothing is nothing on that part alone, and holidays come all the same", () => {
