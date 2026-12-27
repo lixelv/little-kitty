@@ -15,6 +15,7 @@ import { PAPER } from "./parcel-art"
 import { createProps } from "./props"
 import { createDrive } from "./props/drive"
 import { createSign } from "./props/sign"
+import { createTimer } from "./props/timer"
 import { createVolume } from "./props/volume"
 import { appearanceOf, type Appearance } from "./sticker"
 
@@ -27,7 +28,7 @@ const motion = createMotion()
 const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
 /** What comes first is seen first. */
-const props = createProps([createSign(), createVolume(), createDrive()])
+const props = createProps([createTimer(), createSign(), createVolume(), createDrive()])
 const dino = createDino()
 /** Points in a cell of the window: the user chooses its size. */
 const cell = () => innerWidth / COLS
@@ -126,7 +127,7 @@ setInterval(() => {
   const due = state?.prizes.find(({ id }) => id === state!.progress.due)
   felt++
   // While somebody chooses a face it does not sleep, and nothing new comes.
-  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open, palette.open ? undefined : due)
+  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open || !!state?.timer?.rang, palette.open ? undefined : due)
   if (prize) void invoke("take_prize", { prize })
   draw()
 }, 100)
@@ -151,16 +152,18 @@ async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
 let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> } | null = null
 /** So far, in points, it is still a click. */
 const CLICK = 3
-addEventListener("pointermove", (e) => {
+// Not `pointerdown` and the rest: the system keeps the release after a drag to itself, and WebKit then tells of no new press.
+addEventListener("mousemove", (e) => {
   if (!pressed || Math.hypot(e.clientX - pressed.at[0], e.clientY - pressed.at[1]) < CLICK) return
   const { what } = pressed
   pressed = null
   if (e.buttons & 1) void give(what)
 })
-addEventListener("pointerup", () => (pressed = null))
+addEventListener("mouseup", () => (pressed = null))
 
-addEventListener("pointerdown", (e) => {
+addEventListener("mousedown", (e) => {
   if (e.button !== 0) return
+  if (state?.timer?.rang) void invoke("stop_timer")
   if (palette.open) void invoke("close_palette")
   const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell()))
   if (what) {

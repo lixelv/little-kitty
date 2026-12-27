@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use cat_core::{
     AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors,
-    Signals, Volume,
+    Signals, Timer, TimerStore, TimerView, Volume,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, follow, palette, panel, tray};
+use crate::{autostart, bubble, follow, palette, panel, timers, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -41,6 +41,7 @@ pub struct AppState {
     volume: Option<Volume>,
     online: bool,
     drive: Drive,
+    timer: Option<TimerView>,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -85,6 +86,7 @@ pub struct Core {
     /// The last screenshot, for as long as the cat holds it.
     shot: Mutex<Option<PathBuf>>,
     signals: Mutex<Signals>,
+    timer: Mutex<TimerStore>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
@@ -95,7 +97,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore) -> Core {
+    pub fn new(store: ConfigStore, progress: ProgressStore, timer: TimerStore) -> Core {
         Core {
             store: Mutex::new(store),
             progress: Mutex::new(progress),
@@ -104,6 +106,7 @@ impl Core {
             clip: Mutex::default(),
             shot: Mutex::default(),
             signals: Mutex::default(),
+            timer: Mutex::new(timer),
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
@@ -137,6 +140,7 @@ impl Core {
             volume,
             online,
             drive,
+            timer: lock(&self.timer).view(timers::now()),
             buds: seen.buds,
             bluetooth: seen.bluetooth,
             supported: SENSORS.supported(),
@@ -159,6 +163,7 @@ pub fn tell(app: &AppHandle) {
         return;
     }
     let click_through = state.config.click_through;
+    let said = before.as_ref().and_then(|b| b.timer.clone());
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
         let _ = autostart::set(state.config.autostart);
@@ -170,7 +175,7 @@ pub fn tell(app: &AppHandle) {
             let _ = app.run_on_main_thread(move || follow::resize(&handle));
         }
         if before.config.hidden != state.config.hidden {
-            for window in [panel::LABEL, palette::LABEL].iter().filter_map(|label| app.get_webview_window(label)) {
+            for window in [panel::LABEL, palette::LABEL, bubble::LABEL].iter().filter_map(|label| app.get_webview_window(label)) {
                 let _ = window.set_content_protected(state.config.hidden);
             }
         }
@@ -182,7 +187,26 @@ pub fn tell(app: &AppHandle) {
             tray::show_click_through(&handle, click_through);
         });
     }
+    if said != state.timer {
+        let (handle, timer) = (app.clone(), state.timer.clone());
+        let _ = app.run_on_main_thread(move || {
+            tray::show_timer(&handle, timer.is_some());
+            bubble::say(&handle, timer.as_ref());
+        });
+    }
     let _ = app.emit("state", state);
+}
+
+/// After so long the cat reminds, instead of what was set before.
+pub fn set_timer(app: &AppHandle, wait: Duration, text: Option<&str>) -> Result<(), String> {
+    lock(&app.state::<Core>().timer).set(Timer::new(timers::now(), wait, text))?;
+    tell(app);
+    Ok(())
+}
+
+pub fn stop_timer(app: &AppHandle) {
+    lock(&app.state::<Core>().timer).stop();
+    tell(app);
 }
 
 /// Asks GitHub for a newer version. The pages see that it is being asked only when the user did it: without a network
@@ -365,6 +389,7 @@ pub fn watch(app: AppHandle) {
         loop {
             let core = app.state::<Core>();
             lock(&core.store).reload();
+            lock(&core.timer).reload();
             let ignore = core.config().audio.ignore;
             let apps = SENSORS.audio_apps();
             let mut events = Vec::new();

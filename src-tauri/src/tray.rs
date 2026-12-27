@@ -1,8 +1,10 @@
 //! The menu, by the clock and on the cat, and the settings it opens.
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use std::time::Duration;
+
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
 
 use crate::panel;
 use crate::state::{self, Core};
@@ -10,17 +12,30 @@ use crate::state::{self, Core};
 struct CatMenu {
     menu: Menu<Wry>,
     click_through: CheckMenuItem<Wry>,
+    /// To stop the timer, when there is one.
+    stop: MenuItem<Wry>,
     /// In the menu only when there is a newer version.
     update: MenuItem<Wry>,
 }
 
+/// Minutes in the menu.
+const WAITS: [u64; 4] = [5, 10, 25, 45];
+const WAIT: &str = "wait-";
+
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", "Настройки…", true, None::<&str>)?;
     let click_through = CheckMenuItem::with_id(app, "click-through", "Пропускать клики", true, false, None::<&str>)?;
+    let timer = Submenu::new(app, "Таймер", true)?;
+    for minutes in WAITS {
+        timer.append(&MenuItem::with_id(app, format!("{WAIT}{minutes}"), format!("{minutes} минут"), true, None::<&str>)?)?;
+    }
+    let remind = MenuItem::with_id(app, "remind", "Напомнить…", true, None::<&str>)?;
+    let stop = MenuItem::with_id(app, "stop-timer", "Остановить", false, None::<&str>)?;
+    timer.append_items(&[&PredefinedMenuItem::separator(app)?, &remind, &stop])?;
     let quit = MenuItem::with_id(app, "quit", "Выход", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&settings, &click_through, &PredefinedMenuItem::separator(app)?, &quit])?;
+    let menu = Menu::with_items(app, &[&settings, &timer, &click_through, &PredefinedMenuItem::separator(app)?, &quit])?;
     let update = MenuItem::with_id(app, "update", "", true, None::<&str>)?;
-    app.manage(CatMenu { menu: menu.clone(), click_through, update });
+    app.manage(CatMenu { menu: menu.clone(), click_through, stop, update });
     let icon = TrayIconBuilder::new();
     #[cfg(target_os = "macos")]
     let icon = icon.icon_templated(tauri::include_image!("icons/tray.png"));
@@ -30,16 +45,22 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     icon.tooltip("LittleKitty")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => open_settings(app),
+            "settings" => open_settings(app, None),
+            "remind" => open_settings(app, Some("remind")),
+            "stop-timer" => state::stop_timer(app),
             "click-through" => toggle_click_through(app),
             "update" => {
                 // They show how it goes.
-                open_settings(app);
+                open_settings(app, None);
                 let app = app.clone();
                 std::thread::spawn(move || state::install(&app));
             }
             "quit" => app.exit(0),
-            _ => {}
+            id => {
+                if let Some(minutes) = id.strip_prefix(WAIT).and_then(|minutes| minutes.parse::<u64>().ok()) {
+                    let _ = state::set_timer(app, Duration::from_secs(minutes * 60), None);
+                }
+            }
         })
         .build(app)?;
     Ok(())
@@ -48,6 +69,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 pub fn show_click_through(app: &AppHandle, on: bool) {
     if let Some(item) = app.try_state::<CatMenu>() {
         let _ = item.click_through.set_checked(on);
+    }
+}
+
+pub fn show_timer(app: &AppHandle, on: bool) {
+    if let Some(item) = app.try_state::<CatMenu>() {
+        let _ = item.stop.set_enabled(on);
     }
 }
 
@@ -75,17 +102,18 @@ fn toggle_click_through(app: &AppHandle) {
     if state::save(app, config).is_err() {
         // The menu has already ticked it. The settings say what is wrong with the file.
         show_click_through(app, was);
-        open_settings(app);
+        open_settings(app, None);
     }
 }
 
-pub fn open_settings(app: &AppHandle) {
+/// `page` is one of those in settings.tsx, None whichever was open.
+pub fn open_settings(app: &AppHandle, page: Option<&'static str>) {
     let app = app.clone();
     // On Windows a window that is made while an event is handled waits for that event, and so for ever.
     if cfg!(windows) {
-        std::thread::spawn(move || show_settings(&app));
+        std::thread::spawn(move || show_settings(&app, page));
     } else {
-        show_settings(&app);
+        show_settings(&app, page);
     }
 }
 
@@ -95,13 +123,16 @@ fn bring_up(window: &WebviewWindow) {
     let _ = window.set_focus();
 }
 
-fn show_settings(app: &AppHandle) {
+fn show_settings(app: &AppHandle, page: Option<&str>) {
     const LABEL: &str = "settings";
     if let Some(window) = app.get_webview_window(LABEL) {
+        if let Some(page) = page {
+            let _ = app.emit_to(LABEL, "page", page);
+        }
         return bring_up(&window);
     }
     // Shown once it is drawn: an empty white window would flash in the dark.
-    let _ = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("settings.html".into()))
+    let _ = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App(page.map_or("settings.html".into(), |page| format!("settings.html#{page}").into())))
         .title("Настройки котика")
         .inner_size(480., 640.)
         .min_inner_size(400., 400.)

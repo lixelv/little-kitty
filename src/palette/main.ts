@@ -154,17 +154,18 @@ async function give(tile: Tile) {
 
 /** Pressed on a tile, where; it is taken once the pointer moves. */
 let pressed: { at: readonly [number, number]; tile: Tile } | null = null
-addEventListener("pointerdown", (e) => {
+// Not `pointerdown`: see cat/main.ts.
+addEventListener("mousedown", (e) => {
   const tile = e.button === 0 && tiles.find(({ element }) => element.contains(e.target as Node))
   pressed = tile ? { at: [e.clientX, e.clientY], tile } : null
 })
-addEventListener("pointermove", (e) => {
+addEventListener("mousemove", (e) => {
   if (!pressed || !(e.buttons & 1) || Math.hypot(e.clientX - pressed.at[0], e.clientY - pressed.at[1]) < STILL_HAND) return
   const { tile } = pressed
   pressed = null
   void give(tile)
 })
-addEventListener("pointerup", () => (pressed = null))
+addEventListener("mouseup", () => (pressed = null))
 addEventListener("contextmenu", (e) => e.preventDefault())
 
 formatButton.addEventListener("click", () => {

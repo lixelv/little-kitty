@@ -66,9 +66,9 @@ pub fn look(app: &AppHandle) -> Value {
 
 /// Only on the main thread.
 pub fn show(app: &AppHandle) {
-    let Some((cat, area, scale)) = follow::beside_cat(app, SIZE) else { return };
+    let Some((cat, area, scale)) = follow::beside_cat(app, SIZE, 1.) else { return };
     *lock(&app.state::<Palette>().open) = Some(Open { area, cat, scale, spot: None, pressed: true });
-    panel::show_palette(app, (area.x, area.y));
+    panel::show_at(app, LABEL, SIZE, (area.x, area.y));
     let _ = app.emit_to(panel::LABEL, "palette", Felt { open: true, feels: None });
 }
 
@@ -76,7 +76,7 @@ pub fn close(app: &AppHandle) {
     if lock(&app.state::<Palette>().open).take().is_none() {
         return;
     }
-    panel::hide_palette(app);
+    panel::hide(app, LABEL);
     let _ = app.emit_to(LABEL, "hover", None::<(f64, f64)>);
     let _ = app.emit_to(panel::LABEL, "palette", Felt { open: false, feels: None });
 }

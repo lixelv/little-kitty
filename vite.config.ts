@@ -9,5 +9,5 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**", "**/crates/**", "**/target/**"] } },
   // WebKit of macOS 14.
-  build: { target: "safari17", rolldownOptions: { input: ["cat.html", "settings.html", "palette.html"] } },
+  build: { target: "safari17", rolldownOptions: { input: ["cat.html", "settings.html", "palette.html", "bubble.html"] } },
 })

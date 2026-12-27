@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use cat_core::{Config, Sensors};
 use serde_json::Value;
@@ -6,7 +7,7 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State};
 
 use crate::state::{self, AppState, Core, SENSORS};
-use crate::{follow, palette, panel, tray, update};
+use crate::{bubble, follow, palette, panel, tray, update};
 
 #[tauri::command]
 pub fn get_state(core: State<'_, Core>) -> AppState {
@@ -90,6 +91,25 @@ pub fn grab(count: u32) {
 #[tauri::command]
 pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
     panel::give(&app, state::shot(&app), &picture, place)
+}
+
+#[tauri::command]
+pub fn set_timer(app: AppHandle, minutes: u32, text: Option<String>) -> Result<(), String> {
+    if !(1..=24 * 60).contains(&minutes) {
+        return Err("Можно от одной минуты до суток.".into());
+    }
+    state::set_timer(&app, Duration::from_secs(u64::from(minutes) * 60), text.as_deref())
+}
+
+#[tauri::command]
+pub fn stop_timer(app: AppHandle) {
+    state::stop_timer(&app);
+}
+
+/// The bubble's page has written what there is to say, and this is its size in points.
+#[tauri::command]
+pub fn show_bubble(app: AppHandle, wide: f64, tall: f64) {
+    bubble::show(&app, wide, tall);
 }
 
 /// A right click on the cat, that looks like this.

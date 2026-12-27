@@ -8,17 +8,18 @@ import { createParcel } from "./parcel"
 import { createProps, type Prop } from "./props"
 import { createDrive } from "./props/drive"
 import { createSign } from "./props/sign"
+import { createTimer } from "./props/timer"
 import { createVolume } from "./props/volume"
 
-type News = Partial<Pick<AppState, "layout" | "volume" | "drive">>
+type News = Partial<Pick<AppState, "layout" | "volume" | "drive" | "timer">>
 const key = (code: string): InputEvent => ({ kind: "key-down", code, repeat: false, meta: false, ctrl: false, alt: false })
 const label = (text: string) => [text === "РУ" ? "#.#" : "###"]
-const quiet: News = { layout: { language: "ru", name: "русский", count: 0 }, volume: { level: 0.5, muted: false, count: 0 }, drive: { state: "none", pulled: 0 } }
+const quiet: News = { layout: { language: "ru", name: "русский", count: 0 }, volume: { level: 0.5, muted: false, count: 0 }, drive: { state: "none", pulled: 0 }, timer: null }
 interface Stage { tell: (news: News) => void; press: (code: string) => void; copy: () => void; brain: ReturnType<typeof createBrain> }
 
 /** The whole cat with its things, every 20 ms. */
 function play(until: number, each: (stage: Stage, t: number) => void, { rest = 60_000, first = {} as News, light = false } = {}) {
-  const [brain, parcel, motion, props] = [createBrain(0, () => rest), createParcel(true), createMotion(), createProps([createSign(label), createVolume(), createDrive()])]
+  const [brain, parcel, motion, props] = [createBrain(0, () => rest), createParcel(true), createMotion(), createProps([createTimer(), createSign(label), createVolume(), createDrive()])]
   let state = { ...quiet, ...first } as AppState
   const frames: { t: number; view: CatView; moving: boolean }[] = []
   parcel.clip({ kind: "none", count: 1, from: "start" }, 0)
@@ -137,7 +138,7 @@ test("one that was there before the cat stands there at once, and pulled out it 
 })
 
 test("the eyes are seen over whatever it holds", () => {
-  const all: News[] = [english, { volume: { level: 1, muted: false, count: 1 } }, { volume: { level: 0, muted: false, count: 1 } }, { drive: { state: "in", pulled: 0 } }]
+  const all: News[] = [english, { timer: { left: 0, share: 0, text: null, rang: true } }, { timer: { left: 0, share: 0, text: "чай", rang: true } }, { timer: { left: 5, share: 1, text: null, rang: false } }, { volume: { level: 1, muted: false, count: 1 } }, { volume: { level: 0, muted: false, count: 1 } }, { drive: { state: "in", pulled: 0 } }]
   for (const news of all) for (const light of [false, true]) {
     const { frames } = play(6000, ({ tell }, t) => t === 1000 && tell(news), { light })
     for (const { view, t } of frames) if (view.eyes === "open") {
@@ -158,4 +159,38 @@ test("only the first in order is seen", () => {
   const copied = { ...view, parcel: { pieces: [{ art: ["x"], x: 9, y: 20, front: true }], flash: false, moving: false } }
   expect(createProps([holds(1)]).view(copied, 0).parcel!.pieces.map(({ x }) => x)).toEqual([9])
   expect(createProps([holds(1, { urgent: true })]).view(copied, 0).parcel!.pieces.map(({ x }) => x)).toEqual([1])
+})
+
+test("the sand runs with the minutes, and nothing moves meanwhile", () => {
+  const timer = (left: number): News => ({ timer: { left, share: left / 25, text: null, rang: false } })
+  const { pieces, at } = play(5000, ({ tell }, t) => {
+    if (t === 1000) tell(timer(25))
+    if (t === 2000) tell(timer(12))
+    if (t === 3000) tell(timer(1))
+  })
+  const sand = (t: number) => pieces(t)[0].art.map((line, r) => [...line].filter((c) => c === "s").length * (r < 5 ? 1 : 0)).reduce((a, b) => a + b)
+  expect(pieces(1500)).toMatchObject([{ beside: true }])
+  expect(sand(1500)).toBeGreaterThan(sand(2500))
+  expect(sand(2500)).toBeGreaterThan(sand(3500))
+  expect(sand(3500)).toBeGreaterThan(0)
+  expect(at(4000).moving).toBe(false)
+})
+
+test("the time is up: it jumps, and holds a mug or the glass over anything else until it is told", () => {
+  for (const text of [null, "чай"]) {
+    const { frames, pieces, at } = play(9000, ({ tell, copy }, t) => {
+      if (t === 1000) tell({ timer: { left: 0, share: 0, text, rang: true } })
+      if (t === 3000) copy()
+      if (t === 8000) tell({ timer: null })
+    })
+    expect(frames.filter(({ t, view }) => view.act?.kind === "startle" && t > 2000)).toEqual([])
+    expect(at(1200).view.act?.kind).toBe("startle")
+    for (const t of [2500, 4000, 7900]) {
+      expect(pieces(t).length, `${t}`).toBe(1)
+      expect(pieces(t)[0].art.join("").includes("r"), `${t}`).toBe(text !== null)
+      expect(at(t).view.hands).not.toBeNull()
+    }
+    expect(at(2500).moving).toBe(false)
+    expect(at(8500).view.hands ?? null).toBeNull()
+  }
 })

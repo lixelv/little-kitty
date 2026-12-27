@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
 use tauri_nspanel::ManagerExt;
 
 use crate::panel::{self, LABEL};
-use crate::{palette, state};
+use crate::{bubble, palette, state};
 
 /// Where the window was left, in window.json: its top left corner, in points.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -66,11 +66,12 @@ pub fn mouse(_: &AppHandle) -> Option<(f64, f64)> {
     Some(pointer(screens(MainThreadMarker::new()?, false).first()?.h))
 }
 
-/// The cat, a place of this size beside it, and how many units there are in a point. Only on the main thread.
-pub fn beside_cat(app: &AppHandle, size: (f64, f64)) -> Option<(Rect, Rect, f64)> {
+/// The cat, a place of this size beside it, and how many units there are in a point. `upper` is how much of the cat it stands beside,
+/// from the top. Only on the main thread.
+pub fn beside_cat(app: &AppHandle, size: (f64, f64), upper: f64) -> Option<(Rect, Rect, f64)> {
     let mtm = MainThreadMarker::new()?;
     let cat = from_top(app.get_webview_panel(LABEL).ok()?.as_panel().frame(), screens(mtm, false).first()?.h);
-    let (x, y) = beside(cat, size, &screens(mtm, true));
+    let (x, y) = beside(Rect { h: cat.h * upper, ..cat }, size, &screens(mtm, true));
     Some((cat, Rect { x, y, w: size.0, h: size.1 }, 1.))
 }
 
@@ -133,6 +134,7 @@ impl Watch {
         }
 
         if before.is_some_and(|(_, was)| was != window) {
+            bubble::place(app);
             self.moved = Some(Instant::now());
         } else if self.moved.is_some_and(|at| at.elapsed() >= SETTLED) {
             self.moved = None;

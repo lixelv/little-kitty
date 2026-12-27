@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
@@ -9,6 +10,7 @@ import { setIgnored } from "./edit"
 import { comes } from "./names"
 import { Preview } from "./preview"
 import { ProgressCard } from "./progress-card"
+import { Remind } from "./remind"
 import { Tiles } from "./tiles"
 import { useAppState } from "./use-app-state"
 import { useLight } from "./use-light"
@@ -18,7 +20,7 @@ const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…
 
 const SIZES: Record<Size, string> = { small: "маленький", normal: "обычный", large: "большой" }
 
-type Page = "main" | "when" | "more"
+type Page = "main" | "when" | "remind" | "more"
 
 /** A line that leads to another page. */
 const Link = ({ title, onGo, children }: { title: string; onGo: () => void; children: ReactNode }) => (
@@ -31,12 +33,18 @@ const Link = ({ title, onGo, children }: { title: string; onGo: () => void; chil
 export function Settings() {
   const state = useAppState()
   const system = useLight()
-  const [page, setPage] = useState<Page>("main")
+  const [page, setPage] = useState<Page>(() => (location.hash === "#remind" ? "remind" : "main"))
   const [failure, setFailure] = useState<string | null>(null)
   /** What was just chosen: shown at once, until the app has it. */
   const [ahead, setAhead] = useState<Config | null>(null)
   // The file was put right: what was said about it is over.
   useEffect(() => setFailure(null), [state?.configError])
+
+  // The menu leads to one of them.
+  useEffect(() => {
+    const listening = listen<Page>("page", ({ payload }) => setPage(payload))
+    return () => void listening.then((stop) => stop())
+  }, [])
 
   /** The main page is found where it was left, the others begin at the top. */
   const left = useRef(0)
@@ -141,6 +149,15 @@ export function Settings() {
       </main>
     )
 
+  if (page === "remind")
+    return (
+      <main key={page} className="page">
+        {back("Напомнить")}
+        {notices}
+        <Remind timer={state.timer} mac={navigator.userAgent.includes("Mac")} onSet={(minutes, text) => void run("set_timer", { minutes, text })} onStop={() => void run("stop_timer")} />
+      </main>
+    )
+
   if (page === "more")
     return (
       <main key={page} className="page">
@@ -224,6 +241,9 @@ export function Settings() {
           <p className="hint under">Котика видишь только ты: на снимках экрана, в записи и когда показываешь экран на звонке, его нет.</p>
         </section>
       </fieldset>
+      <Link title="Напомнить" onGo={() => go("remind")}>
+        {state.timer ? (state.timer.rang ? "Время вышло" : `Осталось минут: ${state.timer.left}`) : "Песочные часы и слова, которые котик скажет"}
+      </Link>
       <Link title="Дополнительно" onGo={() => go("more")}>
         Звук и секрет
       </Link>

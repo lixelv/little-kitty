@@ -99,6 +99,15 @@ export interface Drive {
   pulled: number
 }
 
+/** The only timer, the same as `TimerView` in cat-core: it changes once a minute. `left` is in minutes, a begun one is whole; `share` of the
+ *  sand is still above; `rang`: the time is up, and nobody has pressed on the cat yet. */
+export interface Timer {
+  left: number
+  share: number
+  text: string | null
+  rang: boolean
+}
+
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 /** What typing opens: an accessory or its style. */
 export type PrizeId = Exclude<AccessoryId, "none"> | Styled
@@ -135,6 +144,7 @@ export interface AppState {
   /** There is a way out into the network. */
   online: boolean
   drive: Drive
+  timer: Timer | null
   buds: Buds
   bluetooth: Bluetooth
   /** The events this system can notice. */

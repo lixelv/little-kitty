@@ -7,7 +7,7 @@ use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask, tauri_panel};
 
-use crate::palette;
+use crate::{bubble, palette};
 use crate::state::Core;
 
 pub const LABEL: &str = "cat";
@@ -65,23 +65,30 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64
         .build()
 }
 
-/// Out of sight until `show_palette`. Only on the main thread.
+/// Out of sight until `show_at`. Only on the main thread.
 pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
     build(app, palette::LABEL, "palette.html", palette::SIZE, (0., 0.))?.hide();
     Ok(())
 }
 
-pub fn show_palette(app: &AppHandle, place: (f64, f64)) {
-    if let (Some(window), Ok(panel)) = (app.get_webview_window(palette::LABEL), app.get_webview_panel(palette::LABEL)) {
+/// The same; its page says how large it is.
+pub fn make_bubble(app: &AppHandle) -> tauri::Result<()> {
+    build(app, bubble::LABEL, "bubble.html", (240., 120.), (0., 0.))?.hide();
+    Ok(())
+}
+
+pub fn show_at(app: &AppHandle, label: &str, size: (f64, f64), place: (f64, f64)) {
+    if let (Some(window), Ok(panel)) = (app.get_webview_window(label), app.get_webview_panel(label)) {
+        let _ = window.set_size(LogicalSize::new(size.0, size.1));
         let _ = window.set_position(LogicalPosition::new(place.0, place.1));
         panel.show();
     }
 }
 
-pub fn hide_palette(app: &AppHandle) {
+pub fn hide(app: &AppHandle, label: &'static str) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        if let Ok(panel) = handle.get_webview_panel(palette::LABEL) {
+        if let Ok(panel) = handle.get_webview_panel(label) {
             panel.hide();
         }
     });

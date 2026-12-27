@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use cat_core::Config;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::palette;
+use crate::{bubble, palette};
 use crate::state::Core;
 
 pub const LABEL: &str = "cat";
@@ -43,24 +43,33 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64)) -> tauri::R
         .build()
 }
 
-/// Out of sight until `show_palette`. A window made while a call of a page is handled would wait for that call, and so for ever.
-pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
+/// Out of sight until `show_at`. A window made while a call of a page is handled would wait for that call, and so for ever.
+fn make(app: &AppHandle, label: &'static str, page: &'static str, size: (f64, f64)) -> tauri::Result<()> {
     let app = app.clone();
-    std::thread::spawn(move || build(&app, palette::LABEL, "palette.html", palette::SIZE));
+    std::thread::spawn(move || build(&app, label, page, size));
     Ok(())
 }
 
-pub fn show_palette(app: &AppHandle, place: (f64, f64)) {
-    if let Some(window) = app.get_webview_window(palette::LABEL) {
+pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
+    make(app, palette::LABEL, "palette.html", palette::SIZE)
+}
+
+/// Its page says how large it is; here it is the least that Windows makes.
+pub fn make_bubble(app: &AppHandle) -> tauri::Result<()> {
+    make(app, bubble::LABEL, "bubble.html", (40., 30.))
+}
+
+pub fn show_at(app: &AppHandle, label: &str, size: (f64, f64), place: (f64, f64)) {
+    if let Some(window) = app.get_webview_window(label) {
         // First onto the screen whose size of a point it is to have.
         let _ = window.set_position(PhysicalPosition::new(place.0, place.1));
-        let _ = window.set_size(LogicalSize::new(palette::SIZE.0, palette::SIZE.1));
+        let _ = window.set_size(LogicalSize::new(size.0, size.1));
         let _ = window.show();
     }
 }
 
-pub fn hide_palette(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(palette::LABEL) {
+pub fn hide(app: &AppHandle, label: &str) {
+    if let Some(window) = app.get_webview_window(label) {
         let _ = window.hide();
     }
 }
