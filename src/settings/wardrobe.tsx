@@ -37,7 +37,7 @@ export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onC
           value={always === null ? "none" : homeOf(ruleOf(always)) === part ? always : null}
           other={always ? nameOf(always) : undefined}
           tiles={[
-            { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} low={part === "neck" || part === "paws" || part === "desk"} /> },
+            { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} low={part === "desk" ? "desk" : part === "neck" || part === "paws"} /> },
             ...things.map((rule) => {
               const locked = !opened(rule.id as PrizeId)
               return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }

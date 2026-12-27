@@ -15,7 +15,7 @@ export interface Portrait {
   /** The whole cat, not only the part with the thing. */
   whole?: boolean
   /** Look below the eyes. By itself it looks at what the cat wears. */
-  low?: boolean
+  low?: boolean | "desk"
   /** Only the shape of the thing. */
   locked?: boolean
 }
@@ -24,6 +24,8 @@ export interface Portrait {
 const SIZE = 17
 const HEAD = 2
 const BODY = 11
+/** All of the keyboard. */
+const BOARD = ROWS - SIZE
 const SHADE = "#8f8f8f"
 /** So many ticks until it burns as it should. */
 const LIT = 45
@@ -45,12 +47,12 @@ function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
 
 const isLow = (one: Accessory) => {
   const { id } = split(one)
-  return id === "mittens" || isDesk(id) || (isThing(id) && THINGS[id] instanceof OnNeck)
+  return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck)
 }
 
-export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, low = wear.some(isLow), locked = false }: Portrait) {
+export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, low = wear.some(isDesk) ? "desk" : wear.some(isLow), locked = false }: Portrait) {
   const { width, height } = portraitSize(whole)
-  const up = whole ? 0 : low ? BODY : HEAD
+  const up = whole ? 0 : low === "desk" ? BOARD : low ? BODY : HEAD
   ctx.clearRect(0, 0, width, height)
   const paint = (drawn: ReturnType<typeof cells>, colorOf = (cell: (typeof drawn)[number]) => cell[2]) => {
     for (const cell of drawn) {

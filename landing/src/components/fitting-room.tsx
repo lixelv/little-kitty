@@ -96,7 +96,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
                 value={now === undefined ? "none" : here ? now : null}
                 other={now && nameOf(now)}
                 tiles={[
-                  { id: "none", title: bareOf(part), picture: <Portrait {...skin} whole={part === "fire"} low={part === "neck" || part === "paws" || part === "desk"} /> },
+                  { id: "none", title: bareOf(part), picture: <Portrait {...skin} whole={part === "fire"} low={part === "desk" ? "desk" : part === "neck" || part === "paws"} /> },
                   ...things.map((rule) => ({
                     id: rule.id,
                     title: nameOf(rule.id),
