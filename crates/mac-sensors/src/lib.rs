@@ -5,16 +5,24 @@ mod audio;
 mod bluetooth;
 mod buds;
 mod clipboard;
+mod drives;
 mod input;
+mod layout;
+mod network;
 mod player;
 mod screen;
+mod volume;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
+use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
 pub use clipboard::{drag_file, drag_out};
+
+/// To whom the sensors tell what happens.
+type Tell = Arc<dyn Fn(Signal) + Send + Sync>;
 
 pub struct MacSensors;
 
@@ -74,6 +82,13 @@ impl Sensors for MacSensors {
 
     fn stop_input(&self) {
         input::stop();
+    }
+
+    fn start_signals(&self, tell: Tell) {
+        layout::start(tell.clone());
+        volume::start(tell.clone());
+        network::start(tell.clone());
+        drives::start(tell);
     }
 
     fn clip_changes(&self) -> u64 {

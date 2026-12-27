@@ -1,11 +1,11 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
 use std::cell::Cell;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{AudioApp, Bluetooth, Buds, Clip, ClipTracker, Config, ConfigStore, Event, InputEvent, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors};
+use cat_core::{AudioApp, Bluetooth, Buds, Clip, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, PRIZES, Prize, ProgressStore, Sensors, Signals, Volume};
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
 use serde::Serialize;
@@ -32,6 +32,10 @@ pub struct AppState {
     events: Vec<Event>,
     media: Media,
     clip: Clip,
+    layout: Option<Layout>,
+    volume: Option<Volume>,
+    online: bool,
+    drive: Drive,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -72,6 +76,7 @@ pub struct Core {
     pressed: Mutex<Vec<Duration>>,
     seen: Mutex<Seen>,
     clip: Mutex<ClipTracker>,
+    signals: Mutex<Signals>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
@@ -89,6 +94,7 @@ impl Core {
             pressed: Mutex::default(),
             seen: Mutex::default(),
             clip: Mutex::default(),
+            signals: Mutex::default(),
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
@@ -109,6 +115,7 @@ impl Core {
             let progress = store.progress();
             Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
         };
+        let Signals { layout, volume, online, drive } = lock(&self.signals).clone();
         let seen = lock(&self.seen);
         AppState {
             config,
@@ -116,6 +123,10 @@ impl Core {
             events: seen.events.clone(),
             media: seen.media,
             clip: lock(&self.clip).clip(),
+            layout,
+            volume,
+            online,
+            drive,
             buds: seen.buds,
             bluetooth: seen.bluetooth,
             supported: SENSORS.supported(),
@@ -267,6 +278,17 @@ pub fn look_at_clip(app: &AppHandle) {
     if new {
         tell(app);
     }
+}
+
+/// Tells the pages at once of what the system tells at once.
+pub fn listen(app: &AppHandle) {
+    let app = app.clone();
+    SENSORS.start_signals(Arc::new(move |signal| {
+        let news = lock(&app.state::<Core>().signals).hear(signal);
+        if news {
+            tell(&app);
+        }
+    }));
 }
 
 /// Something was dropped on the cat: from now on it is in the clipboard.

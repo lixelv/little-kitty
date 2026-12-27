@@ -63,6 +63,7 @@ fn main() {
             panel::open(app.handle(), follow::first_place(app.handle(), &place))?;
             tray::create(app.handle())?;
             follow::watch(app.handle().clone(), place);
+            state::listen(app.handle());
             state::watch(app.handle().clone());
             update::watch(app.handle().clone());
             Ok(())

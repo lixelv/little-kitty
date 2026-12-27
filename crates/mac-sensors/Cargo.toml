@@ -8,11 +8,12 @@ publish.workspace = true
 cat-core = { path = "../cat-core" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 dispatch2 = { version = "0.3.1", default-features = false, features = ["std"] }
 objc2 = { version = "0.6.5", default-features = false, features = ["std"] }
 objc2-core-bluetooth = { version = "0.3.2", default-features = false, features = ["std", "CBAdvertisementData", "CBCentralManager", "CBManager", "CBPeer", "CBPeripheral", "CBUUID", "dispatch2"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSGeometry", "NSProcessInfo", "NSString", "NSURL", "NSValue"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSGeometry", "NSLocale", "NSProcessInfo", "NSString", "NSURL", "NSValue"] }
 objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
-objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString", "CFDate", "CFMachPort", "CFRunLoop"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString", "CFDate", "CFMachPort", "CFRunLoop"] }
 objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGEvent", "CGEventTypes", "CGDirectDisplay", "CGError", "CGWindow"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "libc", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSGraphicsContext", "NSImage", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSRunningApplication", "NSView", "NSWindow"] }

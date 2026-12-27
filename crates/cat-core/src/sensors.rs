@@ -1,8 +1,9 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ClipKind;
+use crate::{ClipKind, Signal};
 
 /// What an accessory can be worn at. `Always` and those of the calendar are the page's own; a system reports the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -183,6 +184,8 @@ pub trait Sensors: Send + Sync + 'static {
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
     /// The permission was taken back: what listened is dead for good, and `start_input` may be called once it is given again.
     fn stop_input(&self) {}
+    /// Tells what happens around the cat, from any thread, and first how things are. Called once, on the main thread.
+    fn start_signals(&self, tell: Arc<dyn Fn(Signal) + Send + Sync>);
     /// The clipboard's own number of what is in it: another one after every copy.
     fn clip_changes(&self) -> u64;
     /// Without looking at the contents. None while somebody else holds the clipboard: ask again.

@@ -7,6 +7,7 @@ mod keycodes;
 mod place;
 mod progress;
 mod sensors;
+mod signals;
 mod store;
 mod version;
 
@@ -18,5 +19,6 @@ pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
 pub use place::{Rect, beside, resized, visible_place};
 pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};
 pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Player, Sensors, Shows, Source};
+pub use signals::{Drive, Layout, Signal, Signals, Stick, Volume, is_stick};
 pub use store::ConfigStore;
 pub use version::{Retry, newer};

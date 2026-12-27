@@ -5,14 +5,19 @@ mod audio;
 mod clipboard;
 mod input;
 mod player;
+mod signals;
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
+use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 pub use clipboard::{drag_file, drag_out};
 pub use input::{any_button, left_button};
+
+/// To whom the sensors tell what happens.
+type Tell = Arc<dyn Fn(Signal) + Send + Sync>;
 
 pub struct WinSensors;
 
@@ -68,6 +73,10 @@ impl Sensors for WinSensors {
 
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         input::start(on)
+    }
+
+    fn start_signals(&self, tell: Tell) {
+        signals::start(tell);
     }
 
     fn clip_changes(&self) -> u64 {
