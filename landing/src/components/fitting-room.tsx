@@ -2,7 +2,7 @@ import { COLORS, skinOf, type Color } from "@app/cat/coats"
 import type { Style } from "@app/cat/things"
 import { drawnAs, fireIn, type AccessoryId, type EventId, type Part } from "@app/rules"
 import { homeOf } from "@app/settings/edit"
-import { looksOf, nameOf, PARTS } from "@app/settings/names"
+import { bareOf, looksOf, nameOf, PARTS } from "@app/settings/names"
 import { useState } from "react"
 
 import { Cat } from "@/components/cat"
@@ -15,11 +15,15 @@ import { useMedia } from "@/lib/use-media"
 
 const EVENTS: { id: EventId; name: string }[] = [
   { id: "new-year", name: "Новый год" },
+  { id: "spring", name: "Весна" },
+  { id: "summer", name: "Лето" },
+  { id: "autumn", name: "Осень" },
   { id: "winter", name: "Зима" },
   { id: "knowledge-day", name: "1 сентября" },
   { id: "halloween", name: "Хэллоуин" },
   { id: "audio-playing", name: "Играет музыка" },
   { id: "video-fullscreen", name: "Видео на весь экран" },
+  { id: "focus", name: "«Не беспокоить»" },
   { id: "airpods-connected", name: "Подключены AirPods" },
 ]
 
@@ -76,7 +80,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <p className="mt-2 text-sm text-muted-foreground">Котик сам надевает то, что для этого полагается. Звонки и уведомления музыкой не считаются, AirPods он замечает только на Mac.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Котик сам надевает то, что для этого полагается. Звонки и уведомления музыкой не считаются, AirPods и «Не беспокоить» он замечает только на Mac.</p>
         </div>
         {(Object.keys(PARTS) as Part[]).map((part) => {
           const things = RULES.filter((rule) => rule.id !== "none" && homeOf(rule) === part)
@@ -92,7 +96,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
                 value={now === undefined ? "none" : here ? now : null}
                 other={now && nameOf(now)}
                 tiles={[
-                  { id: "none", title: nameOf("none"), picture: <Portrait {...skin} whole={part === "fire"} low={part === "neck" || part === "paws"} /> },
+                  { id: "none", title: bareOf(part), picture: <Portrait {...skin} whole={part === "fire"} low={part === "neck" || part === "paws" || part === "desk"} /> },
                   ...things.map((rule) => ({
                     id: rule.id,
                     title: nameOf(rule.id),
