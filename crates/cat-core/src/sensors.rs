@@ -181,6 +181,8 @@ pub trait Sensors: Send + Sync + 'static {
     fn secure_input(&self) -> bool;
     /// False without the permission.
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
+    /// The permission was taken back: what listened is dead for good, and `start_input` may be called once it is given again.
+    fn stop_input(&self) {}
     /// The clipboard's own number of what is in it: another one after every copy.
     fn clip_changes(&self) -> u64;
     /// Without looking at the contents. None while somebody else holds the clipboard: ask again.

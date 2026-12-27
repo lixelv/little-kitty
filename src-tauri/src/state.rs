@@ -348,6 +348,12 @@ pub fn watch(app: AppHandle) {
                     send(&handle, event);
                 }));
             }
+            if !input_allowed && listening {
+                SENSORS.stop_input();
+                listening = false;
+                // Whatever was held will not be let go.
+                send(&app, InputEvent::Reset);
+            }
             // In a password field macOS gives no keys, releases neither.
             let was = std::mem::replace(&mut secure, SENSORS.secure_input());
             if secure && !was {

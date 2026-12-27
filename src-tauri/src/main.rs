@@ -25,7 +25,7 @@ fn main() {
     // Started once more: the icon by the clock may be hidden or unnoticed. macOS tells of it by `Reopen`.
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app)));
-    builder
+    let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::save_config,
@@ -56,8 +56,6 @@ fn main() {
             }
         })
         .setup(|app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let folder = app.path().app_data_dir()?;
             app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json"))));
             app.manage(palette::Palette::default());
@@ -71,14 +69,21 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("the app could not start")
-        .run(|app, event| match event {
-            RunEvent::Exit => state::save_progress(app),
-            // Closing the settings is not quitting.
-            #[cfg(windows)]
-            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-            #[cfg(target_os = "macos")]
-            RunEvent::Reopen { .. } => tray::open_settings(app),
-            _ => {}
-        });
+        .expect("the app could not start");
+    // Before it runs: in `setup` it is too late, the icon has already blinked in the Dock.
+    #[cfg(target_os = "macos")]
+    let app = {
+        let mut app = app;
+        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+        app
+    };
+    app.run(|app, event| match event {
+        RunEvent::Exit => state::save_progress(app),
+        // Closing the settings is not quitting.
+        #[cfg(windows)]
+        RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => tray::open_settings(app),
+        _ => {}
+    });
 }

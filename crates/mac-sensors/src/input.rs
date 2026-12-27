@@ -2,7 +2,7 @@
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::ptr::NonNull;
-use std::sync::mpsc;
+use std::sync::{Mutex, PoisonError, mpsc};
 use std::thread;
 
 use cat_core::{InputEvent, Modifiers, code_of, key_down};
@@ -90,19 +90,33 @@ impl Tap {
 }
 
 unsafe extern "C-unwind" fn callback(_: CGEventTapProxy, kind: CGEventType, event: NonNull<CGEvent>, tap: *mut c_void) -> *mut CGEvent {
-    // SAFETY: `tap` is the leaked `Tap` of `start`, used on this thread alone; the event lives for the call.
+    // SAFETY: `tap` is the `Tap` of `start`, used on this thread alone; the event lives for the call.
     unsafe { (*tap.cast::<Tap>()).take(kind, event.as_ref()) };
     event.as_ptr()
 }
 
-/// Listens on a thread of its own, for as long as the app lives. False without the permission.
+/// The run loop of the thread that listens.
+struct Listening(CFRetained<CFRunLoop>);
+// SAFETY: the only thing done to it from another thread is `CFRunLoop::stop`, which may be called from any.
+unsafe impl Send for Listening {}
+
+static LISTENING: Mutex<Option<Listening>> = Mutex::new(None);
+
+/// Ends the thread of `start`: a tap whose permission was taken back does not come to life again.
+pub fn stop() {
+    if let Some(Listening(run_loop)) = LISTENING.lock().unwrap_or_else(PoisonError::into_inner).take() {
+        run_loop.stop();
+    }
+}
+
+/// Listens on a thread of its own, until `stop`. False without the permission.
 pub fn start(on: Box<dyn Fn(InputEvent) + Send>) -> bool {
     if !allowed() {
         return false;
     }
     let (tell, started) = mpsc::channel();
     thread::spawn(move || {
-        let tap: &'static Tap = Box::leak(Box::new(Tap { port: OnceCell::new(), modifiers: RefCell::default(), buttons: Cell::new(0), on }));
+        let tap = Box::new(Tap { port: OnceCell::new(), modifiers: RefCell::default(), buttons: Cell::new(0), on });
         let kinds = [
             CGEventType::KeyDown,
             CGEventType::KeyUp,
@@ -114,7 +128,7 @@ pub fn start(on: Box<dyn Fn(InputEvent) + Send>) -> bool {
             CGEventType::ScrollWheel,
         ];
         let mask = kinds.iter().fold(0u64, |mask, kind| mask | 1 << kind.0);
-        // SAFETY: the callback has the right signature, and `tap` is never freed.
+        // SAFETY: the callback has the right signature, and `tap` is freed only after the port is invalid.
         let port = unsafe {
             CGEvent::tap_create(
                 CGEventTapLocation::SessionEventTap,
@@ -134,8 +148,13 @@ pub fn start(on: Box<dyn Fn(InputEvent) + Send>) -> bool {
         run_loop.add_source(Some(&source), unsafe { kCFRunLoopCommonModes });
         CGEvent::tap_enable(&port, true);
         let _ = tap.port.set(port);
+        *LISTENING.lock().unwrap_or_else(PoisonError::into_inner) = Some(Listening(run_loop));
         let _ = tell.send(true);
         CFRunLoop::run();
+        // No more calls after this, so what they use may go.
+        if let Some(port) = tap.port.get() {
+            port.invalidate();
+        }
     });
     started.recv().unwrap_or(false)
 }

@@ -72,6 +72,10 @@ impl Sensors for MacSensors {
         input::start(on)
     }
 
+    fn stop_input(&self) {
+        input::stop();
+    }
+
     fn clip_changes(&self) -> u64 {
         clipboard::changes()
     }

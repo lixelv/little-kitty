@@ -58,7 +58,8 @@ pub fn key_down(code: &'static str, repeat: bool, flags: u64) -> InputEvent {
     InputEvent::KeyDown { code, repeat, meta: flags & COMMAND != 0, ctrl: flags & CONTROL != 0, alt: flags & ALT != 0 }
 }
 
-/// macOS reports modifiers as "the flags changed", without saying whether the key went down or up.
+/// macOS reports modifiers as "the flags changed", without saying whether the key went down or up. A keyboard sets a bit for
+/// each side; a program that types for the user may not, then the twins are told apart by what was held.
 #[derive(Default)]
 pub struct Modifiers {
     held: Vec<u16>,
@@ -66,11 +67,15 @@ pub struct Modifiers {
 
 impl Modifiers {
     pub fn changed(&mut self, keycode: u16, flags: u64) -> Option<InputEvent> {
-        let flag = match keycode {
-            54 | 55 => COMMAND,
-            56 | 60 => SHIFT,
-            58 | 61 => ALT,
-            59 | 62 => CONTROL,
+        let (flag, side, twin) = match keycode {
+            55 => (COMMAND, 0x8, 0x10),
+            54 => (COMMAND, 0x10, 0x8),
+            56 => (SHIFT, 0x2, 0x4),
+            60 => (SHIFT, 0x4, 0x2),
+            58 => (ALT, 0x20, 0x40),
+            61 => (ALT, 0x40, 0x20),
+            59 => (CONTROL, 0x1, 0x2000),
+            62 => (CONTROL, 0x2000, 0x1),
             _ => return None,
         };
         let code = code_of(keycode)?;
@@ -78,7 +83,8 @@ impl Modifiers {
         if let Some(at) = was {
             self.held.remove(at);
         }
-        if flags & flag == 0 || was.is_some() {
+        let down = if flags & (side | twin) != 0 { flags & side != 0 } else { flags & flag != 0 && was.is_none() };
+        if !down {
             return Some(InputEvent::KeyUp { code });
         }
         self.held.push(keycode);
@@ -161,6 +167,30 @@ mod tests {
         m.changed(55, COMMAND);
         m.reset();
         assert!(matches!(m.changed(55, COMMAND), Some(InputEvent::KeyDown { .. })));
+    }
+
+    // macOS tells the side, too: no need to remember what was held.
+    #[test]
+    fn a_missed_release_does_not_turn_the_next_press_around() {
+        for (keycode, code, flag, side) in [
+            (59, "ControlLeft", CONTROL, 0x1),
+            (62, "ControlRight", CONTROL, 0x2000),
+            (56, "ShiftLeft", SHIFT, 0x2),
+            (60, "ShiftRight", SHIFT, 0x4),
+            (55, "MetaLeft", COMMAND, 0x8),
+            (54, "MetaRight", COMMAND, 0x10),
+            (58, "AltLeft", ALT, 0x20),
+            (61, "AltRight", ALT, 0x40),
+        ] {
+            let mut m = Modifiers::default();
+            for _ in 0..2 {
+                let down = m.changed(keycode, flag | side);
+                assert!(matches!(down, Some(InputEvent::KeyDown { code: down, .. }) if down == code), "{code}: {down:?}");
+            }
+            assert_eq!(m.changed(keycode, 0), up(code));
+        }
+        // The right one is let go while the left one is held.
+        assert_eq!(Modifiers::default().changed(60, SHIFT | 0x2), up("ShiftRight"));
     }
 
     #[test]
