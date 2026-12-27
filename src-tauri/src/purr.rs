@@ -19,14 +19,19 @@ static WANTED: AtomicBool = AtomicBool::new(false);
 /// A thread is on its way between silence and purring, or purrs.
 static BUSY: AtomicBool = AtomicBool::new(false);
 
+/// It may be told to stop before it has begun.
+fn step(level: u32, wanted: bool) -> u32 {
+    if wanted { STEPS.min(level + 1) } else { level.saturating_sub(1) }
+}
+
 pub fn set(app: &AppHandle, on: bool) {
     WANTED.store(on, Ordering::SeqCst);
     if on && !BUSY.swap(true, Ordering::SeqCst) {
         let app = app.clone();
         thread::spawn(move || {
-            let mut level = 0;
+            let mut level = 0u32;
             loop {
-                let next = if WANTED.load(Ordering::SeqCst) { STEPS.min(level + 1) } else { level - 1 };
+                let next = step(level, WANTED.load(Ordering::SeqCst));
                 if next != level {
                     level = next;
                     let _ = app.run_on_main_thread(move || SENSORS.purr(LOUD * level as f32 / STEPS as f32));
@@ -41,5 +46,18 @@ pub fn set(app: &AppHandle, on: bool) {
                 thread::sleep(STEP);
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_comes_and_goes_and_stays_within_its_bounds() {
+        assert_eq!(step(0, false), 0);
+        assert_eq!(step(1, false), 0);
+        assert_eq!(step(0, true), 1);
+        assert_eq!(step(STEPS, true), STEPS);
     }
 }

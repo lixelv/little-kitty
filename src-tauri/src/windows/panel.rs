@@ -102,9 +102,6 @@ pub fn give(app: &AppHandle, _: Option<PathBuf>, _: &[u8], _: (f64, f64, f64, f6
     true
 }
 
-/// Here a picture is given as it is, without a file.
-pub fn forget_picture(_: &AppHandle) {}
-
 /// The cat is of another size now, and here. The least size goes first, or it would not get smaller.
 pub fn set_size(app: &AppHandle, size: (f64, f64), place: (f64, f64)) {
     if let Some(window) = app.get_webview_window(LABEL) {

@@ -4,6 +4,7 @@ use std::sync::{Mutex, PoisonError};
 use cat_core::TimerView;
 use tauri::{AppHandle, Manager};
 
+use crate::state::Core;
 use crate::{follow, panel};
 
 pub const LABEL: &str = "bubble";
@@ -30,6 +31,10 @@ pub fn say(app: &AppHandle, timer: Option<&TimerView>) {
 
 /// The page has written it and knows how much room it takes. Only on the main thread.
 pub fn show(app: &AppHandle, wide: f64, tall: f64) {
+    // The user may have ended it meanwhile, and then nothing would hide it.
+    if !app.state::<Core>().state().timer.is_some_and(|timer| timer.rang) {
+        return;
+    }
     *app.state::<Bubble>().0.lock().unwrap_or_else(PoisonError::into_inner) = Some((wide, tall));
     place(app);
 }

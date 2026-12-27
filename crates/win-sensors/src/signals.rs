@@ -1,5 +1,6 @@
 //! What happens around the cat. Windows tells of none of it in one place, so it is asked, on a thread of its own.
 use std::ffi::c_void;
+use std::sync::OnceLock;
 use std::thread;
 use std::time::Duration;
 
@@ -8,7 +9,6 @@ use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Globalization::{GetLocaleInfoW, LCIDToLocaleName, LOCALE_SNATIVELANGUAGENAME};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator, eMultimedia, eRender};
-use windows::Win32::NetworkManagement::IpHelper::GetNetworkConnectivityHint;
 use windows::Win32::Networking::WinSock::{NL_NETWORK_CONNECTIVITY_HINT, NetworkConnectivityLevelHintNone};
 use windows::Win32::Storage::FileSystem::{
     BusTypeMmc, BusTypeSd, BusTypeUsb, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDriveTypeW, GetLogicalDrives, OPEN_EXISTING,
@@ -16,9 +16,10 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery, STORAGE_DEVICE_DESCRIPTOR, STORAGE_PROPERTY_QUERY, StorageDeviceProperty};
+use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
-use windows::core::HSTRING;
+use windows::core::{HSTRING, s, w};
 
 use crate::Tell;
 
@@ -58,10 +59,23 @@ fn volume() -> windows::core::Result<(String, f32, bool)> {
     }
 }
 
+type ConnectivityHint = unsafe extern "system" fn(*mut NL_NETWORK_CONNECTIVITY_HINT) -> u32;
+
+/// Looked up by its name: Windows 10 has it only since version 2004, and an older one would not start the app at all.
+fn connectivity_hint() -> Option<ConnectivityHint> {
+    static FOUND: OnceLock<Option<ConnectivityHint>> = OnceLock::new();
+    // SAFETY: a library of the system, and this is what the function takes and returns.
+    *FOUND.get_or_init(|| unsafe { GetProcAddress(LoadLibraryW(w!("iphlpapi.dll")).ok()?, s!("GetNetworkConnectivityHint")).map(|found| std::mem::transmute(found)) })
+}
+
+/// None where Windows cannot say: then there is a network.
 fn online() -> Option<bool> {
+    let ask = connectivity_hint()?;
     let mut hint = NL_NETWORK_CONNECTIVITY_HINT::default();
     // SAFETY: fills what it is given.
-    unsafe { GetNetworkConnectivityHint(&mut hint) }.ok().ok()?;
+    if unsafe { ask(&mut hint) } != 0 {
+        return None;
+    }
     Some(hint.ConnectivityLevel != NetworkConnectivityLevelHintNone)
 }
 

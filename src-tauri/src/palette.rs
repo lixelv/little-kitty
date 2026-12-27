@@ -120,8 +120,14 @@ fn folder(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("stickers"))
 }
 
+/// Copied pictures that were pulled out of the paws, in the cache of the app.
+pub const PICTURES: &str = "pictures";
+
 /// Those of the last time: whoever took one has a copy.
 pub fn clean(app: &AppHandle) {
+    if let Ok(cache) = app.path().app_cache_dir() {
+        let _ = fs::remove_dir_all(cache.join(PICTURES));
+    }
     if let Ok(folder) = folder(app) {
         let _ = fs::remove_dir_all(folder);
     }

@@ -41,7 +41,7 @@ pub struct AppState {
     volume: Option<Volume>,
     online: bool,
     drive: Drive,
-    timer: Option<TimerView>,
+    pub timer: Option<TimerView>,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -92,6 +92,8 @@ pub struct Core {
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
+    /// Held while the pages are told: many threads do it, and the last word must be the newest.
+    telling: Mutex<()>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -112,6 +114,7 @@ impl Core {
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
+            telling: Mutex::default(),
         }
     }
 
@@ -159,11 +162,14 @@ impl Core {
 /// Tells the pages, the window and the menu, if there is something new.
 pub fn tell(app: &AppHandle) {
     let core = app.state::<Core>();
+    let telling = lock(&core.telling);
     let state = core.state();
     let before = lock(&core.told).replace(state.clone());
     if before.as_ref() == Some(&state) {
         return;
     }
+    let _ = app.emit("state", state.clone());
+    drop(telling);
     let click_through = state.config.click_through;
     let worn = before.as_ref().map(|b| (b.config.color, b.config.accessories.clone(), b.config.outfits.clone()));
     let said = before.as_ref().and_then(|b| b.timer.clone());
@@ -196,13 +202,14 @@ pub fn tell(app: &AppHandle) {
         let _ = app.run_on_main_thread(move || tray::show_outfits(&handle, &config));
     }
     if said != state.timer {
-        let (handle, timer) = (app.clone(), state.timer.clone());
+        let handle = app.clone();
         let _ = app.run_on_main_thread(move || {
+            // As it is by now.
+            let timer = handle.state::<Core>().state().timer;
             tray::show_timer(&handle, timer.is_some());
             bubble::say(&handle, timer.as_ref());
         });
     }
-    let _ = app.emit("state", state);
 }
 
 /// After so long the cat reminds, instead of what was set before.
@@ -324,7 +331,6 @@ pub fn look_at_clip(app: &AppHandle) {
     let new = lock(&core.clip).see(on, SENSORS.clip_changes(), || SENSORS.clip_kind());
     if new {
         *lock(&core.shot) = None;
-        panel::forget_picture(app);
         tell(app);
     }
 }

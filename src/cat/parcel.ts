@@ -349,7 +349,8 @@ export function createParcel(mac: boolean) {
         const t = now - doing.at
         if (t >= IN && doing.again) {
           p = 2
-          doing = { kind: "slam", at: now, p, again: false }
+          // Past a screenshot it is the clipboard this time, too.
+          doing = { kind: "slam", at: now, p, art: shot ? doing.art : undefined, again: false }
         }
         else if (t >= PASTED) doing = null
         else if (t >= IN && doing.p !== 2) {

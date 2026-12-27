@@ -308,6 +308,17 @@ test("what is in the clipboard is pasted past a screenshot, and that is in the p
   }
 })
 
+test("pasted twice in a row past a screenshot, it is the clipboard both times", () => {
+  const { frames } = play(3000, ({ clip, press }, t) => {
+    if (t === 1000) clip("image", "shot")
+    if (t === 2000 || t === 2160) press(key("KeyV", { meta: true }))
+  }, { first: "text" })
+  const slams = (from: number, to: number) => frames.filter(({ t, view }) => t >= from && t < to && view.parcel!.pieces.at(-1)).map(({ view }) => view.parcel!.pieces.at(-1)!.art)
+  expect(slams(2060, 2200).every((art) => art === NOTE)).toBe(true)
+  expect(slams(2300, 2440).length).toBeGreaterThan(3)
+  expect(slams(2300, 2440).every((art) => art === NOTE)).toBe(true)
+})
+
 test("with nothing in the clipboard a screenshot stays where it is", () => {
   const { frames } = play(2600, ({ clip, press }, t) => {
     if (t === 1000) clip("image", "shot")

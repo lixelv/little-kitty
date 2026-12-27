@@ -271,8 +271,26 @@ impl Config {
     }
 }
 
+const SEASONS: [Event; 4] = [Event::Spring, Event::Summer, Event::Autumn, Event::Winter];
+
 /// Older files do not know the new things. Whoever wants one never leaves it without conditions.
 fn add_new(list: &mut Vec<AccessoryRule>) {
+    // Before 0.5.0 the clothes of a season lay over what the user had chosen.
+    if list.iter().all(|rule| rule.id != AccessoryId::Wreath) {
+        let end = list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(0);
+        for at in 1..end {
+            // The red fire was there by itself, and in winter it is to snow.
+            if !list[at].when.contains(&Event::Always) || list[at].id == AccessoryId::FireRed {
+                continue;
+            }
+            let seasonal = |rule: &AccessoryRule| {
+                !rule.when.is_empty() && rule.when.iter().all(|event| SEASONS.contains(event)) && rule.parts.iter().any(|part| list[at].parts.contains(part))
+            };
+            if let Some(to) = list[..at].iter().position(seasonal) {
+                list[to..=at].rotate_right(1);
+            }
+        }
+    }
     for new in accessories().into_iter().filter(|rule| !rule.id.is_old()) {
         if let Some(none) = list.iter().position(|rule| rule.id == AccessoryId::None)
             && list.iter().all(|rule| rule.id != new.id)
@@ -369,6 +387,30 @@ mod tests {
         // Those taken off stay off.
         let off = Config::parse(&approved().replacen(r#"["new-year", "winter"]"#, "[]", 1)).unwrap();
         assert!(off.accessories.iter().any(|rule| rule.id == AccessoryId::Mittens && rule.when.is_empty()));
+    }
+
+    /// What the user had chosen themselves in 0.4.1 stays on in winter, and the red fire, which nobody chose, makes way for snow.
+    #[test]
+    fn in_an_older_file_the_seasons_do_not_take_off_what_was_chosen() {
+        let rule = |id, part, when: &[Event]| AccessoryRule { id, parts: vec![part], when: when.to_vec(), style: None, styles: BTreeMap::new() };
+        let (winter, always) = ([Event::Winter], [Event::Always]);
+        let list = vec![
+            rule(AccessoryId::Scarf, Part::Neck, &winter),
+            rule(AccessoryId::BowTie, Part::Neck, &always),
+            rule(AccessoryId::FireSnow, Part::Fire, &winter),
+            rule(AccessoryId::FireRed, Part::Fire, &always),
+            rule(AccessoryId::None, Part::Top, &always),
+        ];
+        let read = |list: &Vec<AccessoryRule>| Config::parse(&Config { accessories: list.clone(), ..Config::default() }.to_text()).unwrap().accessories;
+        let at = |list: &[AccessoryRule], id| list.iter().position(|rule| rule.id == id).unwrap();
+        let new = read(&list);
+        assert!(at(&new, AccessoryId::BowTie) < at(&new, AccessoryId::Scarf));
+        assert!(at(&new, AccessoryId::FireSnow) < at(&new, AccessoryId::FireRed));
+        // Only once: from then on the order is the user's.
+        let mut own = new;
+        let scarf = own.remove(at(&own, AccessoryId::Scarf));
+        own.insert(0, scarf);
+        assert_eq!(read(&own), own);
     }
 
     #[test]

@@ -22,7 +22,7 @@ export function Remind({ timer, mac, onSet, onStop }: { timer: Timer | null; mac
   return (
     <>
       <section>
-        <p className="hint">Рядом с клавиатурой встанут песочные часы. Когда время выйдет, котик подпрыгнет и будет ждать, пока ты на него не нажмёшь.</p>
+        <p className="hint">Рядом с клавиатурой встанут песочные часы. Когда время выйдет, котик подпрыгнет и будет ждать, пока ты на него не нажмёшь или не остановишь таймер в меню.</p>
         <form
           className="remind"
           onSubmit={(e) => {

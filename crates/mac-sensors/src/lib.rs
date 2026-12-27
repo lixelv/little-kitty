@@ -22,7 +22,7 @@ use std::sync::Arc;
 use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
-pub use clipboard::{drag_file, drag_out, drag_picture, forget_picture};
+pub use clipboard::{drag_file, drag_out, drag_picture};
 
 /// To whom the sensors tell what happens.
 type Tell = Arc<dyn Fn(Signal) + Send + Sync>;

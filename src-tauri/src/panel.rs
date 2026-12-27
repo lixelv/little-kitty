@@ -112,14 +112,7 @@ pub fn give(app: &AppHandle, file: Option<PathBuf>, picture: &[u8], place: (f64,
     let view = panel.content_view();
     match file {
         Some(file) => mac_sensors::drag_file(&view, &file, picture, place, Box::new(done)),
-        None => app.path().app_cache_dir().is_ok_and(|folder| mac_sensors::drag_out(&view, &folder, picture, place, Box::new(done))),
-    }
-}
-
-/// What was copied before is of no use to anyone.
-pub fn forget_picture(app: &AppHandle) {
-    if let Ok(folder) = app.path().app_cache_dir() {
-        mac_sensors::forget_picture(&folder);
+        None => app.path().app_cache_dir().is_ok_and(|folder| mac_sensors::drag_out(&view, &folder.join(palette::PICTURES), picture, place, Box::new(done))),
     }
 }
 

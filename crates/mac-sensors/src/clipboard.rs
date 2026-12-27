@@ -2,6 +2,7 @@
 //! when the user drops something on the cat or takes it out of its paws, and stay on this computer.
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use cat_core::{ClipKind, FILE, IMAGE, TEXT, clip_kind, is_secret};
 use objc2::rc::Retained;
@@ -123,6 +124,7 @@ pub fn drag_out(view: &NSView, folder: &Path, picture: &[u8], place: (f64, f64, 
 /// The name of a copied picture that somebody has pulled out.
 const PICTURE: &str = "Картинка.png";
 
+/// Each has a folder of its own: a program may read the last one later than the next is made.
 fn picture_file(board: &NSPasteboard, folder: &Path) -> Option<PathBuf> {
     let png = board.dataForType(&NSString::from_str("public.png")).or_else(|| {
         let tiff = board.dataForType(&NSString::from_str("public.tiff"))?;
@@ -130,15 +132,12 @@ fn picture_file(board: &NSPasteboard, folder: &Path) -> Option<PathBuf> {
         // SAFETY: a PNG needs no properties.
         unsafe { image.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }
     })?;
-    std::fs::create_dir_all(folder).ok()?;
+    static NUMBER: AtomicU32 = AtomicU32::new(0);
+    let folder = folder.join(NUMBER.fetch_add(1, Ordering::Relaxed).to_string());
+    std::fs::create_dir_all(&folder).ok()?;
     let file = folder.join(PICTURE);
     std::fs::write(&file, png.to_vec()).ok()?;
     Some(file)
-}
-
-/// Nobody needs it any more: something else was copied.
-pub fn forget_picture(folder: &Path) {
-    let _ = std::fs::remove_file(folder.join(PICTURE));
 }
 
 fn item_of(file: &Path) -> Option<Retained<NSPasteboardItem>> {
