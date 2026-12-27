@@ -123,34 +123,24 @@ test("cold is cold: only the red fire is warm", () => {
   }
 })
 
-test("lightning is rare and never fills the picture", () => {
-  const fire = new CatFire()
-  const bright: number[] = []
-  let struck = 0
-  for (let tick = 0; tick < 1200; tick++) {
-    const bare = frame({ kind: "storm", tick })
-    const cells = frame({ kind: "storm", tick, fire })
-    const violet = cells.filter((c, i) => c === "#d9a6ff" && c !== bare[i]).length
-    expect(cells.filter((c, i) => c !== bare[i]).length).toBeLessThan((COLS * ROWS) / 2)
-    if (violet > 8) bright.push(tick)
-    struck += Number(violet > 8)
-  }
-  expect(struck).toBeGreaterThan(70)
-  expect(bright.slice(1).every((tick, i) => tick - bright[i] >= 6)).toBe(true)
-})
-
-test("two or three bolts strike at once", () => {
+test("lightning strikes one bolt at a time, so often that two or three are seen, and never fills the picture", () => {
   for (const light of [false, true]) {
     const fire = new CatFire()
-    const counts = new Set<number>()
+    const seen: number[] = []
     for (let tick = 0; tick < 1200; tick++) {
+      const bare = frame({ kind: "storm", light, tick })
       const cells = frame({ kind: "storm", light, tick, fire })
-      // Just under the cloud each is a run of its own.
-      const row = Array.from({ length: COLS }, (_, x) => ["#d9a6ff", "#a64dff", "#8a2be2"].includes(cells[6 * COLS + x] ?? ""))
-      const lit = Array.from({ length: COLS }, (_, x) => cells[4 * COLS + x]).some((c) => c === "#d9a6ff" || c === "#a64dff")
-      if (lit) counts.add(row.filter((on, x) => on && !row[x - 1]).length)
+      expect(cells.filter((c, i) => c !== bare[i]).length).toBeLessThan((COLS * ROWS) / 2)
+      // Just under the cloud each is a run of its own, and only a new one is bright.
+      const runs = (colors: string[]) => {
+        const row = Array.from({ length: COLS }, (_, x) => colors.includes(cells[6 * COLS + x] ?? ""))
+        return row.filter((on, x) => on && !row[x - 1]).length
+      }
+      expect(runs(["#d9a6ff"]), `${light} ${tick}`).toBeLessThanOrEqual(1)
+      if (tick > 60) seen.push(runs(["#d9a6ff", "#a64dff", "#8a2be2"]))
     }
-    expect([...counts].sort(), `${light}`).toEqual([2, 3])
+    expect(Math.max(...seen)).toBe(3)
+    expect(seen.filter((n) => n >= 2).length / seen.length).toBeGreaterThan(0.85)
   }
 })
 

@@ -2,8 +2,8 @@ import type { Effect } from "./burning"
 import { COLS, ROWS } from "./grid"
 
 /*
- * A thunderstorm of its own: a cloud gathers over the cat, it rains, and often two or three violet bolts strike at once: its tail,
- * its ears or the ground beside it; then sparks run along the cat's outline. Only that tick is bright, and never two close together.
+ * A thunderstorm of its own: a cloud gathers over the cat, it rains, and violet lightning strikes its tail,
+ * its ears or the ground beside it, one bolt after another and so often that two or three are seen; then sparks run along the cat's outline. Only that tick is bright, and never two close together.
  */
 
 const TONES = {
@@ -13,11 +13,11 @@ const TONES = {
 /** The cloud: balls by where they are, how large, and when they come, 0 to 1. Its floor is flat. */
 const PUFFS = [[8.5, 2.2, 3.6, 0], [4.2, 3, 3, 0.15], [13, 2.6, 3.5, 0.1], [17.4, 3.4, 2.7, 0.3], [0.8, 4, 1.9, 0.4], [20.8, 4.2, 1.8, 0.5]] as const
 const FLOOR = 5
-/** Between two bolts there are so many ticks, at least, and at most so many more. */
-export const PAUSE = 7
-const MORE = 6
-/** Bolts are bright, then deep violet, then going out. */
-const BOLT = 3
+/** Between two strikes there are so many ticks, at least, and at most so many more. */
+export const PAUSE = 2
+const MORE = 1
+/** So many ticks a bolt is seen: bright, then violet, then going out. */
+const BOLT = 7
 const DROPS = 13
 
 interface Drop {
@@ -31,6 +31,8 @@ interface Drop {
 interface Bolt {
   cells: [x: number, y: number][]
   branch: [x: number, y: number][]
+  way: Way
+  age: number
 }
 /** They run along the outline from where the bolt struck. */
 interface Spark {
@@ -44,9 +46,7 @@ export function createStorm(light: boolean): Effect {
   let power = 0
   let drops: Drop[] = []
   let sparks: Spark[] = []
-  /** Those that strike together, and for so many ticks already. */
   let bolts: Bolt[] = []
-  let old = 0
   let rest = 4
   /** So many ticks of its life: the balls breathe. */
   let age = 0
@@ -103,21 +103,23 @@ export function createStorm(light: boolean): Effect {
       }
 
       if (step) {
-        if (bolts.length && ++old >= BOLT) bolts = []
+        bolts = bolts.filter((bolt) => ++bolt.age < BOLT)
         if (burning && power > 0.95 && --rest < 0) {
-          rest = PAUSE + Math.floor(Math.random() * MORE)
-          bolts = strike(raw, desk)
-          old = 0
-          for (const { cells } of bolts) {
-            const foot = cells.at(-1)!
+          rest = PAUSE - 1 + Math.floor(Math.random() * (MORE + 1))
+          // Not where one is still seen: they would be one.
+          const free = WAYS.filter((way) => bolts.every((bolt) => bolt.way !== way))
+          if (free.length) {
+            const bolt = strike(free[Math.floor(Math.random() * free.length)], raw, desk)
+            bolts.push(bolt)
+            const foot = bolt.cells.at(-1)!
             const from = raw.flatMap((_, at) => (edge(at) && Math.hypot((at % COLS) - foot[0], Math.floor(at / COLS) - foot[1]) < 2.3 ? [at] : []))
-            for (const at of from.slice(0, 2)) sparks.push({ at, before: -1, left: 5 + Math.random() * 4 })
+            for (const at of from.slice(0, 2)) sparks.push({ at, before: -1, left: 3 + Math.random() * 3 })
           }
         }
       }
 
-      // The cloud gathers from the middle; when lightning strikes it is lit from inside.
-      const lit = old === 0 ? bolts.map(({ cells }) => cells[0][0]) : []
+      // The cloud gathers from the middle; where lightning strikes it is lit, and only there: the whole of it would flicker.
+      const lit = bolts.filter(({ age }) => age === 0).map(({ cells }) => cells[0][0])
       const size = Math.min(1, power / 0.8)
       if (size > 0) for (let y = 0; y <= FLOOR; y++) for (let x = 0; x < COLS; x++) {
         let shade = -1
@@ -132,16 +134,17 @@ export function createStorm(light: boolean): Effect {
         }
         if (shade < 0) continue
         const near = Math.min(...lit.map((from) => Math.abs(x - from)))
-        put(x, y, near < 2 && y >= (near ? 4 : 3) ? tone.bolt[near ? 1 : 0] : tone.cloud[Math.min(3, shade + (lit.length ? 1 : 0))])
+        put(x, y, near < 2 && y >= (near ? 4 : 3) ? tone.bolt[near ? 1 : 0] : tone.cloud[shade])
       }
 
-      for (const { cells, branch } of bolts) {
+      for (const { cells, branch, age: old } of bolts) {
+        const color = old === 0 ? 0 : old < 4 ? 1 : 2
         cells.forEach(([x, y], i) => {
-          if (old === 2 && i % 3 === 0) return
-          put(x, y, tone.bolt[old])
+          if (old === BOLT - 1 && i % 3 === 1) return
+          put(x, y, tone.bolt[color])
           if (old === 0) put(x + 1, y, tone.bolt[1])
         })
-        if (old < 2) for (const [x, y] of branch) put(x, y, tone.bolt[old + 1])
+        if (old < 4) for (const [x, y] of branch) put(x, y, tone.bolt[color + 1])
         // The side towards it is lit up for one tick.
         if (old === 0) for (let at = 0; at < raw.length; at++) if (edge(at)) {
           const [x, y] = [at % COLS, Math.floor(at / COLS)]
@@ -162,17 +165,20 @@ export function createStorm(light: boolean): Effect {
         if (edge(at)) out[at] = tone.bolt[0]
         if (before >= 0 && edge(before)) out[before] = tone.bolt[1]
       }
-      // It sees the lightning.
-      if (bolts.length && old < 2) raw.forEach((c, at) => {
-        if (c === "2" || c === "4") out[at] = tone.eyes[old]
+      // It sees the lightning. All the time, or its eyes would flicker.
+      if (bolts.length) raw.forEach((c, at) => {
+        if (c === "2" || c === "4") out[at] = tone.eyes[raw[at - COLS] === c ? 1 : 0]
       })
       return out
     },
   }
 }
 
-/** Where they strike, two or three at once: the tip of the tail, the right ear, and the left one or the keyboard beside it. They begin far apart, or they would be one. */
-function strike(raw: readonly (string | null)[], desk: number): Bolt[] {
+/** Where it strikes: the tip of the tail, the right ear, or the left one and the keyboard beside it. They begin far apart. */
+const WAYS = ["tail", "right", "left"] as const
+type Way = (typeof WAYS)[number]
+
+function strike(way: Way, raw: readonly (string | null)[], desk: number): Bolt {
   const top = (from: number, to: number) => {
     let best: [number, number] = [from, Math.min(desk, ROWS)]
     for (let x = from; x <= to; x++) for (let y = FLOOR + 1; y < best[1]; y++) if (raw[y * COLS + x]) {
@@ -181,16 +187,15 @@ function strike(raw: readonly (string | null)[], desk: number): Bolt[] {
     }
     return best
   }
-  const ways: [from: number, to: [number, number]][] = [
-    [17 + Math.floor(Math.random() * 3), top(16, COLS - 2)],
-    [10 + Math.floor(Math.random() * 2), top(12, 15)],
-    [2 + Math.floor(Math.random() * 2), Math.random() < 0.5 ? top(2, 4) : [0, Math.min(desk, ROWS)]],
-  ]
-  if (Math.random() < 0.5) ways.splice(Math.floor(Math.random() * 3), 1)
-  return ways.map(([from, to]) => boltTo(from, to))
+  const [from, to] = {
+    tail: () => [17 + Math.floor(Math.random() * 3), top(16, COLS - 2)] as const,
+    right: () => [10 + Math.floor(Math.random() * 2), top(12, 15)] as const,
+    left: () => [2 + Math.floor(Math.random() * 2), Math.random() < 0.5 ? top(2, 4) : ([0, Math.min(desk, ROWS)] as [number, number])] as const,
+  }[way]()
+  return { ...boltTo(from, to), way, age: 0 }
 }
 
-function boltTo(from: number, [toX, toY]: [number, number]): Bolt {
+function boltTo(from: number, [toX, toY]: [number, number]): Pick<Bolt, "cells" | "branch"> {
   const rows = Math.max(1, toY - FLOOR - 1)
   let x = from
   const cells: Bolt["cells"] = []
