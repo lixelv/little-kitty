@@ -5,6 +5,8 @@
  * Flat colours, no smoothing; everything moves by whole cells, and a cell at a time where the eye can follow.
  */
 
+import { turned } from "./april"
+import { drawMidnight, type Midnight } from "./midnight"
 import type { FireKind } from "../rules"
 import { CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
@@ -216,6 +218,8 @@ export interface CatView {
   gift?: Gift | null
   /** There is no network, and it is a dinosaur. */
   dino?: DinoView | null
+  /** The last seconds of the year, or the first of the next one. */
+  midnight?: Midnight | null
   /** It hangs upside down today (`april.ts`): what is to be read must be turned. */
   flipped?: boolean
   /** The user has asked for a face; `t` in ticks. Such a view comes from `feeling`: the cat sits and does nothing else. */
@@ -763,6 +767,7 @@ export function frameOf(view: CatView): Cells {
     art.forEach((line, r) => [...line].forEach((c, i) => c !== "." && x + i < COLS && dot((y + r) * COLS + x + i, ink[c])))
   }
   if (view.gift) drawGift(frame, cells, crown, view.gift, light)
+  if (view.midnight) drawMidnight(frame, view.midnight, light)
   return frame
 }
 
@@ -784,7 +789,8 @@ export function drawCat(ctx: CanvasRenderingContext2D, view: CatView) {
 export function createPainter(ctx: CanvasRenderingContext2D) {
   let last: Cells = []
   return (view: CatView) => {
-    const frame = frameOf(view)
+    const upright = frameOf(view)
+    const frame = view.flipped ? turned(upright) : upright
     if (last.length && frame.every((color, at) => color === last[at])) return
     last = frame
     paint(ctx, frame)

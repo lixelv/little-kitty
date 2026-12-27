@@ -3,12 +3,14 @@ import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
 import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState } from "../rules"
+import { flipped, isAprilFools } from "./april"
 import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
 import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
 import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
 import { createDino } from "./dino"
+import { atMidnight, midnightAt } from "./midnight"
 import { createMotion, FRAME_MS } from "./motion"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
@@ -34,7 +36,12 @@ const dino = createDino()
 const cell = () => innerWidth / COLS
 /** Pixels in a cell of the picture that goes with the pointer. */
 const SHARP = 8
-const brain = createBrain(performance.now(), () => restAfter(new Date()))
+const brain = createBrain(performance.now(), () => restAfter(today()))
+/** `?now=2026-12-31T23:59:45` shifts the clock while the page is worked on. */
+const shift = import.meta.env.DEV ? Date.parse(new URLSearchParams(location.search).get("now") ?? "") - Date.now() || 0 : 0
+const today = () => new Date(Date.now() + shift)
+/** It lives on the ceiling today. */
+let upside = false
 /** The window is being dragged. */
 let held = false
 /** How many times it was pressed. */
@@ -62,21 +69,24 @@ function draw() {
   const { config, progress, prizes, buds } = state
   const opened = openedBy(progress, prizes)
   // Asked every time, so the hat comes at midnight.
-  const active = activeEvents(state.events, new Date())
+  const active = activeEvents(state.events, today())
   const accessories = asToday(config.accessories, active, opened)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
   const wear = drawnAs(rules, worn(rules, active, opened), buds, opened)
   const now = performance.now()
+  const midnight = midnightAt(today())
   // Whatever is in a box, it burns as before until that is out.
   const { light, coat } = skinOf(config.color, lightTheme.matches)
-  const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat }
+  const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(cinema(dino.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), now)
+  const { view, moving } = motion(atMidnight(cinema(dino.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
   clearTimeout(next)
-  if (moving) next = setTimeout(draw, FRAME_MS)
+  if (moving || midnight?.kind === "fireworks") next = setTimeout(draw, FRAME_MS)
+  // Not in the middle of anything.
+  else if (!held && !view.act) upside = isAprilFools(today())
 }
 
 await Promise.all([
@@ -88,7 +98,9 @@ await Promise.all([
     for (const each of [brain, parcel, props, dino]) each.input(e.payload, performance.now())
     draw()
   }),
-  listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy, carried, grabs: known } }) => {
+  listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy: below, carried, grabs: known } }) => {
+    // They are counted from the middle of the picture, which stays there when it is turned over.
+    const dy = upside ? -below : below
     const now = performance.now()
     // The brain knows only a cat of the usual size.
     const usual = CELL / cell()
@@ -124,10 +136,11 @@ brain.appear(performance.now())
 draw()
 
 setInterval(() => {
+  const midnight = midnightAt(today())
   const due = state?.prizes.find(({ id }) => id === state!.progress.due)
   felt++
   // While somebody chooses a face it does not sleep, and nothing new comes.
-  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open || !!state?.timer?.rang, palette.open ? undefined : due)
+  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open || !!state?.timer?.rang || !!midnight, palette.open || midnight ? undefined : due)
   if (prize) void invoke("take_prize", { prize })
   draw()
 }, 100)
@@ -138,7 +151,9 @@ async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
   const picture = new OffscreenCanvas(w * SHARP, h * SHARP)
   const ctx = picture.getContext("2d")!
   const { light } = skinOf(state!.config.color, lightTheme.matches)
-  art.forEach((line, r) => [...line].forEach((c, i) => {
+  // As it is seen.
+  const rows = upside ? [...art].reverse() : art
+  rows.forEach((line, r) => [...line].forEach((c, i) => {
     if (c === ".") return
     ctx.fillStyle = PAPER[c][light ? 1 : 0]
     ctx.fillRect(i * SHARP, r * SHARP, SHARP, SHARP)
@@ -146,8 +161,9 @@ async function give({ art, x, y }: NonNullable<ReturnType<typeof parcel.at>>) {
   const png = new Uint8Array(await (await picture.convertToBlob()).arrayBuffer())
   parcel.take(performance.now())
   draw()
-  if (!(await invoke<boolean>("give", { picture: [...png], place: [x, y, w, h].map((cells) => cells * cell()) }))) parcel.given(false, performance.now())
+  if (!(await invoke<boolean>("give", { picture: [...png], place: [x, upside ? ROWS - y - h : y, w, h].map((cells) => cells * cell()) }))) parcel.given(false, performance.now())
 }
+const where = (x: number, y: number) => (upside ? flipped(x, y) : ([x, y] as const))
 /** Pressed on what it holds, where; it is taken once the pointer moves. */
 let pressed: { at: readonly [number, number]; what: NonNullable<ReturnType<typeof parcel.at>> } | null = null
 /** So far, in points, it is still a click. */
@@ -165,7 +181,7 @@ addEventListener("mousedown", (e) => {
   if (e.button !== 0) return
   if (state?.timer?.rang) void invoke("stop_timer")
   if (palette.open) void invoke("close_palette")
-  const what = e.ctrlKey ? null : parcel.at(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell()))
+  const what = e.ctrlKey ? null : parcel.at(...where(Math.floor(e.clientX / cell()), Math.floor(e.clientY / cell())))
   if (what) {
     pressed = { at: [e.clientX, e.clientY], what }
     return
