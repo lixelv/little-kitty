@@ -8,9 +8,14 @@ import { createCinema } from "./cinema"
 import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
 import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
+import { createDino } from "./dino"
 import { createMotion, FRAME_MS } from "./motion"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
+import { createProps } from "./props"
+import { createDrive } from "./props/drive"
+import { createSign } from "./props/sign"
+import { createVolume } from "./props/volume"
 import { appearanceOf, type Appearance } from "./sticker"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#cat")!
@@ -21,6 +26,9 @@ const lightTheme = matchMedia("(prefers-color-scheme: light)")
 const motion = createMotion()
 const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
+/** What comes first is seen first. */
+const props = createProps([createSign(), createVolume(), createDrive()])
+const dino = createDino()
 /** Points in a cell of the window: the user chooses its size. */
 const cell = () => innerWidth / COLS
 /** Pixels in a cell of the picture that goes with the pointer. */
@@ -40,6 +48,14 @@ let felt = 0
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 
+function hear(news: AppState) {
+  const now = performance.now()
+  state = news
+  parcel.clip(news.clip, now)
+  props.see(news, now)
+  dino.see(news, now)
+}
+
 function draw() {
   if (!state) return
   const { config, progress, prizes, buds } = state
@@ -54,7 +70,7 @@ function draw() {
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat }
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(cinema(parcel.view(cat, now), state.media.playback === "paused", now), now)
+  const { view, moving } = motion(cinema(dino.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
@@ -64,13 +80,11 @@ function draw() {
 
 await Promise.all([
   listen<AppState>("state", (e) => {
-    state = e.payload
-    parcel.clip(state.clip, performance.now())
+    hear(e.payload)
     draw()
   }),
   listen<InputEvent>("input", (e) => {
-    brain.input(e.payload, performance.now())
-    parcel.input(e.payload, performance.now())
+    for (const each of [brain, parcel, props, dino]) each.input(e.payload, performance.now())
     draw()
   }),
   listen<{ dx: number; dy: number; carried: number | null; grabs: number }>("pointer", ({ payload: { dx, dy, carried, grabs: known } }) => {
@@ -104,8 +118,7 @@ await Promise.all([
 ])
 const first = await invoke<AppState>("get_state")
 // Something newer may have come while it was on its way.
-state ??= first
-parcel.clip(state.clip, performance.now())
+if (!state) hear(first)
 brain.appear(performance.now())
 draw()
 

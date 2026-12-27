@@ -3,7 +3,7 @@ import type { InputEvent } from "./brain"
 import type { CatView, Place } from "./cat-art"
 import { DESK } from "./grid"
 import { FOLDER, NOTE, PICKED, PICTURES, SHEET, squeezed, TWO, type ParcelKind } from "./parcel-art"
-import type { Art } from "./things"
+import type { Art, Dye } from "./things"
 
 /*
  * What the user copied, in the cat's paws. It comes out of the keyboard, or is dropped on the cat; a few seconds later it
@@ -16,6 +16,10 @@ export interface Piece {
   x: number
   y: number
   front: boolean
+  /** Its own colours. */
+  dye?: Dye
+  /** It stands beside the keyboard. The others stand on its upper edge, and what is lower is in it. */
+  beside?: boolean
 }
 export interface ParcelView {
   pieces: Piece[]

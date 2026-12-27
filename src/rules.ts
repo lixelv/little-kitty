@@ -81,6 +81,24 @@ export interface Clip {
   from: "start" | "copy" | "drop"
 }
 
+/** The language that is typed, the same as `Layout` in cat-core: its code, and what it calls itself. Another `count` is another change, 0 is how it was at the start. */
+export interface Layout {
+  language: string
+  name: string
+  count: number
+}
+/** How loud the sound is, `level` from 0 to 1; null in the state when it cannot be changed. `count` as above. */
+export interface Volume {
+  level: number
+  muted: boolean
+  count: number
+}
+/** A USB stick or a card: "busy" while something is written. `pulled` counts those that were pulled out without asking. */
+export interface Drive {
+  state: "none" | "in" | "busy"
+  pulled: number
+}
+
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 /** What typing opens: an accessory or its style. */
 export type PrizeId = Exclude<AccessoryId, "none"> | Styled
@@ -110,6 +128,11 @@ export interface AppState {
   events: EventId[]
   media: Media
   clip: Clip
+  layout: Layout | null
+  volume: Volume | null
+  /** There is a way out into the network. */
+  online: boolean
+  drive: Drive
   buds: Buds
   bluetooth: Bluetooth
   /** The events this system can notice. */

@@ -8,6 +8,7 @@
 import type { FireKind } from "../rules"
 import { CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
+import { BELLY, CACTI, DESERT, DINO_TAIL, HOOD, HOOD_UP, type DinoView } from "./dino"
 import { EMOTIONS, type EmotionId, type Sketch } from "./emotions"
 import { drawGift, type Gift } from "./gift-art"
 import { PAPER } from "./parcel-art"
@@ -213,6 +214,10 @@ export interface CatView {
   hands?: readonly [Place, Place] | null
   /** Something new has come in a box. */
   gift?: Gift | null
+  /** There is no network, and it is a dinosaur. */
+  dino?: DinoView | null
+  /** It hangs upside down today (`april.ts`): what is to be read must be turned. */
+  flipped?: boolean
   /** The user has asked for a face; `t` in ticks. Such a view comes from `feeling`: the cat sits and does nothing else. */
   emotion?: { id: EmotionId; t: number } | null
 }
@@ -379,19 +384,37 @@ function cellsOf(view: CatView) {
   /** A cell of a dyed picture is a colour already, the others are letters. */
   const dyed = (c: string, dye?: Dye) => dye?.[c]?.[view.light ? 1 : 0] ?? c
   const stamp = (art: Art, x: number, y: number, dye?: Dye) => art.forEach((line, r) => [...line].forEach((c, i) => put(x + i, y + r, dyed(c, dye))))
-  /** A part of the cat itself: `marks` are its coat's, `own` the colours of a part that is not like the rest. */
-  const fur = (art: Art, x: number, y: number, marks: Art = [], own?: readonly [f: string, s: string]) => art.forEach((line, r) => [...line].forEach((c, i) => {
+  const shade = view.light ? 1 : 0
+  const dino = view.dino ?? null
+  /** How much of its fur is in the costume. */
+  const suit = dino && dino.on > 0.3 ? (dino.on - 0.3) / 0.7 : -1
+  /** A part of the cat itself: `bare` is never in the costume, `marks` are its coat's, `own` the colours of a part that is not like the rest. */
+  const fur = (art: Art, x: number, y: number, marks: Art = [], own?: readonly [f: string, s: string], bare = false) => art.forEach((line, r) => [...line].forEach((c, i) => {
     const isFur = c === "f" || c === "s"
-    put(x + i, y + r, c, coat && isFur ? (marked[marks[r]?.[i]] ?? own?.[c === "f" ? 0 : 1] ?? null) : null)
+    const costume = !bare && y + r < TOP + 4 + suit * ROWS ? (isFur ? DESERT[c === "f" ? "G" : "g"] : c === "o" ? DESERT.x : null)?.[shade] : null
+    put(x + i, y + r, c, costume ?? (coat && isFur ? (marked[marks[r]?.[i]] ?? own?.[c === "f" ? 0 : 1] ?? null) : null))
   }))
   const brush = (row: number) => (coat?.tail[row] ?? ".").repeat(7)
   /** The tail that stands beside the cat. */
-  const wag = (art: Art, x: number, y: number) => fur(art, x, y, art.map((_, r) => brush(r)), coat?.brush)
+  const wag = (art: Art, x: number, y: number) => suit > 0.5 ? stamp(DINO_TAIL, x, y, DESERT) : fur(art, x, y, art.map((_, r) => brush(r)), coat?.brush)
   const desk = DESK
+  /** The keyboard as a piece of the desert: it unrolls from the left. */
+  const desert = ({ on, run }: DinoView, row: number) => {
+    const wide = Math.round(on * COLS)
+    for (let x = 0; x < wide; x++) {
+      if (x >= COLS_OF_BOARD) put(x, row, DESERT.S[shade])
+      for (let y = 1; y < BOARD.length - 1; y++) if (x > 0 && x < COLS_OF_BOARD - 1) {
+        const stone = ((x + run) * 7 + y * 13 + Math.floor((x + run) / 5) * 11) % 23
+        put(x, row + y, DESERT[stone === 0 ? "l" : stone < 3 || y === 1 ? "S" : "s"][shade])
+      }
+    }
+  }
   // The keyboard goes down as the cat is lifted, and meets it when it falls.
   const sunk = act?.kind === "carry" ? at([[0, 1], [1.2, BOARD.length]], act.t) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
   // The keyboard goes with the theme, not with the coat.
   BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, coat && c === "o" ? (view.light ? WHITE : BLACK).o : null)))
+
+  if (dino) desert(dino, desk + sunk)
 
   // It nods off sitting, then lies down.
   const depth = depthOf(view)
@@ -413,12 +436,14 @@ function cellsOf(view: CatView) {
   const headAt = (x: number, y: number, down: Ears = ears) => fur(SITTING.slice(0, HEAD_ROWS).map((line, r) => {
     const low = EARS_DOWN[r] ?? line
     return (down[0] ? low : line).slice(0, 6) + (down[1] ? low : line).slice(6)
-  }), x, y, coat?.head)
+    // Its own face looks out of the hood.
+  }), x, y, coat?.head, undefined, true)
   /** Sits with the head that much lower, or a little higher. */
   const sit = (low: number) => {
     nod = low
     wag(tail, TAIL_LEFT, top + 8)
     fur(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS, coat?.body)
+    if (suit > 0.6) stamp(BELLY, left, top + HEAD_ROWS, DESERT)
     for (let y = top; y < top + HEAD_ROWS + low; y++) for (let x = 0; x < TAIL_LEFT; x++) cells[y * COLS + x] = null
     if (low < 0) stamp([".osfffffffso."], left, top + HEAD_ROWS - 1)
     headAt(left, top + low)
@@ -493,6 +518,10 @@ function cellsOf(view: CatView) {
     sit(act.touch ? 0 : -1)
   } else if (act?.kind === "yawn") {
     sit(act.t >= 2 && act.t < 12 ? -1 : 0)
+  } else if (dino?.air) {
+    air = dino.air
+    top -= air
+    sit(0)
   } else {
     sit(state === "rest" ? NOD[Math.floor(depth)] : 0)
   }
@@ -588,6 +617,7 @@ function cellsOf(view: CatView) {
   // Thrown up, but not out of the picture.
   for (const hat of onHead) if (felt?.cloud) hat.up += Math.min(felt.cloud.throws, Math.max(0, crown + hat.thing.fit(pose).y - hat.up))
   onHead.forEach(putOn)
+  if (dino) dress(HOOD, left - 1, crown - HOOD_UP - Math.round((1 - dino.on) * 18), DESERT)
   const headphones = worn.find(({ id }) => id === "headphones")
   const phones: Phones | undefined = headphones && HEADPHONES[headphones.style as keyof typeof HEADPHONES]
   if (headphones && phones) {
@@ -633,7 +663,8 @@ function cellsOf(view: CatView) {
     stamp(CORN.art.slice(0, bucket), BUCKET.x, row, CORN.dye)
     stamp(BUCKET.art.slice(0, Math.max(0, bucket - 2)), BUCKET.x, row + 2, BUCKET.dye)
   }
-  for (const { art, x, y, front } of view.parcel?.pieces ?? []) if (front) stamp(art.slice(0, Math.max(0, desk + 1 - y)), x, y, PAPER)
+  for (const { art, x, y, front, dye = PAPER, beside } of view.parcel?.pieces ?? []) if (front) stamp(beside ? art : art.slice(0, Math.max(0, desk + 1 - y)), x, y, dye)
+  if (!sunk) for (const { x, kind } of dino?.cacti ?? []) stamp(CACTI[kind], x, desk - CACTI[kind].length, DESERT)
   // The front paws are sprites of their own, over everything else. Lying it has none before it.
   front()
   if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top }
