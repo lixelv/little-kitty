@@ -38,11 +38,9 @@ main {
   gap: 6px;
 }
 
-/* A tile is a button for the keyboard and the screen reader, too. */
 .tile {
   display: grid;
   place-items: center;
-  border: 0;
   border-radius: 8px;
   padding: 3px 0;
   background: var(--tile);
@@ -55,10 +53,8 @@ main {
   image-rendering: pixelated;
 }
 
-.lit,
-.tile:focus-visible {
+.lit {
   background: var(--lit);
-  outline: none;
 }
 
 footer {

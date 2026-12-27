@@ -105,7 +105,7 @@ pub fn drag_out(view: &NSView, picture: &[u8], place: (f64, f64, f64, f64), done
 fn sticker(file: &Path) -> Option<Retained<ProtocolObject<dyn NSPasteboardWriting>>> {
     let item = NSPasteboardItem::new();
     let url = NSURL::fileURLWithPath(&NSString::from_str(file.to_str()?)).absoluteString()?;
-    let kind = if file.extension().is_some_and(|end| end == "gif") { "com.compuserve.gif" } else { "public.png" };
+    let kind = if file.extension().is_some_and(|end| end == "gif") { "com.compuserve.gif" } else { "org.webmproject.webp" };
     let bytes = std::fs::read(file).ok()?;
     let set = item.setString_forType(&url, &NSString::from_str(FILE)) && item.setData_forType(&NSData::with_bytes(&bytes), &NSString::from_str(kind));
     set.then(|| ProtocolObject::from_retained(item))
@@ -114,14 +114,6 @@ fn sticker(file: &Path) -> Option<Retained<ProtocolObject<dyn NSPasteboardWritin
 /// The user pulls this picture out of a window of ours; the rest is as in `drag_out`.
 pub fn drag_file(view: &NSView, file: &Path, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {
     drag(view, sticker(file).into_iter().collect(), picture, place, done)
-}
-
-/// Copies this picture.
-pub fn copy_file(file: &Path) -> bool {
-    let Some(item) = sticker(file) else { return false };
-    let board = NSPasteboard::generalPasteboard();
-    board.clearContents();
-    board.writeObjects(&NSArray::from_retained_slice(&[item]))
 }
 
 fn drag(view: &NSView, items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>>, picture: &[u8], place: (f64, f64, f64, f64), done: Done) -> bool {

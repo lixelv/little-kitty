@@ -182,11 +182,6 @@ pub fn drag_file(file: &Path) -> bool {
     data.is_ok_and(|data| drag(&data))
 }
 
-/// Copies this file, as Explorer does.
-pub fn copy_file(file: &Path) -> bool {
-    keep_dropped(&[file.to_path_buf()])
-}
-
 fn drag(data: &IDataObject) -> bool {
     let source: IDropSource = Source.into();
     let mut effect = DROPEFFECT_NONE;

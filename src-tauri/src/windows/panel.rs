@@ -1,5 +1,5 @@
 //! The cat's window: above every app, without a place on the taskbar, and never taking the focus.
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use cat_core::Config;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -76,10 +76,6 @@ pub fn give_sticker(app: &AppHandle, file: PathBuf, _: &[u8], _: (f64, f64, f64,
         });
     });
     true
-}
-
-pub fn copy_file(file: &Path) -> bool {
-    win_sensors::copy_file(file)
 }
 
 /// The user takes what the cat holds. Windows shows its own pointer instead of the picture. When it is over, the page is told by `given`.

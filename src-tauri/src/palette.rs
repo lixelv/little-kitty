@@ -144,7 +144,7 @@ pub fn keep(app: &AppHandle, named: &[u8]) -> Result<PathBuf, String> {
 }
 
 fn is_name(name: &str) -> bool {
-    Path::new(name).extension().is_some_and(|end| end == "gif" || end == "png") && name.chars().all(|c| c.is_alphanumeric() || " .".contains(c))
+    Path::new(name).extension().is_some_and(|end| end == "webp" || end == "gif") && name.chars().all(|c| c.is_alphanumeric() || " .".contains(c))
 }
 
 /// Only what was written down here is given away.
@@ -166,7 +166,7 @@ mod tests {
 
     #[test]
     fn a_name_leads_nowhere_else() {
-        assert!(is_name("Котик Взрыв мозга.gif") && is_name("Котик Класс.png"));
+        assert!(is_name("Котик Взрыв мозга.gif") && is_name("Котик Класс.webp"));
         for name in ["../Котик.gif", "a/b.gif", "a\\b.gif", "C:x.gif", "Котик", "Котик.app", ".gif", ""] {
             assert!(!is_name(name), "{name}");
         }

@@ -45,8 +45,7 @@ fn main() {
             commands::close_palette,
             commands::feel,
             commands::keep_sticker,
-            commands::give_sticker,
-            commands::copy_sticker
+            commands::give_sticker
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event

@@ -127,8 +127,3 @@ pub fn keep_sticker(app: AppHandle, request: Request<'_>) -> Result<PathBuf, Str
 pub fn give_sticker(app: AppHandle, file: PathBuf, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
     palette::is_ours(&app, &file) && panel::give_sticker(&app, file, &picture, place)
 }
-
-#[tauri::command]
-pub fn copy_sticker(app: AppHandle, file: PathBuf) -> bool {
-    palette::is_ours(&app, &file) && panel::copy_file(&file)
-}

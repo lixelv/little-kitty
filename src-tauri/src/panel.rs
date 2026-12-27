@@ -1,5 +1,5 @@
 //! The cat's window: a panel above every app, on every desktop and over full screen, that never takes the focus.
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cat_core::Config;
@@ -92,10 +92,6 @@ pub fn give_sticker(app: &AppHandle, file: PathBuf, picture: &[u8], place: (f64,
     let Ok(panel) = app.get_webview_panel(palette::LABEL) else { return false };
     let handle = app.clone();
     mac_sensors::drag_file(&panel.content_view(), &file, picture, place, Box::new(move |taken| palette::given(&handle, taken)))
-}
-
-pub fn copy_file(file: &Path) -> bool {
-    mac_sensors::copy_file(file)
 }
 
 /// The user takes what the cat holds: `picture` and where it is in the window, from its top left corner. When it is over, the page is told by `given`.

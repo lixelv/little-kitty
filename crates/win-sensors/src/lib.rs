@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Source};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
-pub use clipboard::{copy_file, drag_file, drag_out};
+pub use clipboard::{drag_file, drag_out};
 pub use input::{any_button, left_button};
 
 pub struct WinSensors;
