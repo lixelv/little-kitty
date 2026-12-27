@@ -8,6 +8,7 @@
 import { turned } from "./april"
 import { drawMidnight, type Midnight } from "./midnight"
 import type { FireKind } from "../rules"
+import { deskIn, deskInk, isDesk, type DeskId } from "./desks"
 import { CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
 import { BELLY, CACTI, DESERT, DINO_TAIL, HOOD, HOOD_UP, type DinoView } from "./dino"
@@ -80,7 +81,7 @@ const LYING = [
   ".osssssssosffffffo.",
   "..oooooooooooooooo.",
 ]
-export type Accessory = "airpod-left" | "airpod-right" | "mittens" | ThingId | Styled
+export type Accessory = "airpod-left" | "airpod-right" | "mittens" | ThingId | DeskId | Styled
 /** How far a cup slides down with its ear, when a mouse button holds it. */
 const CUP_DOWN = 1
 /** The bud is greyer inside the ear, the stem goes down the outer side; the other is its mirror. */
@@ -98,6 +99,8 @@ const TAIL_LEFT = LEFT + 12
 const BOARD = ["ooooooooooooooooo", "oKkKkKkKkKkKkKkKo", "okkkkkkkkkkkkkkko", "oKkKkKKKKKKKkKkKo", "ooooooooooooooooo"]
 const KEYS = 8
 const COLS_OF_BOARD = BOARD[0].length
+/** Lifted so high, as things are when they are put on, nothing of another keyboard is seen yet. */
+const DESK_UP = 12
 /** The keys of the bottom row by their column; Cmd is where Alt is. */
 const BOTTOM = { ctrl: 1, alt: 3, space: 8, altRight: 13, ctrlRight: 15 } as const
 
@@ -415,8 +418,12 @@ function cellsOf(view: CatView) {
   }
   // The keyboard goes down as the cat is lifted, and meets it when it falls.
   const sunk = act?.kind === "carry" ? at([[0, 1], [1.2, BOARD.length]], act.t) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
+  /** Another keyboard is laid over the usual one from the left, and taken away again. */
+  const other = wear.find(isDesk)
+  const laid = other ? COLS_OF_BOARD * (1 - Math.min(1, (lift[other] ?? 0) / DESK_UP)) : 0
+  const plate = (x: number, c: string) => (other && x < laid ? deskInk(deskIn(other), c, x, view.light) : null)
   // The keyboard goes with the theme, not with the coat.
-  BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, coat && c === "o" ? (view.light ? WHITE : BLACK).o : null)))
+  BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, plate(i, c) ?? (coat && c === "o" ? (view.light ? WHITE : BLACK).o : null))))
 
   if (dino) desert(dino, desk + sunk)
 
@@ -692,7 +699,7 @@ function cellsOf(view: CatView) {
   // One that stands comes first: one that has left its place lies over it.
   const order = places[0][1] < desk ? [0, 1] : [1, 0]
   for (const i of order) paw(i, ...(view.paws ?? places)[i])
-  if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, desk + 1, "P")
+  if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, desk + 1, "P", plate(x, "P"))
   const bite = view.film?.bite ?? null
   if (bite !== null && hasBucket(view)) {
     const [x, y] = (view.paws ?? places)[1]
@@ -700,8 +707,8 @@ function cellsOf(view: CatView) {
     if (bite >= 550 && bite < 800) put(left + 6, crown + 8, "h")
   }
   for (const { key, hit } of keys) {
-    if (key === "space") for (let x = 5; x <= 11; x++) put(x, desk + 3, "P")
-    else put(hit, desk + (typeof key === "string" ? 3 : 1), "P")
+    if (key === "space") for (let x = 5; x <= 11; x++) put(x, desk + 3, "P", plate(x, "P"))
+    else put(hit, desk + (typeof key === "string" ? 3 : 1), "P", plate(hit, "P"))
   }
   return { cells, tints, eyes, tips, crown, top }
 }

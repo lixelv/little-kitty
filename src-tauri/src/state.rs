@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, bubble, follow, palette, panel, timers, tray};
+use crate::{autostart, bubble, follow, palette, panel, purr, timers, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -74,6 +74,8 @@ struct Seen {
     input_allowed: bool,
     playing_apps: Vec<String>,
     shots_wait: bool,
+    /// Nobody would be disturbed by it.
+    may_purr: bool,
 }
 
 pub struct Core {
@@ -163,6 +165,7 @@ pub fn tell(app: &AppHandle) {
         return;
     }
     let click_through = state.config.click_through;
+    let worn = before.as_ref().map(|b| (b.config.color, b.config.accessories.clone(), b.config.outfits.clone()));
     let said = before.as_ref().and_then(|b| b.timer.clone());
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
@@ -187,6 +190,11 @@ pub fn tell(app: &AppHandle) {
             tray::show_click_through(&handle, click_through);
         });
     }
+    let dressed = |config: &Config| (config.color, config.accessories.clone(), config.outfits.clone());
+    if worn.as_ref() != Some(&dressed(&state.config)) {
+        let (handle, config) = (app.clone(), state.config.clone());
+        let _ = app.run_on_main_thread(move || tray::show_outfits(&handle, &config));
+    }
     if said != state.timer {
         let (handle, timer) = (app.clone(), state.timer.clone());
         let _ = app.run_on_main_thread(move || {
@@ -202,6 +210,11 @@ pub fn set_timer(app: &AppHandle, wait: Duration, text: Option<&str>) -> Result<
     lock(&app.state::<Core>().timer).set(Timer::new(timers::now(), wait, text))?;
     tell(app);
     Ok(())
+}
+
+/// The cat is petted, or not any more.
+pub fn purr(app: &AppHandle, on: bool) {
+    purr::set(app, on && lock(&app.state::<Core>().seen).may_purr);
 }
 
 pub fn stop_timer(app: &AppHandle) {
@@ -391,7 +404,7 @@ pub fn watch(app: AppHandle) {
             lock(&core.store).reload();
             lock(&core.timer).reload();
             let config = core.config();
-            let ignore = config.audio.ignore;
+            let ignore = config.audio.ignore.clone();
             let apps = SENSORS.audio_apps();
             let mut events = Vec::new();
             let player = if audio.asks(&apps, &ignore) {
@@ -404,6 +417,10 @@ pub fn watch(app: AppHandle) {
             let shows = audio.update(&apps, player.as_ref(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
             let media = audio.see(shows, now);
             events.extend(media.events());
+            let may_purr = config.may_purr(media, &apps);
+            if !may_purr {
+                purr::set(&app, false);
+            }
             let buds = SENSORS.airpods();
             if buds.is_some() {
                 events.push(Event::AirpodsConnected);
@@ -420,6 +437,7 @@ pub fn watch(app: AppHandle) {
                 input_allowed,
                 playing_apps: playing(&apps),
                 shots_wait: SENSORS.shots_wait(),
+                may_purr,
             };
             if input_allowed && !listening {
                 let handle = app.clone();

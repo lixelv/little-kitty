@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::Event;
+use crate::{AudioApp, Event, Media, Playback};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -48,6 +48,8 @@ pub enum Part {
     Neck,
     /// What typing fast does to it.
     Fire,
+    /// Its keyboard.
+    Desk,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +88,14 @@ pub enum AccessoryId {
     FireBlue,
     FireSnow,
     FireIce,
+    FireStorm,
+    FireMatrix,
+    DeskContrast,
+    DeskRetro,
+    DeskGraphite,
+    DeskBlue,
+    DeskMint,
+    DeskBacklit,
     None,
     Crown,
 }
@@ -130,6 +140,19 @@ pub struct AudioConfig {
     pub ignore: Vec<String>,
 }
 
+/// What is worn and the cat's colour, under a name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outfit {
+    pub name: String,
+    pub color: Color,
+    pub accessories: Vec<AccessoryRule>,
+}
+
+/// As in edit.ts.
+const MOST_OUTFITS: usize = 12;
+const NAME_LENGTH: usize = 40;
+
 /// config.json. What a file leaves out is as by default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -143,8 +166,11 @@ pub struct Config {
     pub size: Size,
     /// Those who are shown the screen do not see the cat.
     pub hidden: bool,
+    /// It purrs aloud when it is petted.
+    pub purr: bool,
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
+    pub outfits: Vec<Outfit>,
 }
 
 /// The approved list, the same one that the site shows.
@@ -171,8 +197,10 @@ impl Default for Config {
             clipboard: true,
             size: Size::Normal,
             hidden: false,
+            purr: true,
             audio: AudioConfig::default(),
             accessories: accessories(),
+            outfits: Vec::new(),
         }
     }
 }
@@ -201,34 +229,38 @@ impl Config {
     pub fn parse(text: &str) -> Result<Config, String> {
         let mut config: Config = serde_json::from_str(text).map_err(|e| e.to_string())?;
         config.check()?;
-        // Older files do not know the new things. Whoever wants one never leaves it without conditions.
-        for new in accessories().into_iter().filter(|rule| !rule.id.is_old()) {
-            if let Some(none) = config.accessories.iter().position(|rule| rule.id == AccessoryId::None)
-                && config.accessories.iter().all(|rule| rule.id != new.id)
-            {
-                config.accessories.insert(none, new);
-            }
+        for list in config.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut config.accessories]) {
+            add_new(list);
         }
         Ok(config)
     }
 
     pub fn check(&self) -> Result<(), String> {
-        for (i, rule) in self.accessories.iter().enumerate() {
-            if self.accessories[..i].iter().any(|other| other.id == rule.id) {
-                return Err(format!("«{}» в списке дважды", name(rule.id)));
+        check_list(&self.accessories)?;
+        if self.outfits.len() > MOST_OUTFITS {
+            return Err(format!("наборов больше {MOST_OUTFITS}"));
+        }
+        for (i, outfit) in self.outfits.iter().enumerate() {
+            let name = &outfit.name;
+            if name.trim().is_empty() || name.trim() != name || name.chars().count() > NAME_LENGTH {
+                return Err(format!("имя набора «{name}» не подходит: нужно от 1 до {NAME_LENGTH} знаков, без пробелов по краям"));
             }
-            if let Some(style) = rule.styles.values().chain([&rule.style]).flatten().find(|style| !rule.id.styles().contains(style)) {
-                return Err(format!("у «{}» нет вида «{}»", name(rule.id), name(style)));
+            if self.outfits[..i].iter().any(|other| other.name == *name) {
+                return Err(format!("набор «{name}» записан дважды"));
             }
+            check_list(&outfit.accessories).map_err(|error| format!("в наборе «{name}»: {error}"))?;
         }
-        if let Some(rule) = self.accessories.iter().find(|rule| rule.styles.contains_key(&Event::Always)) {
-            return Err(format!("у «{}» вид на «always» пишется в «style»", name(rule.id)));
-        }
-        match self.accessories.iter().find(|rule| rule.id == AccessoryId::None) {
-            Some(none) if none.when == [Event::Always] => Ok(()),
-            Some(_) => Err("у «none» может быть только условие «always»".to_owned()),
-            None => Err("в списке нет «none»".to_owned()),
-        }
+        Ok(())
+    }
+
+    /// Is this what is worn now?
+    pub fn wears(&self, outfit: &Outfit) -> bool {
+        self.color == outfit.color && self.accessories == outfit.accessories
+    }
+
+    /// May the cat be heard? Not over music, and not where somebody listens to the microphone. Over what is paused, yes.
+    pub fn may_purr(&self, media: Media, apps: &[AudioApp]) -> bool {
+        self.purr && media.playback != Playback::Playing && !apps.iter().any(|app| app.input)
     }
 
     /// The file's text.
@@ -239,13 +271,45 @@ impl Config {
     }
 }
 
+/// Older files do not know the new things. Whoever wants one never leaves it without conditions.
+fn add_new(list: &mut Vec<AccessoryRule>) {
+    for new in accessories().into_iter().filter(|rule| !rule.id.is_old()) {
+        if let Some(none) = list.iter().position(|rule| rule.id == AccessoryId::None)
+            && list.iter().all(|rule| rule.id != new.id)
+        {
+            list.insert(none, new);
+        }
+    }
+}
+
+fn check_list(list: &[AccessoryRule]) -> Result<(), String> {
+    for (i, rule) in list.iter().enumerate() {
+        if list[..i].iter().any(|other| other.id == rule.id) {
+            return Err(format!("«{}» в списке дважды", name(rule.id)));
+        }
+        if let Some(style) = rule.styles.values().chain([&rule.style]).flatten().find(|style| !rule.id.styles().contains(style)) {
+            return Err(format!("у «{}» нет вида «{}»", name(rule.id), name(style)));
+        }
+    }
+    if let Some(rule) = list.iter().find(|rule| rule.styles.contains_key(&Event::Always)) {
+        return Err(format!("у «{}» вид на «always» пишется в «style»", name(rule.id)));
+    }
+    match list.iter().find(|rule| rule.id == AccessoryId::None) {
+        Some(none) if none.when == [Event::Always] => Ok(()),
+        Some(_) => Err("у «none» может быть только условие «always»".to_owned()),
+        None => Err("в списке нет «none»".to_owned()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// The whole file as it is written at first.
     fn approved() -> String {
-        format!(r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES} }}"#)
+        format!(
+            r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "purr": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES}, "outfits": [] }}"#
+        )
     }
 
     fn error(from: &str, to: &str) -> String {
@@ -308,13 +372,54 @@ mod tests {
     }
 
     #[test]
+    fn an_outfit_is_a_list_like_any_other() {
+        let new = Config::default();
+        let old: Vec<AccessoryRule> = new.accessories.iter().filter(|rule| rule.id != AccessoryId::Mask).cloned().collect();
+        let with = |name: &str, accessories: Vec<AccessoryRule>| Config { outfits: vec![Outfit { name: name.to_owned(), color: Color::Ginger, accessories }], ..Config::default() };
+        // The new things are added there, too.
+        let read = Config::parse(&with("Работа", old).to_text()).unwrap();
+        assert_eq!(read.outfits[0].accessories.len(), new.accessories.len());
+        assert_eq!(Config::parse(&read.to_text()).unwrap(), read);
+        assert!(!read.wears(&read.outfits[0]));
+        assert!(Config { color: Color::Ginger, ..with("Работа", new.accessories.clone()) }.wears(&with("Работа", new.accessories.clone()).outfits[0]));
+        let bare = new.accessories.iter().filter(|rule| rule.id != AccessoryId::None).cloned().collect();
+        let error = with("Работа", bare).check().unwrap_err();
+        assert!(error.contains("Работа") && error.contains("none"), "{error}");
+        for name in ["", " ", " a", &"ы".repeat(41)] {
+            assert!(with(name, new.accessories.clone()).check().is_err());
+        }
+        let mut many = with("0", new.accessories.clone());
+        for n in 1..12 {
+            many.outfits.push(Outfit { name: n.to_string(), ..many.outfits[0].clone() });
+        }
+        assert!(many.check().is_ok());
+        many.outfits.push(Outfit { name: "12".to_owned(), ..many.outfits[0].clone() });
+        assert!(many.check().is_err());
+        many.outfits.truncate(2);
+        many.outfits[1].name = "0".to_owned();
+        assert!(many.check().unwrap_err().contains("дважды"));
+    }
+
+    #[test]
+    fn it_purrs_only_where_nobody_minds() {
+        let app = |input| AudioApp { bundle_id: "a".to_owned(), pid: 1, output: true, input };
+        let media = |playback| Media { playback, ..Media::default() };
+        let config = Config::default();
+        assert!(config.may_purr(media(Playback::None), &[app(false)]));
+        assert!(config.may_purr(media(Playback::Paused), &[]));
+        assert!(!config.may_purr(media(Playback::Playing), &[app(false)]));
+        assert!(!config.may_purr(media(Playback::None), &[app(false), app(true)]));
+        assert!(!Config { purr: false, ..config }.may_purr(media(Playback::None), &[]));
+    }
+
+    #[test]
     fn a_bad_file_says_what_is_wrong() {
         assert!(error("new-year", "birthday").contains("birthday"));
         assert!(error("clickThrough", "clickTrough").contains("clickTrough"));
         assert!(error(r#""id": "crown""#, r#""id": "airpods""#).contains("airpods"));
         assert!(error(r#""id": "none""#, r#""id": "crown""#).contains("crown"));
-        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire"], "when": ["always"] },"#, "").contains("none"));
-        assert!(error(r#""neck", "fire"], "when": ["always"]"#, r#""neck", "fire"], "when": []"#).contains("none"));
+        assert!(error(r#"{ "id": "none", "parts": ["ears", "top", "face", "paws", "neck", "fire", "desk"], "when": ["always"] },"#, "").contains("none"));
+        assert!(error(r#""fire", "desk"], "when": ["always"]"#, r#""fire", "desk"], "when": []"#).contains("none"));
         assert!(!Config::parse("").unwrap_err().is_empty());
     }
 

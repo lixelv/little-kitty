@@ -32,7 +32,7 @@ test("whatever is picked is on the cat at once, whatever is going on, in any loo
 
 test("nothing is nothing, on that part alone", () => {
   const winter = fittingOf(["new-year", "winter"])
-  expect(outfit(pick(winter, "top", null)).on).toEqual(["mittens", "scarf", "fire-snow"])
+  expect(outfit(pick(winter, "top", null)).on).toEqual(["mittens", "fire-snow", "scarf"])
   expect(outfit(pick(winter, "fire", null)).kind).toBeNull()
   const all = (["top", "ears", "neck", "paws", "fire"] as Part[]).reduce((fitting, part) => pick(fitting, part, null), fittingOf(EVENTS))
   expect(outfit(all)).toMatchObject({ on: [], wear: [], kind: null })

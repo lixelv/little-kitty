@@ -5,6 +5,7 @@ mod audio;
 mod clipboard;
 mod input;
 mod player;
+mod purr;
 mod signals;
 
 use std::path::PathBuf;
@@ -92,5 +93,9 @@ impl Sensors for WinSensors {
 
     fn keep_dropped(&self, files: &[PathBuf]) -> bool {
         clipboard::keep_dropped(files)
+    }
+
+    fn purr(&self, level: f32) {
+        purr::play(level);
     }
 }

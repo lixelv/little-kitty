@@ -54,7 +54,7 @@ pub fn objects(selector: AudioObjectPropertySelector) -> Vec<AudioObjectID> {
     ids
 }
 
-/// The apps with sound open. One that quits while it is being asked is left out.
+/// The apps with sound open, without this one: its purring is no music. One that quits while it is being asked is left out.
 pub fn apps() -> Vec<AudioApp> {
     objects(kAudioHardwarePropertyProcessObjectList)
         .into_iter()
@@ -63,5 +63,6 @@ pub fn apps() -> Vec<AudioApp> {
             let input = number(process, kAudioProcessPropertyIsRunningInput)? != 0;
             (output || input).then(|| AudioApp { bundle_id: text(process, kAudioProcessPropertyBundleID).unwrap_or_default(), pid: number(process, kAudioProcessPropertyPID).unwrap_or(0), output, input })
         })
+        .filter(|app: &AudioApp| app.pid != std::process::id())
         .collect()
 }

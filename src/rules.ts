@@ -1,13 +1,14 @@
 import type { Accessory } from "./cat/cat-art"
 import type { Color } from "./cat/coats"
+import type { DeskId } from "./cat/desks"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
 export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus"
-/** "fire" is what typing fast does to it. */
-export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire"
-export type FireKind = "red" | "blue" | "snow" | "ice"
+/** "fire" is what typing fast does to it, "desk" its keyboard. */
+export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk"
+export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix"
 export type FireId = `fire-${FireKind}`
-export type AccessoryId = "airpods" | "headphones" | "mittens" | "none" | ThingId | FireId
+export type AccessoryId = "airpods" | "headphones" | "mittens" | "none" | ThingId | DeskId | FireId
 
 /** One line of the list in config.json. */
 export interface AccessoryRule {
@@ -37,7 +38,17 @@ export interface Config {
   size: Size
   /** Those who are shown the screen do not see the cat. */
   hidden: boolean
+  /** It purrs aloud when it is petted. */
+  purr: boolean
   audio: { ignore: string[] }
+  accessories: AccessoryRule[]
+  outfits: Outfit[]
+}
+
+/** What is worn and the cat's colour, under a name. */
+export interface Outfit {
+  name: string
+  color: Color
   accessories: AccessoryRule[]
 }
 

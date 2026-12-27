@@ -11,6 +11,7 @@ mod input;
 mod layout;
 mod network;
 mod player;
+mod purr;
 mod screen;
 mod shots;
 mod volume;
@@ -130,6 +131,10 @@ impl Sensors for MacSensors {
 
     fn start_shots(&self, on: Box<dyn Fn(PathBuf)>) {
         shots::start(on);
+    }
+
+    fn purr(&self, level: f32) {
+        purr::play(level);
     }
 
     fn shots_wait(&self) -> bool {

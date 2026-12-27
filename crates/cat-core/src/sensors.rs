@@ -207,6 +207,8 @@ pub trait Sensors: Send + Sync + 'static {
     fn shots_wait(&self) -> bool {
         false
     }
+    /// How loud the cat purrs, 0 to 1; 0 is silence. Called on the main thread.
+    fn purr(&self, level: f32);
     /// From now on it saves them at once.
     fn save_shots_at_once(&self) {}
 }

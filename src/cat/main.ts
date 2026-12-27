@@ -53,6 +53,8 @@ let next = 0
 let palette: { open: boolean; feels: EmotionId | null } = { open: false, feels: null }
 /** Ticks since that began. */
 let felt = 0
+/** It is heard, if it may be. */
+let purrs = false
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 
@@ -83,6 +85,7 @@ function draw() {
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
+  if ((view.act?.kind === "pet") !== purrs) void invoke("purr", { on: (purrs = !purrs) })
   clearTimeout(next)
   if (moving || midnight?.kind === "fireworks") next = setTimeout(draw, FRAME_MS)
   // Not in the middle of anything.

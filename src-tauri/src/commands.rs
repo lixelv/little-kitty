@@ -93,6 +93,12 @@ pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bo
     panel::give(&app, state::shot(&app), &picture, place)
 }
 
+/// It is petted, or not any more. Whether it may be heard is not for the page to know.
+#[tauri::command]
+pub fn purr(app: AppHandle, on: bool) {
+    state::purr(&app, on);
+}
+
 #[tauri::command]
 pub fn set_timer(app: AppHandle, minutes: u32, text: Option<String>) -> Result<(), String> {
     if !(1..=24 * 60).contains(&minutes) {

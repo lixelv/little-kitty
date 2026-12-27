@@ -4,6 +4,7 @@ import ladder from "../../crates/cat-core/src/progress.rs?raw"
 import { fireIn, roomFor, type AccessoryRule, type Prize, type PrizeId } from "../rules"
 import { createBrain as create, type InputEvent } from "./brain"
 import { drawCat, type CatView } from "./cat-art"
+import { deskIn, DESKS, isDesk } from "./desks"
 import { asWorn, lasting } from "./gift"
 import { CAUGHT, LEAP, POP } from "./gift-art"
 import { createMotion } from "./motion"
@@ -35,10 +36,10 @@ function drawn(view: CatView) {
 }
 
 test("the page can draw whatever the app gives", () => {
-  expect(PRIZES.length).toBe(43)
+  expect(PRIZES.length).toBe(51)
   for (const { id } of PRIZES) {
     const { id: thing, style } = split(id)
-    const known = fireIn(id) ? ["blue", "ice"].includes(fireIn(id)!) : id === "airpods" || (thing === "headphones" ? style! in HEADPHONES : thing === "mittens" ? style! in MITTENS.variants : isThing(thing) && (!style || style in (THINGS[thing] as Thing).variants))
+    const known = fireIn(id) ? ["blue", "ice", "storm", "matrix"].includes(fireIn(id)!) : isDesk(id) ? deskIn(id) in DESKS : id === "airpods" || (thing === "headphones" ? style! in HEADPHONES : thing === "mittens" ? style! in MITTENS.variants : isThing(thing) && (!style || style in (THINGS[thing] as Thing).variants))
     expect(known, id).toBe(true)
   }
 })

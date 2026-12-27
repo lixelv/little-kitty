@@ -9,6 +9,7 @@ import { Advanced } from "./advanced"
 import { setIgnored } from "./edit"
 import { comes } from "./names"
 import { Preview } from "./preview"
+import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
 import { Remind } from "./remind"
 import { Tiles } from "./tiles"
@@ -194,8 +195,9 @@ export function Settings() {
       <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened)} skin={skin} />
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
+        <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
         <Link title="Когда что надевать" onGo={() => go("when")}>
-          Праздники, зима, музыка, порядок и цвета вещей
+          Праздники, времена года, музыка, порядок и цвета вещей
         </Link>
         <section>
           <Tiles<Color>
@@ -234,6 +236,11 @@ export function Settings() {
               <button onClick={() => void run("instant_shots")}>Снимки без ожидания</button>
             </div>
           )}
+          <label className="line">
+            <input type="checkbox" checked={config.purr} onChange={() => save({ purr: !config.purr })} />
+            Мурлыкать вслух
+          </label>
+          <p className="hint under">Тихо, пока его гладят. Когда играет музыка или видео и когда включён микрофон, молчит.</p>
           <label className="line">
             <input type="checkbox" checked={config.hidden} onChange={() => save({ hidden: !config.hidden })} />
             Не показывать котика другим

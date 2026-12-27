@@ -1,11 +1,13 @@
 import type { FireKind } from "../rules"
 import { createCrystals } from "./crystals"
 import { createFlame } from "./flame"
+import { createMatrix } from "./matrix"
+import { createStorm } from "./storm"
 import type { Cells } from "./grid"
 import { createSnow } from "./snow"
 
 /*
- * What happens to a cat that types fast: it burns red or blue, or snow falls on it, or it turns to ice.
+ * What happens to a cat that types fast: it burns red or blue, or snow falls on it, or it turns to ice, or there is a storm, or code.
  * Each way is an effect of its own, in a file of its own, and finds everything it needs in the cat's picture.
  */
 
@@ -34,9 +36,22 @@ export interface Effect {
   readonly out: boolean
 }
 
-const begin = (kind: FireKind, light: boolean): Effect => (kind === "snow" ? createSnow(light) : kind === "ice" ? createCrystals(light) : createFlame(kind, light))
+function begin(kind: FireKind, light: boolean): Effect {
+  switch (kind) {
+    case "snow":
+      return createSnow(light)
+    case "ice":
+      return createCrystals(light)
+    case "storm":
+      return createStorm(light)
+    case "matrix":
+      return createMatrix(light)
+    default:
+      return createFlame(kind, light)
+  }
+}
 
-/** Embers, smoke and eyes of fire, dark to bright; the two cold ways have none of it. On white fur the brightest is the deepest. */
+/** Embers, smoke and eyes of fire, dark to bright; only the flames have them. On white fur the brightest is the deepest. */
 const RED = ["#da2f35", "#ee5a1c", "#ff990a", "#f5d90a"]
 const BLUE = { dark: ["#0070f3", "#3291ff", "#52a8ff", "#ffffff"], light: ["#99ceff", "#52a8ff", "#3291ff", "#0070f3"] }
 export const embersOf = (kind: FireKind, light: boolean): readonly string[] | null => (kind === "red" ? RED : kind === "blue" ? BLUE[light ? "light" : "dark"] : null)

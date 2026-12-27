@@ -432,7 +432,8 @@ form {
   gap: 8px;
 }
 
-input[type="password"] {
+input[type="password"],
+form.below input {
   flex: 1;
   min-width: 0;
   border: 1px solid var(--line);
@@ -591,4 +592,10 @@ footer {
   margin-top: 8px;
   user-select: text;
   -webkit-user-select: text;
+}
+
+.outfits .name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -1,5 +1,5 @@
 import { isThing, type Style } from "../cat/things"
-import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type EventId, type Part } from "../rules"
+import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type EventId, type Outfit, type Part } from "../rules"
 
 /* What the settings do to config.json. Each gives a new copy. */
 
@@ -62,3 +62,27 @@ export function setIgnored(config: Config, bundleId: string, on: boolean): Confi
   const others = config.audio.ignore.filter((id) => id !== bundleId)
   return { ...config, audio: { ...config.audio, ignore: on ? [...others, bundleId] : others } }
 }
+
+/** As in config.rs. */
+export const MOST_OUTFITS = 12
+export const NAME_LENGTH = 40
+
+/** What is on now, under this name; one that has it already is replaced. Null if that cannot be. */
+export function saveOutfit(config: Config, as: string): Config | null {
+  const name = as.trim()
+  const { color, accessories, outfits } = config
+  const known = outfits.some((outfit) => outfit.name === name)
+  if (!name || [...name].length > NAME_LENGTH || (!known && outfits.length >= MOST_OUTFITS)) return null
+  const outfit: Outfit = { name, color, accessories }
+  return { ...config, outfits: known ? outfits.map((other) => (other.name === name ? outfit : other)) : [...outfits, outfit] }
+}
+
+export function wearOutfit(config: Config, name: string): Config {
+  const outfit = config.outfits.find((outfit) => outfit.name === name)
+  return outfit ? { ...config, color: outfit.color, accessories: outfit.accessories } : config
+}
+
+export const dropOutfit = (config: Config, name: string): Config => ({ ...config, outfits: config.outfits.filter((outfit) => outfit.name !== name) })
+
+/** Is exactly this worn now? Both lists are as the app writes them. */
+export const isOn = (config: Config, { color, accessories }: Outfit) => config.color === color && JSON.stringify(config.accessories) === JSON.stringify(accessories)

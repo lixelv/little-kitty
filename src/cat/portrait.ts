@@ -1,6 +1,7 @@
 import type { FireKind } from "../rules"
 import { CatFire, COLS, drawCat, ROWS, type Accessory, type CatView } from "./cat-art"
 import type { Coat } from "./coats"
+import { isDesk } from "./desks"
 import { isThing, OnNeck, split, THINGS } from "./things"
 
 /* A still picture of the cat in one thing, to choose it by. */
@@ -44,7 +45,7 @@ function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
 
 const isLow = (one: Accessory) => {
   const { id } = split(one)
-  return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck)
+  return id === "mittens" || isDesk(id) || (isThing(id) && THINGS[id] instanceof OnNeck)
 }
 
 export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, low = wear.some(isLow), locked = false }: Portrait) {

@@ -1,4 +1,5 @@
 import type { PrizeId, Rarity } from "../rules"
+import { deskIn, deskInk, isDesk, type DeskKind } from "./desks"
 import { COLS, DESK, LEFT, ROWS, TOP, type Cells } from "./grid"
 import { BLUE, isThing, MITTENS, PINK, split, THINGS, YELLOW, type Art, type Dye, type Ink } from "./things"
 
@@ -55,10 +56,27 @@ const GLASS: Dye = { a: ["#cce6ff", "#99ceff"], b: ["#52a8ff", "#3291ff"], c: ["
 const FROST: Dye = { a: ["#0070f3", "#0070f3"], b: ["#99ceff", "#3291ff"], c: ["#ffffff", "#0070f3"] }
 const FLARE: Dye = { a: ["#0070f3", "#0070f3"], b: ["#3291ff", "#3291ff"], c: ["#99ceff", "#99ceff"], d: ["#ffffff", "#ffffff"] }
 
+const BOLTS = [
+  ["..aaaa..", ".aaaaaa.", "aabbbbbb", ".bbbbbb.", "..d.cc..", "...cc..d", ".d.cccc.", "....cc..", "...c...."],
+  ["..eeee..", ".eeeeee.", "eeaaaaaa", ".aaaaaa.", "..d.ff..", "...ff..d", ".d.ffff.", "....ff..", "...f...."],
+]
+const THUNDER: Dye = { a: ["#a1a1a1", "#8f8f8f"], b: ["#666666", "#666666"], c: ["#f5d90a", "#ff990a"], d: ["#52a8ff", "#3291ff"], e: ["#c9c9c9", "#a1a1a1"], f: ["#ffffff", "#f5d90a"] }
+const CODE = ["c..a..b", "b..b.a.", "a.dc.bd", ".dca..c", ".cb.d.b", "abad..a", "...c.d.", "d..b.c."]
+const GREENS: Dye = { a: ["#297c3b", "#8ed39b"], b: ["#3f8f50", "#62c073"], c: ["#62c073", "#297c3b"], d: ["#ffffff", "#0f3d1c"] }
+/** A keyboard from above, its keys by their columns. */
+const KEYBOARD = ["ooooooooooo", "o1k2k3k4k5o", "okkkkkkkkko", "o1k33333k5o", "ooooooooooo"]
+const KEYS = (kind: DeskKind): Dye => {
+  const inks = (letter: string, column = 0): Ink => [deskInk(kind, letter, column, false)!, deskInk(kind, letter, column, true)!]
+  return { o: inks("o"), k: inks("k"), ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, inks("K", n * 3 - 2)])) }
+}
+
 function iconOf(gift: PrizeId, t: number): Icon | null {
   if (gift === "airpods") return { art: BUDS, dye: { a: ["#ffffff", "#171717"], e: ["#a1a1a1", "#666666"] } }
   if (gift === "fire-ice") return { art: SHARDS[Math.floor(t / 300) % 2], dye: GLASS }
   if (gift === "fire-snow") return { art: FLAKES[Math.floor(t / 300) % 2], dye: FROST }
+  if (gift === "fire-storm") return { art: BOLTS[Math.floor(t / 130) % 8 < 2 ? 1 : 0], dye: THUNDER }
+  if (gift === "fire-matrix") return { art: CODE.map((_, y) => CODE[(y + CODE.length - (Math.floor(t / 130) % CODE.length)) % CODE.length]), dye: GREENS }
+  if (isDesk(gift)) return { art: KEYBOARD, dye: KEYS(deskIn(gift)) }
   if (gift.startsWith("fire-")) return { art: FLAMES[Math.floor(t / 120) % 2], dye: FLARE }
   const { id, style } = split(gift)
   if (id !== "mittens") return null

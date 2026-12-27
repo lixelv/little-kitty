@@ -9,6 +9,9 @@ test("the page promises what the app gives", () => {
   const app = [...source.matchAll(/^ {4}after\((.*?), "([\w-]+)", Rarity::(\w+)\)/gm)]
     .map(([, at, id, rarity]) => ({ id, at: minutes(at), rarity: rarity.toLowerCase() }))
     .filter(({ id }) => !split(id as Parameters<typeof split>[0]).style)
+  // The page has them by rarity.
+  const order = LADDER.map(({ rarity }) => rarity as string)
+  app.sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity) || a.at - b.at)
   expect(LADDER.flatMap(({ rarity, things }) => things.map((thing) => ({ ...thing, rarity })))).toEqual(app)
 })
 

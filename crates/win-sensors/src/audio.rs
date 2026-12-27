@@ -43,14 +43,14 @@ fn processes(devices: &IMMDeviceEnumerator, flow: EDataFlow) -> Result<Vec<u32>>
                 if flow == eRender && silent() {
                     continue;
                 }
-                found.extend(session.GetProcessId().ok().filter(|id| *id != 0));
+                found.extend(session.GetProcessId().ok().filter(|id| *id != 0 && *id != std::process::id()));
             }
         }
     }
     Ok(found)
 }
 
-/// One line for each app: a browser plays and listens in different processes.
+/// One line for each app but this one, whose purring is no music: a browser plays and listens in different processes.
 pub fn apps() -> Result<Vec<AudioApp>> {
     crate::com();
     // SAFETY: COM is ready on this thread.

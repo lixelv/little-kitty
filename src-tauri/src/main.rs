@@ -12,6 +12,7 @@ mod follow;
 mod palette;
 #[cfg_attr(windows, path = "windows/panel.rs")]
 mod panel;
+mod purr;
 mod state;
 mod timers;
 mod tray;
@@ -45,6 +46,7 @@ fn main() {
             commands::open_all,
             commands::grab,
             commands::give,
+            commands::purr,
             commands::set_timer,
             commands::stop_timer,
             commands::show_bubble,
