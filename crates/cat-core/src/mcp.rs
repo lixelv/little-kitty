@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use crate::kitty::name_of;
 use crate::{Apps, Battery, Can, Clock, DEFAULTS, Facts, Order, OwnFiles, OwnId, OwnThing, RunningApp, Script, app_things};
 
-const GUIDE: &str = include_str!("mcp_guide.md");
+const GUIDE: &str = include_str!("mcp_guide.txt");
 /// Those that we speak, the newest last.
 const VERSIONS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 /// Cats in one picture.
