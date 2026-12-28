@@ -400,7 +400,7 @@ pub fn watch(app: AppHandle) {
             if buds.is_some() {
                 events.push(Event::AirpodsConnected);
             }
-            if SENSORS.focus(config.accessories.iter().any(|rule| rule.when.contains(&Event::Focus))) {
+            if SENSORS.focus(config.accessories.iter().any(|rule| rule.when.iter().any(|id| *id == Event::Focus))) {
                 events.push(Event::Focus);
             }
             let online = lock(&core.signals).online;

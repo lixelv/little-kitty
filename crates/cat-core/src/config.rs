@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AudioApp, Event, Media, Playback};
+use crate::{AudioApp, Event, Id, Look, Media, Playback, ThingId, TriggerId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -129,14 +129,14 @@ pub enum Style {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccessoryRule {
-    pub id: AccessoryId,
+    pub id: ThingId,
     pub parts: Vec<Part>,
-    pub when: Vec<Event>,
+    pub when: Vec<TriggerId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub style: Option<Style>,
+    pub style: Option<Look>,
     /// How it looks while one of its conditions holds, if not as usual; without a style, as it did at first.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub styles: BTreeMap<Event, Option<Style>>,
+    pub styles: BTreeMap<TriggerId, Option<Look>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -211,11 +211,6 @@ impl Default for Config {
     }
 }
 
-/// As it is written in the file.
-fn name(what: impl Serialize) -> String {
-    serde_json::to_value(what).ok().and_then(|name| name.as_str().map(str::to_owned)).unwrap_or_default()
-}
-
 impl AccessoryId {
     /// The looks to choose from.
     pub(crate) fn styles(self) -> &'static [Style] {
@@ -286,18 +281,18 @@ fn add_new(list: &mut Vec<AccessoryRule>) {
         let end = list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(0);
         for at in 1..end {
             // The red fire was there by itself, and in winter it is to snow.
-            if !list[at].when.contains(&Event::Always) || list[at].id == AccessoryId::FireRed {
+            if !has(&list[at], Event::Always) || list[at].id == AccessoryId::FireRed {
                 continue;
             }
             let seasonal = |rule: &AccessoryRule| {
-                !rule.when.is_empty() && rule.when.iter().all(|event| SEASONS.contains(event)) && rule.parts.iter().any(|part| list[at].parts.contains(part))
+                !rule.when.is_empty() && rule.when.iter().all(|event| SEASONS.iter().any(|season| event == season)) && rule.parts.iter().any(|part| list[at].parts.contains(part))
             };
             if let Some(to) = list[..at].iter().position(seasonal) {
                 list[to..=at].rotate_right(1);
             }
         }
     }
-    for new in accessories().into_iter().filter(|rule| !rule.id.is_old()) {
+    for new in accessories().into_iter().filter(|rule| !matches!(&rule.id, Id::App(id) if id.is_old())) {
         if let Some(none) = list.iter().position(|rule| rule.id == AccessoryId::None)
             && list.iter().all(|rule| rule.id != new.id)
         {
@@ -308,20 +303,26 @@ fn add_new(list: &mut Vec<AccessoryRule>) {
     }
 }
 
+fn has(rule: &AccessoryRule, event: Event) -> bool {
+    rule.when.iter().any(|id| *id == event)
+}
+
 fn check_list(list: &[AccessoryRule]) -> Result<(), String> {
     for (i, rule) in list.iter().enumerate() {
         if list[..i].iter().any(|other| other.id == rule.id) {
-            return Err(format!("«{}» в списке дважды", name(rule.id)));
+            return Err(format!("«{}» в списке дважды", rule.id));
         }
-        if let Some(style) = rule.styles.values().chain([&rule.style]).flatten().find(|style| !rule.id.styles().contains(style)) {
-            return Err(format!("у «{}» нет вида «{}»", name(rule.id), name(style)));
+        // What looks an own thing has is in its file, and that may change.
+        let Id::App(id) = &rule.id else { continue };
+        if let Some(look) = rule.styles.values().chain([&rule.style]).flatten().find(|look| !id.styles().iter().any(|style| Look::from(*style) == **look)) {
+            return Err(format!("у «{}» нет вида «{look}»", rule.id));
         }
     }
-    if let Some(rule) = list.iter().find(|rule| rule.styles.contains_key(&Event::Always)) {
-        return Err(format!("у «{}» вид на «always» пишется в «style»", name(rule.id)));
+    if let Some(rule) = list.iter().find(|rule| rule.styles.contains_key(&TriggerId::from(Event::Always))) {
+        return Err(format!("у «{}» вид на «always» пишется в «style»", rule.id));
     }
     match list.iter().find(|rule| rule.id == AccessoryId::None) {
-        Some(none) if none.when == [Event::Always] => Ok(()),
+        Some(none) if none.when.len() == 1 && has(none, Event::Always) => Ok(()),
         Some(_) => Err("у «none» может быть только условие «always»".to_owned()),
         None => Err("в списке нет «none»".to_owned()),
     }
@@ -346,7 +347,7 @@ mod tests {
     #[test]
     fn the_default_is_the_approved_list() {
         assert_eq!(Config::parse(&approved()).unwrap(), Config::default());
-        let on = |event: Event| Config::default().accessories.into_iter().filter(|rule| rule.when.contains(&event)).map(|rule| rule.id).collect::<Vec<_>>();
+        let on = |event: Event| Config::default().accessories.into_iter().filter(|rule| has(rule, event)).map(|rule| rule.id).collect::<Vec<_>>();
         use AccessoryId::*;
         assert_eq!(on(Event::NewYear), [SantaHat, Mittens]);
         assert_eq!(on(Event::Winter), [Mittens, FireSnow, Scarf]);
@@ -354,7 +355,7 @@ mod tests {
         assert_eq!([Event::Offline, Event::Drive].map(on), [[Wifi], [Usb]]);
         assert_eq!(on(Event::Always), [FireRed, None, Crown]);
         let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
-        assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear, Some(Style::Red))])));
+        assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear.into(), Some(Style::Red.into()))])));
     }
 
     #[test]
@@ -400,16 +401,16 @@ mod tests {
 
     #[test]
     fn in_an_older_file_the_sign_of_the_network_lies_over_the_hats() {
-        let rule = |id, part| AccessoryRule { id, parts: vec![part], when: vec![Event::Always], style: None, styles: BTreeMap::new() };
+        let rule = |id, part| AccessoryRule { id: ThingId::App(id), parts: vec![part], when: vec![Event::Always.into()], style: None, styles: BTreeMap::new() };
         let list = vec![rule(AccessoryId::BowTie, Part::Neck), rule(AccessoryId::Crown, Part::Top), rule(AccessoryId::None, Part::Top)];
         let new = Config::parse(&Config { accessories: list, ..Config::default() }.to_text()).unwrap().accessories;
-        assert_eq!(new[..3].iter().map(|rule| rule.id).collect::<Vec<_>>(), [AccessoryId::BowTie, AccessoryId::Wifi, AccessoryId::Crown]);
+        assert_eq!(new[..3].iter().map(|rule| rule.id.clone()).collect::<Vec<_>>(), [AccessoryId::BowTie, AccessoryId::Wifi, AccessoryId::Crown]);
     }
 
     /// What the user had chosen themselves in 0.4.1 stays on in winter, and the red fire, which nobody chose, makes way for snow.
     #[test]
     fn in_an_older_file_the_seasons_do_not_take_off_what_was_chosen() {
-        let rule = |id, part, when: &[Event]| AccessoryRule { id, parts: vec![part], when: when.to_vec(), style: None, styles: BTreeMap::new() };
+        let rule = |id, part, when: &[Event]| AccessoryRule { id: ThingId::App(id), parts: vec![part], when: when.iter().map(|event| (*event).into()).collect(), style: None, styles: BTreeMap::new() };
         let (winter, always) = ([Event::Winter], [Event::Always]);
         let list = vec![
             rule(AccessoryId::Scarf, Part::Neck, &winter),
@@ -488,7 +489,7 @@ mod tests {
         let scarf = r#""parts": ["neck"], "when": ["winter"] }"#;
         let styled = |style: &str| approved().replacen(scarf, &format!(r#""parts": ["neck"], "when": ["winter"], "style": "{style}" }}"#), 1);
         let config = Config::parse(&styled("black-white")).unwrap();
-        assert!(config.accessories.iter().any(|rule| rule.id == AccessoryId::Scarf && rule.style == Some(Style::BlackWhite)));
+        assert!(config.accessories.iter().any(|rule| rule.id == AccessoryId::Scarf && rule.style == Some(Style::BlackWhite.into())));
         assert!(Config::parse(&styled("max")).unwrap_err().contains("scarf"));
         // As it was before 0.3.0.
         assert!(Config::parse(&approved().replacen(r#""style": "mono""#, r#""style": "max""#, 1)).is_ok());
@@ -499,6 +500,18 @@ mod tests {
         assert!(error(mittens, r#"{ "birthday": "red" }"#).contains("birthday"));
         let plain = Config::parse(&approved().replacen(mittens, r#"{ "new-year": null }"#, 1)).unwrap();
         assert_eq!(Config::parse(&plain.to_text()).unwrap(), plain);
-        assert!(plain.accessories.iter().any(|rule| rule.styles.get(&Event::NewYear) == Some(&None)));
+        assert!(plain.accessories.iter().any(|rule| rule.styles.get(&Event::NewYear.into()) == Some(&None)));
+    }
+
+    #[test]
+    fn things_and_triggers_of_one_s_own_are_taken_by_their_names() {
+        let line = |line: &str| Config::parse(&approved().replacen("[\n", &format!("[\n  {line},\n"), 1));
+        let own = line(r#"{ "id": "my-lamp", "parts": ["top"], "when": ["my-spotify", "winter"], "style": "off", "styles": { "my-spotify": "on" } }"#).unwrap();
+        assert_eq!(own.accessories[0].id.to_string(), "my-lamp");
+        assert_eq!(Config::parse(&own.to_text()).unwrap(), own);
+        for bad in [r#"{ "id": "lamp", "parts": [], "when": [] }"#, r#"{ "id": "my-../x", "parts": [], "when": [] }"#, r#"{ "id": "my-a", "parts": [], "when": ["spotify"] }"#] {
+            assert!(line(bad).is_err(), "{bad}");
+        }
+        assert!(line(r#"{ "id": "usb", "parts": ["side"], "when": [], "style": "my-look" }"#).is_err());
     }
 }

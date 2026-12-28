@@ -313,12 +313,13 @@ mod tests {
     fn a_style_comes_after_its_thing() {
         let config = Config::default();
         for rule in &config.accessories {
-            let id = serde_json::to_value(rule.id).unwrap().as_str().unwrap().to_owned();
+            let crate::Id::App(thing) = &rule.id else { panic!("the app's own list") };
+            let id = rule.id.to_string();
             let at = |id: &str| PRIZES.iter().find(|prize| prize.id == id).map(|prize| prize.at);
-            for style in rule.id.styles().iter().filter(|style| **style != Style::Mono) {
+            for style in thing.styles().iter().filter(|style| **style != Style::Mono) {
                 let styled = format!("{id}-{}", serde_json::to_value(style).unwrap().as_str().unwrap());
                 // The look that a season brings comes with it.
-                if rule.styles.values().any(|own| *own == Some(*style)) {
+                if rule.styles.values().any(|own| *own == Some((*style).into())) {
                     assert_eq!(at(&styled), None, "{styled}");
                     continue;
                 }
