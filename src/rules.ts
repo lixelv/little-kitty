@@ -53,6 +53,8 @@ export interface Config {
   outfits: Outfit[]
   /** The user's own triggers that are switched off. */
   triggersOff?: OwnId[]
+  /** Claude Code may draw things and write triggers. */
+  mcp: boolean
 }
 
 /** What is worn and the cat's colour, under a name. */

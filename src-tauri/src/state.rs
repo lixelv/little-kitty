@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, follow, palette, panel, purr, tray};
+use crate::{autostart, follow, mcp, palette, panel, purr, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -242,6 +242,9 @@ pub fn tell(app: &AppHandle) {
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
         let _ = autostart::set(state.config.autostart);
+    }
+    if before.as_ref().map_or(state.config.mcp, |b| b.config.mcp != state.config.mcp) {
+        mcp::set(app, state.config.mcp);
     }
     // At first the windows are made as they should be.
     if let Some(before) = &before {

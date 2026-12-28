@@ -11,13 +11,13 @@ import { isOwn, type AccessoryRule, type OwnId, type Trigger } from "../rules"
 import { Preview } from "./preview"
 
 /** What can be brought back, and again after each change. */
-function useKept(changed: unknown): readonly OwnId[] {
+export function useKept(changed: unknown, which: "things" | "triggers" = "things"): readonly OwnId[] {
   const [kept, setKept] = useState<readonly OwnId[]>([])
   useEffect(() => {
     let there = true
-    void invoke<[OwnId[], OwnId[]] | null>("kept").then((kept) => there && setKept(kept?.[0] ?? []), () => {})
+    void invoke<[OwnId[], OwnId[]] | null>("kept").then((kept) => there && setKept(kept?.[which === "things" ? 0 : 1] ?? []), () => {})
     return () => void (there = false)
-  }, [changed])
+  }, [changed, which])
   return kept
 }
 

@@ -136,7 +136,7 @@ test("fire is a part like any other", () => {
 })
 
 test("an app is an exception once, until it is taken off", () => {
-  const config: Config = { color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const config: Config = { color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
   const once = setIgnored(setIgnored(config, "a.b", true), "a.b", true)
   expect(once.audio.ignore).toEqual(["a.b"])
   expect(setIgnored(once, "a.b", false).audio.ignore).toEqual([])
@@ -144,7 +144,7 @@ test("an app is an exception once, until it is taken off", () => {
 })
 
 test("an outfit is put on as it was saved", () => {
-  const config: Config = { color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const config: Config = { color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
   const saved = saveOutfit(config, " Работа ")!
   expect(saved.outfits.map(({ name }) => name)).toEqual(["Работа"])
   expect(isOn(saved, saved.outfits[0])).toBe(true)

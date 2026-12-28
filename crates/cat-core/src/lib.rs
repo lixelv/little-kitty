@@ -6,6 +6,7 @@ mod config;
 mod ids;
 mod keycodes;
 mod kitty;
+pub mod mcp;
 mod own_files;
 mod place;
 mod progress;

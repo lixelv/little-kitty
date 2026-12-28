@@ -181,6 +181,8 @@ pub struct Config {
     /// The user's own triggers that are switched off.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub triggers_off: BTreeSet<OwnId>,
+    /// Claude Code may draw things and write triggers.
+    pub mcp: bool,
 }
 
 /// The approved list, the same one that the site shows.
@@ -212,6 +214,7 @@ impl Default for Config {
             accessories: accessories(),
             outfits: Vec::new(),
             triggers_off: BTreeSet::new(),
+            mcp: false,
         }
     }
 }

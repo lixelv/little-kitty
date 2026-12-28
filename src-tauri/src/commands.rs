@@ -8,7 +8,7 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
 
 use crate::state::{self, AppState, Core, SENSORS, lock};
-use crate::{follow, palette, panel, tray, update};
+use crate::{follow, mcp, palette, panel, tray, update};
 
 /// Off the main thread: at first it waits for the triggers.
 #[tauri::command(async)]
@@ -139,6 +139,19 @@ pub fn look_at_kitty(text: String) -> Result<Offer, String> {
 #[tauri::command(async)]
 pub fn add_kitty(app: AppHandle, text: String) -> Result<OwnId, String> {
     state::add_kitty(&app, &Kitty::parse(&text)?)
+}
+
+/// What the user tells Claude Code once, to let it know of the cat.
+#[tauri::command]
+pub fn mcp_command() -> Result<String, String> {
+    let app = std::env::current_exe().map_err(|error| error.to_string())?;
+    Ok(format!("claude mcp add --scope user littlekitty -- \"{}\" mcp", app.display()))
+}
+
+/// The cat's page has drawn what it was asked to.
+#[tauri::command]
+pub fn shot(png: String) {
+    mcp::drawn(png);
 }
 
 /// What a trigger can wait for: the apps that are open and those that are installed.

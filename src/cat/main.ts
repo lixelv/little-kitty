@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, stylesOf, worn, type AppState, type TriggerId } from "../rules"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, stylesOf, worn, type AppState, type OwnId, type TriggerId } from "../rules"
 import { flipped, isAprilFools } from "./april"
 import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
@@ -15,6 +15,7 @@ import { createOwn } from "./own"
 import { createOffline } from "./offline"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
+import { shoot, type Shot } from "./poses"
 import { createProps } from "./props"
 import { createDrive } from "./props/drive"
 import { appearanceOf, type Appearance } from "./sticker"
@@ -55,6 +56,9 @@ let felt = 0
 let purrs = false
 /** What the triggers know to be on the cat. */
 let told = ""
+/** One of the user's own that it tries on, until then. */
+let trial: { id: OwnId; look: string | null; until: number } | null = null
+const TRIAL_MS = 30_000
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 
@@ -70,7 +74,10 @@ function draw() {
   const { config, progress, prizes, buds, orders, things } = state
   const opened = openedBy(progress, prizes, things)
   const active = new Set<TriggerId>(shift ? activeEvents([], today()) : state.events)
-  const accessories = asToday(config.accessories, active, opened, orders)
+  if (trial && performance.now() > trial.until) trial = null
+  const tried = trial && things[trial.id]
+  const mine = tried ? [{ id: trial!.id, parts: tried.parts, when: ["always" as const], style: trial!.look ?? undefined }, ...config.accessories.filter(({ id }) => id !== trial!.id)] : config.accessories
+  const accessories = asToday(mine, active, opened, orders)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
   const on = worn(rules, active, opened)
   if (on.join() !== told) void invoke("wears", { things: on })
@@ -128,6 +135,19 @@ await Promise.all([
     if (payload.feels !== palette.feels) felt = 0
     palette = payload
     draw()
+  }),
+  listen<{ id: OwnId; look: string | null }>("trial", ({ payload }) => {
+    trial = { ...payload, until: performance.now() + TRIAL_MS }
+    draw()
+  }),
+  // A picture for whoever draws a thing through MCP.
+  listen<{ shots: Shot[] }>("shoot", ({ payload }) => {
+    let png = ""
+    try {
+      png = shoot(payload.shots)
+    } finally {
+      void invoke("shot", { png })
+    }
   }),
   listen<boolean>("given", ({ payload }) => {
     parcel.given(payload, performance.now())

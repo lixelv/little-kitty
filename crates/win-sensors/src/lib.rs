@@ -5,6 +5,7 @@ mod apps;
 mod audio;
 mod clipboard;
 mod input;
+pub mod pipe;
 mod player;
 mod purr;
 mod signals;

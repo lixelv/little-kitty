@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { COLORS, skinOf, type Color } from "../cat/coats"
 import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
-import { Advanced } from "./advanced"
+import { Advanced, ClaudeCode } from "./advanced"
 import { setIgnored, toggleEvent } from "./edit"
 import { comes } from "./names"
 import { know } from "./own-things"
@@ -332,6 +332,9 @@ export function Settings() {
             </ul>
           </section>
         </fieldset>
+        <fieldset disabled={configError !== null}>
+          <ClaudeCode on={config.mcp} onChange={(mcp) => save({ mcp })} />
+        </fieldset>
         <Advanced all={progress.all} onOpen={(secret) => invoke<boolean>("open_all", { secret }).catch((e) => (setFailure(String(e)), false))} />
       </main>
     )
@@ -402,7 +405,7 @@ export function Settings() {
         </section>
       </fieldset>
       <Link title="Дополнительно" onGo={() => go("more")}>
-        Звук и секрет
+        Звук, Claude Code и секрет
       </Link>
       <footer className="hint">
         <p role="status">

@@ -8,6 +8,7 @@ mod autostart;
 mod commands;
 #[cfg_attr(windows, path = "windows/follow.rs")]
 mod follow;
+mod mcp;
 mod palette;
 #[cfg_attr(windows, path = "windows/panel.rs")]
 mod panel;
@@ -33,6 +34,10 @@ fn open(app: &tauri::AppHandle, args: Vec<String>) {
 }
 
 fn main() {
+    // For Claude Code, beside the app that is already running.
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        return mcp::run();
+    }
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_nspanel::init());
@@ -56,6 +61,8 @@ fn main() {
             commands::read_kitty,
             commands::look_at_kitty,
             commands::add_kitty,
+            commands::mcp_command,
+            commands::shot,
             commands::restore_thing,
             commands::restore_trigger,
             commands::known_apps,

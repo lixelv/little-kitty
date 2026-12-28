@@ -5,6 +5,7 @@ import { isOwn, type AccessoryRule, type Config, type OwnId, type Template, type
 import { nameOf } from "./names"
 import { search } from "./search"
 import { blank, FORMS, formOf, nameFor, STARTER, type Form } from "./templates"
+import { useKept } from "./things"
 import { TriggerForm } from "./trigger-form"
 
 const NAME_LENGTH = 60
@@ -15,6 +16,7 @@ const wornFor = (rules: readonly AccessoryRule[], id: TriggerId) => rules.filter
 /** All there are, and how each is now. */
 export function Triggers({ triggers, config, onChange, onOpen }: { triggers: readonly Trigger[]; config: Config; onChange: (change: Partial<Config>) => void; onOpen: (id: TriggerId | null) => void }) {
   const [typed, setTyped] = useState("")
+  const [failure, setFailure] = useState<string | null>(null)
   const off = config.triggersOff ?? []
   const list = (title: string, all: readonly Trigger[]) => {
     const found = search(all, typed)
@@ -50,6 +52,8 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
     )
   }
   const own = triggers.filter(({ id }) => isOwn(id))
+  const kept = useKept(own.map(({ id }) => id).join(), "triggers")
+  const gone = kept.filter((id) => !own.some((trigger) => trigger.id === id))
   return (
     <>
       <p className="hint">Триггер говорит, когда надевать вещь: когда открыто приложение, в какие часы, по праздникам. Вещь надета, пока включён хотя бы один из её триггеров.</p>
@@ -59,6 +63,20 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
       </div>
       {list("Свои", own)}
       {own.length === 0 && !typed && <p className="hint">Своих пока нет.</p>}
+      {gone.length > 0 && !typed && (
+        <section>
+          <h2>Удалённые</h2>
+          <ul className="apps">
+            {gone.map((id) => (
+              <li key={id}>
+                <code>{id}</code>
+                <button onClick={() => void invoke("restore_trigger", { id }).then(() => setFailure(null), (e) => setFailure(String(e)))}>Вернуть</button>
+              </li>
+            ))}
+          </ul>
+          {failure && <p role="alert">{failure}</p>}
+        </section>
+      )}
       {list("Встроенные", triggers.filter(({ id }) => !isOwn(id)))}
     </>
   )
@@ -126,6 +144,19 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
     )
   }
   const things = id ? wornFor(rules, id) : []
+  const kept = useKept(id, "triggers")
+  /** The version before the last edit of Claude Code. */
+  const restore = async () => {
+    try {
+      await invoke("restore_trigger", { id })
+      const { text, form } = await invoke<{ text: string; form: [string, Template] | null }>("read_trigger", { id })
+      setDraft(form ? { name: form[0], form: form[1] } : { code: text })
+      setChanged(false)
+      setFailure(null)
+    } catch (e) {
+      setFailure(String(e))
+    }
+  }
 
   return (
     <>
@@ -178,6 +209,11 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
               </button>
               {"form" in draft && (
                 <button onClick={() => void textOf(id || draft.name || !("app" in draft.form) || draft.form.app ? draft : { code: STARTER }).then((code) => edit({ code }), (e) => setFailure(String(e)))}>Писать код</button>
+              )}
+              {id && isOwn(id) && kept.includes(id) && (
+                <button title="Какой он был до последней правки из Claude Code" onClick={() => void restore()}>
+                  Вернуть прежнюю версию
+                </button>
               )}
               {id && <button onClick={() => void drop()}>{sure ? "Точно удалить?" : "Удалить"}</button>}
             </>

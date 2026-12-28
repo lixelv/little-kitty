@@ -1,4 +1,27 @@
-import { useState } from "react"
+import { invoke } from "@tauri-apps/api/core"
+import { useEffect, useState } from "react"
+
+/** Claude Code draws things and writes triggers, if the user lets it. */
+export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const [command, setCommand] = useState("")
+  useEffect(() => void invoke<string>("mcp_command").then((command) => setCommand(command ?? ""), () => {}), [])
+  return (
+    <section>
+      <h2>Claude Code</h2>
+      <label className="line">
+        <input type="checkbox" checked={on} onChange={() => onChange(!on)} />
+        Разрешить рисовать вещи и писать триггеры
+      </label>
+      <p className="hint under">Попроси его нарисовать вещь, и она появится в «Моих вещах». Менять он может только твои вещи и триггеры, а прежнюю версию можно вернуть. Клавиши, буфер обмена и открытые программы он не видит.</p>
+      {on && (
+        <>
+          <p className="below">Один раз выполни в терминале:</p>
+          <pre className="said">{command}</pre>
+        </>
+      )}
+    </section>
+  )
+}
 
 /** The secret that opens everything. It is only compared, and written nowhere. */
 export function Advanced({ all, onOpen }: { all: boolean; onOpen: (secret: string | null) => Promise<boolean> }) {

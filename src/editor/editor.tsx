@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
 import type { Hook, OwnThing } from "../cat/own"
+import { POSES, type Pose } from "../cat/poses"
 import type { Part } from "../rules"
 import { Canvas } from "./canvas"
 import * as m from "./model"
-import { POSES, Stage, type Pose } from "./stage"
+import { Stage } from "./stage"
 import "./editor.css"
 
 const TOOLS = { pencil: "Карандаш", eraser: "Ластик", bucket: "Заливка", picker: "Пипетка", hand: "Сдвиг" }
