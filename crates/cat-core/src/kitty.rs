@@ -1,0 +1,269 @@
+//! One file to give to somebody: a thing, when it is worn, and those of its triggers that are the user's own.
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{AccessoryRule, Event, Id, Look, MOST_TEXT, OwnFiles, OwnId, OwnThing, Template, TriggerId, template_of};
+
+pub const ENDING: &str = "kitty";
+/// In bytes: a thing and all its triggers.
+const LONGEST: usize = 2 * 1024 * 1024;
+const MOST_TRIGGERS: usize = 20;
+const FORMAT: u32 = 1;
+const SYSTEM: &str = std::env::consts::OS;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Kitty {
+    kitty: u32,
+    /// Apps are called differently on another one.
+    system: String,
+    id: OwnId,
+    thing: OwnThing,
+    /// When it was worn and how; the app's triggers are only named.
+    #[serde(default)]
+    when: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    style: Option<Look>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    styles: BTreeMap<String, Option<Look>>,
+    #[serde(default)]
+    triggers: BTreeMap<OwnId, String>,
+}
+
+/// What a file has in it, before anything of it is kept.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Offer {
+    pub thing: OwnThing,
+    /// The app's own triggers that it names.
+    pub when: Vec<Event>,
+    pub triggers: Vec<Offered>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Offered {
+    pub name: String,
+    pub text: String,
+    /// It waits for an app, which is called differently here.
+    pub foreign: bool,
+}
+
+/// `text` with every mention of an id replaced: whole ones only, `my-lamp` is not in `my-lamp-2`.
+fn renamed(text: &str, names: &BTreeMap<OwnId, OwnId>) -> String {
+    let in_id = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find(in_id) {
+        let end = rest[start..].find(|c| !in_id(c)).map_or(rest.len(), |end| start + end);
+        let word = &rest[start..end];
+        out.push_str(&rest[..start]);
+        out.push_str(names.iter().find(|(old, _)| old.as_str() == word).map_or(word, |(_, new)| new.as_str()));
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
+/// The name that a script gives itself, as it is written there: nothing of a file runs before the user has taken it.
+fn name_of(text: &str) -> Option<String> {
+    let said = text.split_once("trigger(")?.1.trim_start();
+    let quote = said.chars().next().filter(|c| ['"', '\''].contains(c))?;
+    said[1..].split_once(quote).map(|(name, _)| name.to_owned()).filter(|name| !name.trim().is_empty())
+}
+
+impl Kitty {
+    /// `rule` is the thing's line in the list.
+    pub fn pack(id: &OwnId, thing: &OwnThing, rule: Option<&AccessoryRule>, triggers: &OwnFiles) -> Result<Kitty, String> {
+        let when = rule.map(|rule| rule.when.clone()).unwrap_or_default();
+        let mut own = BTreeMap::new();
+        for (trigger, _) in triggers.list() {
+            let text = triggers.read(&trigger)?;
+            // One that only orders it about belongs to it, too.
+            let orders = renamed(&text, &BTreeMap::from([(id.clone(), OwnId::from_name("-", |_| false))])) != text;
+            if orders || when.contains(&Id::Own(trigger.clone())) {
+                own.insert(trigger, text);
+            }
+        }
+        if own.len() > MOST_TRIGGERS {
+            return Err(format!("У вещи больше {MOST_TRIGGERS} своих триггеров: столько в один файл не поместится."));
+        }
+        let kept = |id: &TriggerId| match id {
+            Id::App(_) => true,
+            Id::Own(id) => own.contains_key(id),
+        };
+        Ok(Kitty {
+            kitty: FORMAT,
+            system: SYSTEM.to_owned(),
+            id: id.clone(),
+            thing: thing.clone(),
+            when: when.iter().filter(|id| kept(id)).map(ToString::to_string).collect(),
+            style: rule.and_then(|rule| rule.style.clone()),
+            styles: rule.map(|rule| rule.styles.iter().filter(|(id, _)| kept(id)).map(|(id, look)| (id.to_string(), look.clone())).collect()).unwrap_or_default(),
+            triggers: own,
+        })
+    }
+
+    pub fn to_text(&self) -> String {
+        serde_json::to_string_pretty(self).expect("plain data") + "\n"
+    }
+
+    pub fn parse(text: &str) -> Result<Kitty, String> {
+        if text.len() > LONGEST {
+            return Err(format!("Файл больше {} МБ.", LONGEST / 1024 / 1024));
+        }
+        let kitty: Kitty = serde_json::from_str(text).map_err(|error| format!("Это не файл котика: {error}"))?;
+        if kitty.kitty != FORMAT {
+            return Err("Файл сделан в более новой версии LittleKitty.".to_owned());
+        }
+        kitty.thing.check()?;
+        if kitty.triggers.len() > MOST_TRIGGERS || kitty.triggers.values().any(|text| text.len() > MOST_TEXT) {
+            return Err("Триггеры в файле слишком большие.".to_owned());
+        }
+        Ok(kitty)
+    }
+
+    /// Of the triggers it names those that there are: an older app may not know them all.
+    fn event(&self, name: &str) -> Option<TriggerId> {
+        TriggerId::read(name).ok().filter(|id| match id {
+            Id::App(_) => true,
+            Id::Own(id) => self.triggers.contains_key(id),
+        })
+    }
+
+    pub fn offer(&self) -> Offer {
+        let foreign = |text: &str| {
+            self.system != SYSTEM
+                && (text.contains("apps") || matches!(template_of(text), Some((_, Template::AppOpen { .. } | Template::AppClosed { .. } | Template::AppFront { .. }))))
+        };
+        Offer {
+            thing: self.thing.clone(),
+            when: self.when.iter().filter_map(|name| if let Some(Id::App(event)) = self.event(name) { Some(event) } else { None }).collect(),
+            triggers: self
+                .triggers
+                .iter()
+                .map(|(id, text)| Offered { name: name_of(text).unwrap_or_else(|| id.to_string()), text: text.clone(), foreign: foreign(text) })
+                .collect(),
+        }
+    }
+
+    /// Keeps it all and gives the line for the list. Whatever is there already stays as it is: an id that is taken becomes another one.
+    pub fn unpack(&self, things: &OwnFiles, triggers: &OwnFiles) -> Result<AccessoryRule, String> {
+        let taken = things.list();
+        let taken = |other: &OwnId| taken.iter().any(|(id, _)| id == other);
+        let id = if taken(&self.id) { OwnId::from_name(&self.thing.name, taken) } else { self.id.clone() };
+        let there = triggers.list();
+        let mut names = BTreeMap::from([(self.id.clone(), id.clone())]);
+        let mut new = Vec::new();
+        for (id, text) in &self.triggers {
+            // The very same one may have come before.
+            if there.iter().any(|(other, _)| other == id) && triggers.read(id) == Ok(renamed(text, &names)) {
+                continue;
+            }
+            let free = |other: &OwnId| there.iter().any(|(id, _)| id == other) || names.values().any(|id| id == other);
+            let id_here = if free(id) { OwnId::from_name(id.as_str().trim_start_matches(crate::OWN), free) } else { id.clone() };
+            names.insert(id.clone(), id_here.clone());
+            new.push((id_here, text));
+        }
+        let id = things.write(Some(id), &self.thing.name, &self.thing.to_text())?;
+        for (i, (trigger, text)) in new.iter().enumerate() {
+            if let Err(error) = triggers.write(Some(trigger.clone()), "", &renamed(text, &names)) {
+                // All or nothing.
+                for (trigger, _) in &new[..i] {
+                    triggers.erase(trigger);
+                }
+                things.erase(&id);
+                return Err(error);
+            }
+        }
+        let here = |name: &str| {
+            self.event(name).map(|event| match event {
+                Id::Own(id) => Id::Own(names.get(&id).cloned().unwrap_or(id)),
+                app @ Id::App(_) => app,
+            })
+        };
+        let mut when: Vec<TriggerId> = Vec::new();
+        for event in self.when.iter().filter_map(|name| here(name)) {
+            // Only one thing on a part is worn always, and the user has chosen theirs.
+            if !when.contains(&event) && event != Event::Always {
+                when.push(event);
+            }
+        }
+        let styles = self.styles.iter().filter_map(|(name, look)| Some((here(name)?, look.clone()))).filter(|(event, _)| when.contains(event)).collect();
+        Ok(AccessoryRule { id: Id::Own(id), parts: self.thing.parts.clone(), when, style: self.style.clone(), styles })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::own_files::tests::Home;
+    use crate::{own_things, own_triggers};
+
+    const LAMP: &str = r##"{ "format": 1, "name": "Лампа", "parts": ["top"], "colors": {}, "looks": [{ "id": "usual", "name": "Обычный" }, { "id": "off", "name": "Погасла" }] }"##;
+    const EVENING: &str = r#"trigger("Вечер", function() cat.thing("my-lamp"):look("off") return true end) -- not my-lamp-2"#;
+
+    fn own(text: &str) -> OwnId {
+        text.to_owned().try_into().unwrap()
+    }
+
+    /// A lamp with a trigger, as somebody has packed it.
+    fn packed() -> Kitty {
+        let home = Home::new();
+        let triggers = own_triggers(home.0.clone());
+        triggers.write(Some(own("my-evening")), "", EVENING).unwrap();
+        triggers.write(Some(own("my-other")), "", "trigger('Другой', function() return true end)").unwrap();
+        let rule: AccessoryRule = serde_json::from_str(
+            r#"{ "id": "my-lamp", "parts": ["top"], "when": ["always", "winter", "my-evening", "my-gone"], "styles": { "winter": "off", "my-gone": "off" } }"#,
+        )
+        .unwrap();
+        Kitty::pack(&own("my-lamp"), &OwnThing::parse(LAMP).unwrap(), Some(&rule), &triggers).unwrap()
+    }
+
+    #[test]
+    fn it_has_the_thing_and_only_its_triggers() {
+        let kitty = Kitty::parse(&packed().to_text()).unwrap();
+        assert_eq!(kitty, packed());
+        let offer = kitty.offer();
+        assert_eq!((offer.thing.name.as_str(), offer.when), ("Лампа", vec![Event::Always, Event::Winter]));
+        assert_eq!(offer.triggers, [Offered { name: "Вечер".to_owned(), text: EVENING.to_owned(), foreign: false }]);
+    }
+
+    #[test]
+    fn an_app_of_another_system_is_to_be_chosen_again() {
+        let mut kitty = packed();
+        kitty.system = "another".to_owned();
+        assert!(!kitty.offer().triggers[0].foreign);
+        *kitty.triggers.get_mut(&own("my-evening")).unwrap() = Template::AppOpen { app: "com.spotify.client".to_owned(), title: "Spotify".to_owned() }.lua("Музыка").unwrap();
+        assert!(kitty.offer().triggers[0].foreign);
+    }
+
+    #[test]
+    fn what_is_there_already_stays_and_the_new_ones_find_each_other() {
+        let home = Home::new();
+        let (things, triggers) = (own_things(home.0.join("things")), own_triggers(home.0.join("triggers")));
+        let first = packed().unpack(&things, &triggers).unwrap();
+        assert_eq!(
+            serde_json::to_value(&first).unwrap(),
+            serde_json::json!({ "id": "my-lamp", "parts": ["top"], "when": ["winter", "my-evening"], "styles": { "winter": "off" } })
+        );
+        assert_eq!(triggers.read(&own("my-evening")).unwrap(), EVENING);
+
+        // Another evening is there, and a lamp.
+        triggers.write(Some(own("my-evening")), "", "-- mine").unwrap();
+        let second = packed().unpack(&things, &triggers).unwrap();
+        assert_eq!((second.id.to_string(), second.when[1].to_string()), ("my-lampa".to_owned(), "my-evening-2".to_owned()));
+        assert_eq!(triggers.read(&own("my-evening")).unwrap(), "-- mine");
+        assert_eq!(triggers.read(&own("my-evening-2")).unwrap(), EVENING.replacen("my-lamp", "my-lampa", 1));
+        assert_eq!(things.list().len(), 2);
+    }
+
+    #[test]
+    fn a_file_that_does_not_fit_leaves_nothing_behind() {
+        let home = Home::new();
+        let things = own_things(home.0.join("things"));
+        let triggers = OwnFiles { most: 0, ..own_triggers(home.0.join("triggers")) };
+        assert!(packed().unpack(&things, &triggers).is_err());
+        assert!(things.list().is_empty());
+        for bad in ["", "{}", &packed().to_text().replace("\"kitty\": 1", "\"kitty\": 2"), &packed().to_text().replace("my-evening", "../evening")] {
+            assert!(Kitty::parse(bad).is_err());
+        }
+    }
+}

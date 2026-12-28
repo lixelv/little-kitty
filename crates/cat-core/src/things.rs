@@ -1,6 +1,6 @@
 //! Things of the user's own: a file with pictures each, and nothing in it that could do anything.
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -250,8 +250,8 @@ fn check_colors(colors: &Colors) -> Result<(), String> {
     Ok(())
 }
 
-pub fn own_things(folder: &Path) -> OwnFiles {
-    OwnFiles { folder: folder.to_owned(), ending: "json", most: 200, longest: 256 * 1024 }
+pub fn own_things(folder: PathBuf) -> OwnFiles {
+    OwnFiles { folder, ending: "json", most: 200, longest: 256 * 1024 }
 }
 
 struct Known {
@@ -386,7 +386,7 @@ mod tests {
         home.write("my-lamp.json", LAMP);
         home.write("my-bad.json", "{");
         home.write("notes.txt", "hello");
-        let mut store = ThingStore::new(own_things(&home.0));
+        let mut store = ThingStore::new(own_things(home.0.clone()));
         assert_eq!((store.things().len(), store.errors().len()), (1, 1));
         assert!(!store.reload());
         home.write("my-lamp.json", "{ }");

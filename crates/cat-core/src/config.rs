@@ -286,6 +286,13 @@ impl Config {
         }
     }
 
+    /// A thing that has come with its triggers. Under what was there before.
+    pub fn add(&mut self, rule: AccessoryRule) {
+        self.accessories.retain(|other| other.id != rule.id);
+        let at = self.accessories.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(self.accessories.len());
+        self.accessories.insert(at, rule);
+    }
+
     /// The thing is gone, and its lines with it.
     pub fn forget(&mut self, id: &OwnId) {
         for list in self.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut self.accessories]) {

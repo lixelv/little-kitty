@@ -78,6 +78,11 @@ impl OwnFiles {
         }
     }
 
+    /// For good: it has only just been written.
+    pub(crate) fn erase(&self, id: &OwnId) {
+        let _ = fs::remove_file(self.path(id));
+    }
+
     /// Where the last version before a change lies: one for each.
     fn kept(&self) -> OwnFiles {
         OwnFiles { folder: self.folder.join("before"), ..self.clone() }

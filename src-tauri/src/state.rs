@@ -1,14 +1,16 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, InputEvent, Media, MediaTracker, Orders, Outage, Outcome, OwnFiles,
-    OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Media, MediaTracker, Orders, Outage, Outcome,
+    OwnFiles, OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -103,6 +105,8 @@ pub struct Core {
     /// The user's own.
     pub triggers: OwnFiles,
     pub things: Mutex<ThingStore>,
+    /// The text of a file that was opened with the app, until the settings have asked for it.
+    pub opened: Mutex<Option<Result<String, String>>>,
     /// What the triggers said last; None until they have said anything.
     outcome: Mutex<Option<Outcome>>,
     answered: Condvar,
@@ -132,6 +136,7 @@ impl Core {
             engine,
             triggers,
             things: Mutex::new(things),
+            opened: Mutex::default(),
             outcome: Mutex::default(),
             answered: Condvar::new(),
             worn: Mutex::default(),
@@ -349,6 +354,35 @@ pub fn see_things(app: &AppHandle) {
     lock(&core.things).reload();
     ask(&core);
     tell(app);
+}
+
+/// Keeps a thing and its triggers that have come in a file.
+pub fn add_kitty(app: &AppHandle, kitty: &Kitty) -> Result<OwnId, String> {
+    let core = app.state::<Core>();
+    let rule = kitty.unpack(&lock(&core.things).files, &core.triggers)?;
+    let Id::Own(id) = rule.id.clone() else { return Err(String::new()) };
+    lock(&core.things).reload();
+    let mut config = core.config();
+    config.add(rule);
+    save(app, config)?;
+    Ok(id)
+}
+
+/// A file was opened with the app: the settings show what is in it.
+pub fn open_kitty(app: &AppHandle, file: &Path) {
+    *lock(&app.state::<Core>().opened) = Some(read_kitty(file));
+    tray::open_settings(app);
+    let _ = app.emit("kitty", ());
+}
+
+pub fn read_kitty(file: &Path) -> Result<String, String> {
+    if file.extension().is_none_or(|ending| !ending.eq_ignore_ascii_case(cat_core::ENDING)) {
+        return Err(format!("Это не файл .{}.", cat_core::ENDING));
+    }
+    // More than that would not be read anyway.
+    let mut text = String::new();
+    File::open(file).and_then(|file| file.take(4 * 1024 * 1024).read_to_string(&mut text)).map_err(|error| error.to_string())?;
+    Ok(text)
 }
 
 /// The thing goes, and its lines in the lists. It can be brought back, without them.

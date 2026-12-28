@@ -19,13 +19,26 @@ mod update;
 use cat_core::{ConfigStore, Engine, ProgressStore, Sensors, ThingStore, own_things, own_triggers};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
+/// A file that has come before the app was ready.
+#[cfg(target_os = "macos")]
+static EARLY: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// Started with a file, or once more without one.
+#[cfg(windows)]
+fn open(app: &tauri::AppHandle, args: Vec<String>) {
+    match args.get(1) {
+        Some(file) if !file.starts_with('-') => state::open_kitty(app, std::path::Path::new(file)),
+        _ => tray::open_settings(app),
+    }
+}
+
 fn main() {
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_nspanel::init());
     // Started once more: the icon by the clock may be hidden or unnoticed. macOS tells of it by `Reopen`.
     #[cfg(windows)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app)));
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| open(app, args)));
     let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
@@ -38,6 +51,11 @@ fn main() {
             commands::save_thing,
             commands::delete_thing,
             commands::kept,
+            commands::export_thing,
+            commands::opened_kitty,
+            commands::read_kitty,
+            commands::look_at_kitty,
+            commands::add_kitty,
             commands::restore_thing,
             commands::restore_trigger,
             commands::known_apps,
@@ -79,7 +97,7 @@ fn main() {
                 ProgressStore::open(folder.join("progress.json")),
                 engine,
                 triggers,
-                ThingStore::new(own_things(&folder.join("things"))),
+                ThingStore::new(own_things(folder.join("things"))),
             ));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
@@ -88,6 +106,10 @@ fn main() {
             tray::create(app.handle())?;
             follow::watch(app.handle().clone(), place);
             state::listen(app.handle());
+            #[cfg(windows)]
+            if std::env::args().len() > 1 {
+                open(app.handle(), std::env::args().collect());
+            }
             state::watch(app.handle().clone());
             update::watch(app.handle().clone());
             Ok(())
@@ -106,6 +128,23 @@ fn main() {
         // Closing the settings is not quitting.
         #[cfg(windows)]
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            if let Some(file) = urls.iter().find_map(|url| url.to_file_path().ok()) {
+                // Started by the file itself, it is told of it before there is anything to show it with.
+                if app.try_state::<state::Core>().is_some() {
+                    state::open_kitty(app, &file);
+                } else {
+                    *state::lock(&EARLY) = Some(file);
+                }
+            }
+        }
+        #[cfg(target_os = "macos")]
+        RunEvent::Ready => {
+            if let Some(file) = state::lock(&EARLY).take() {
+                state::open_kitty(app, &file);
+            }
+        }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => tray::open_settings(app),
         _ => {}

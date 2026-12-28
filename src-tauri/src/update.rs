@@ -166,6 +166,16 @@ pub fn open(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
     Command::new(open).arg(what).spawn().map(drop).map_err(|e| e.to_string())
 }
 
+/// Its folder, with the file chosen.
+pub fn reveal(file: &Path) -> Result<(), String> {
+    let mut show = Command::new(if cfg!(windows) { "explorer" } else { "/usr/bin/open" });
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::raw_arg(&mut show, format!("/select,\"{}\"", file.display()));
+    #[cfg(not(windows))]
+    show.arg("-R").arg(file);
+    show.spawn().map(drop).map_err(|e| e.to_string())
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;

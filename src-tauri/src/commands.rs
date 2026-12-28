@@ -1,11 +1,11 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use cat_core::{Clock, Config, DEFAULTS, Facts, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, template_of};
+use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::state::{self, AppState, Core, SENSORS, lock};
 use crate::{follow, palette, panel, tray, update};
@@ -98,6 +98,47 @@ pub fn restore_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
     core.triggers.restore(&id)?;
     state::ask(&core);
     Ok(())
+}
+
+/// Writes the thing and its triggers into one file among the downloads, and shows it there.
+#[tauri::command(async)]
+pub fn export_thing(app: AppHandle, core: State<'_, Core>, id: OwnId) -> Result<PathBuf, String> {
+    let things = lock(&core.things).things();
+    let thing = things.get(&id).ok_or("Такой вещи нет.")?;
+    let config = core.config();
+    let kitty = Kitty::pack(&id, thing, config.accessories.iter().find(|rule| rule.id == cat_core::Id::Own(id.clone())), &core.triggers)?;
+    let folder = app.path().download_dir().map_err(|error| error.to_string())?;
+    // Whatever a name has that a file may not.
+    let name: String = thing.name.chars().map(|c| if c.is_alphanumeric() || " -_().,!".contains(c) { c } else { '-' }).collect();
+    let name = name.trim_matches(['.', ' ']);
+    let name = if name.is_empty() { id.as_str() } else { name };
+    let file = (1..).map(|n| folder.join(if n == 1 { format!("{name}.{ENDING}") } else { format!("{name} {n}.{ENDING}") })).find(|file| !file.exists()).ok_or("")?;
+    std::fs::write(&file, kitty.to_text()).map_err(|error| error.to_string())?;
+    let _ = update::reveal(&file);
+    Ok(file)
+}
+
+/// The text of the file that was opened with the app, once.
+#[tauri::command]
+pub fn opened_kitty(core: State<'_, Core>) -> Result<Option<String>, String> {
+    lock(&core.opened).take().transpose()
+}
+
+/// The text of a file that was dropped on the settings.
+#[tauri::command(async)]
+pub fn read_kitty(file: PathBuf) -> Result<String, String> {
+    state::read_kitty(&file)
+}
+
+/// What is in it. Nothing of it is kept or run.
+#[tauri::command]
+pub fn look_at_kitty(text: String) -> Result<Offer, String> {
+    Ok(Kitty::parse(&text)?.offer())
+}
+
+#[tauri::command(async)]
+pub fn add_kitty(app: AppHandle, text: String) -> Result<OwnId, String> {
+    state::add_kitty(&app, &Kitty::parse(&text)?)
 }
 
 /// What a trigger can wait for: the apps that are open and those that are installed.
