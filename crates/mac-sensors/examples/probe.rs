@@ -35,6 +35,9 @@ fn main() {
         let now = start.elapsed();
         let shows = tracker.update(&open, player.as_ref(), &[], now).map(|source| MacSensors.shows(source)).unwrap_or_default();
         let media = tracker.see(shows, now);
+        let asked = Instant::now();
+        let (open_apps, battery, locked) = (MacSensors.apps(), MacSensors.battery(), MacSensors.locked());
+        println!("     {} apps, one in front: {}, {battery:?}, locked: {locked:?}, asked in {:?}", open_apps.running.len(), open_apps.front.is_some(), asked.elapsed());
         println!("     {media:?} | player: {player:?} | {shows:?}");
         let apps: Vec<String> = open.iter().map(|a| format!("{}{}{}", a.bundle_id, if a.output { " plays" } else { "" }, if a.input { " listens" } else { "" })).collect();
         let devices: Vec<String> = bluetooth_models().iter().map(|uid| format!("{uid:?}{}", if is_airpods(uid) { " = AirPods" } else { "" })).collect();

@@ -1,6 +1,7 @@
 //! What macOS tells about the keyboard, the sound and AirPods.
 #![cfg(target_os = "macos")]
 
+mod apps;
 mod audio;
 mod bluetooth;
 mod buds;
@@ -17,7 +18,7 @@ mod shots;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cat_core::{AudioApp, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
+use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, RunningApp, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
 pub use clipboard::{drag_file, drag_out, drag_picture};
@@ -79,6 +80,22 @@ impl Sensors for MacSensors {
         }
         focus::forget();
         false
+    }
+
+    fn apps(&self) -> Apps {
+        apps::apps()
+    }
+
+    fn installed(&self) -> Vec<RunningApp> {
+        apps::installed()
+    }
+
+    fn battery(&self) -> Option<Battery> {
+        apps::battery()
+    }
+
+    fn locked(&self) -> Option<bool> {
+        apps::locked()
     }
 
     fn bluetooth(&self) -> Bluetooth {
