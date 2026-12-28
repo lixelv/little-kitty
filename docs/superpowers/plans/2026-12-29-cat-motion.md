@@ -28,3 +28,9 @@ B7. Getting up and landing do not skip rows.
 B8. The first z leaves the head when the cat has lain down.
 B9. A very short click still shows the ear (about 100 ms).
 B10. The fall at the start accelerates, the same length. The popcorn bucket's step fits the 33 ms frame.
+
+## Round 2 (two audits)
+Cost and code: clean, nothing to change. Ruling: no pause on a locked screen. It gains 1-2 % of a core only while locked, and breaks falling asleep and waking to music.
+
+1. The head moves at most a row a drawn frame whatever moves it: brain, parcel, gift, props, midnight, petting that ends under another act. The first fall is the exception. Motion owns the height; an act on the hands starts from the height that was drawn.
+2. A paw keeps its key until that key is up or another one is pressed: in rolled typing the paws do not swap on a held key.
