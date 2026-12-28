@@ -1,4 +1,4 @@
-import { BUCKET_UP, eyesOf, GLASSES_UP, hasBucket, pawPlaces, standing, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
+import { BUCKET_UP, eyesOf, GLASSES_UP, hasBucket, lowOf, pawPlaces, standing, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
 
 /*
  * Between two poses. The brain says where things belong at once; here they get there: a paw
@@ -26,6 +26,8 @@ const TAIL_MS = 70
 /** The bucket of popcorn goes up and down by a cell, and the glasses to the forehead and back. */
 const BUCKET_MS = 30
 const GLASSES_MS = 60
+/** The head of a cat that nods, or is woken from that: a row in each frame. */
+const LOW_MS = 30
 /** What it wears comes from this many cells above, and goes up there. */
 const HIGH = 12
 const ON_MS = 280
@@ -42,8 +44,9 @@ export function createMotion() {
   let eyes: Eyes = "open"
   let look: Look = [0, 0]
   let tail: Tail = "still"
+  let low = 0
   let struck: number | undefined
-  const changed = { eyes: 0, look: 0, tail: 0, bucket: 0, glasses: 0 }
+  const changed = { eyes: 0, look: 0, tail: 0, low: 0, bucket: 0, glasses: 0 }
   const rest = pawPlaces(null).places
   const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0, free: 0 }))
   /** `up` is how high each is drawn. */
@@ -65,6 +68,7 @@ export function createMotion() {
 
     const lids = view.eyes ?? eyesOf(view)
     const swish = view.tail ?? tailOf(view)
+    const lower = lowOf(view)
     const bucketGoes = hasBucket(view) ? BUCKET_UP : 0
     const glassesGo = view.film?.paused ? GLASSES_UP : 0
     if (first) {
@@ -73,17 +77,21 @@ export function createMotion() {
       eyes = lids
       tail = swish
       look = view.look
+      low = lower
       for (const what of view.wear) worn.set(what, { since: -Infinity, leaving: false, up: 0 })
       first = false
     }
     if (eyes !== lids) step("eyes", LID_MS, now, () => (eyes = eyes !== "half" && lids !== "half" && closed(eyes) !== closed(lids) ? "half" : lids))
     if (tail !== swish) step("tail", TAIL_MS, now, () => (tail = toward(tail, swish)))
     if (!same(look, view.look)) step("look", LOOK_MS, now, () => (look = [look[0] + Math.sign(view.look[0] - look[0]), look[1] + Math.sign(view.look[1] - look[1])]))
+    // What it does by itself goes row by row already.
+    if (act && act.kind !== "pet" && act.kind !== "yawn") low = lower
+    if (low !== lower) step("low", LOW_MS, now, () => (low += Math.sign(lower - low)))
     // With the keyboard gone it cannot stay.
     if (bucket !== bucketGoes) step("bucket", act?.kind === "carry" ? BUCKET_MS / 3 : BUCKET_MS, now, () => (bucket += Math.sign(bucketGoes - bucket)))
     if (glasses !== glassesGo) step("glasses", GLASSES_MS, now, () => (glasses += Math.sign(glassesGo - glasses)))
     moving ||= bucket !== bucketGoes || glasses !== glassesGo || (view.film?.bite ?? null) !== null
-    moving ||= eyes !== lids || tail !== swish || !same(look, view.look)
+    moving ||= low !== lower || eyes !== lids || tail !== swish || !same(look, view.look)
 
     const stand = standing(view, bucketGoes > 0 && bucket === BUCKET_UP)
     const { places, keys: down } = pawPlaces(view.press, view.second, stand)
@@ -137,6 +145,6 @@ export function createMotion() {
     }
 
     if (state === "warm" || state === "flow") hot = now
-    return { view: { ...view, eyes, tail, look, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, film: { paused: false, bite: null, ...view.film, bucket, up: glasses }, cooled: (now - hot) / 100 }, moving }
+    return { view: { ...view, eyes, tail, look, low, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, film: { paused: false, bite: null, ...view.film, bucket, up: glasses }, cooled: (now - hot) / 100 }, moving }
   }
 }

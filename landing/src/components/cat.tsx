@@ -1,5 +1,5 @@
 import { createBrain, type InputEvent } from "@app/cat/brain"
-import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
+import { COLS, createPainter, LIES, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
 import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
 import { createMotion, nextDraw } from "@app/cat/motion"
@@ -20,7 +20,7 @@ const BOARD_COLS = 17
 /** The width of the app's window: distances are counted as there. */
 const APP_WIDTH = 88
 /** Nothing sways, blinks or burns; the paws, the ears and the eyes still answer. */
-const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, gift: undefined, lift: undefined, since: 1000 })
+const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, gift: undefined, lift: undefined, since: LIES + 10 })
 
 /** So long it types by itself, a key so often: enough to burn. */
 const RUSH_MS = 3000

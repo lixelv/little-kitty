@@ -1,5 +1,5 @@
 import { fireIn, type FireKind, type Prize, type PrizeId } from "../rules"
-import { CatFire, GET_UP, HEART_TICKS, HIGH, LAND, LIES, lookAt, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
+import { CatFire, depthOf, hangsAfter, HEART_TICKS, HIGH, LAND, LIES, lookAt, lowOf, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
 import { ablaze, asWorn, lasting, unwrap } from "./gift"
 import { CAUGHT } from "./gift-art"
 import { createHeldKeys } from "./held-keys"
@@ -71,8 +71,10 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   /** What it does in passing, and when that began. */
   let doing: "wake" | "land" | "pet" | "unwrap" | null = null
   let did = start
-  /** How deep in sleep it was when woken or taken, in ticks. */
+  /** How deep in sleep it was when woken or taken, in ticks, */
   let from = 0
+  /** and if it was not asleep, how much lower than sitting its head was when taken. */
+  let low = 0
   /** At the start it falls on the keyboard from above. */
   let high = false
   let heart = -Infinity
@@ -103,7 +105,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   const depth = (now: number) => (state === "rest" ? Math.min(LIES, (now - began) / 100) : 0)
   const act = (now: number): Act | null => {
     // The window's place comes once in a while: the tail goes evenly from one swing to the next.
-    if (carry) return { kind: "carry", t: (now - carry.began) / 100, swing: carry.before + (carry.swing - carry.before) * Math.min(1, (now - ticked) / 100), from }
+    if (carry) return { kind: "carry", t: (now - carry.began) / 100, swing: carry.before + (carry.swing - carry.before) * Math.min(1, (now - ticked) / 100), from, low }
     const t = lasts(now)
     if (doing === "land") return { kind: "land", t, high }
     if (doing === "wake") return { kind: "startle", t, from }
@@ -200,10 +202,17 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       seen = now
       if (x === null) {
         if (carry) {
-          begin("land", now)
+          const taken = act(now)!
+          const deep = depthOf({ act: taken })
+          carry = null
+          // Before it hangs it has nowhere to fall from: it only gets up.
+          if (taken.kind !== "carry" || taken.t >= hangsAfter(taken)) begin("land", now)
+          else {
+            begin(wakeTicks(deep) > 0 ? "wake" : null, now)
+            from = deep
+          }
           touched = now
         }
-        carry = null
       } else {
         this.grab(now)
         carry!.x = x
@@ -213,8 +222,12 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
     },
     /** The user has just taken it, where the window is will be told later. */
     grab(now: number) {
-      if (!carry) from = doing === "wake" ? Math.max(0, from - lasts(now) * GET_UP) : depth(now)
-      if (!carry) clicks = [-Infinity, -Infinity]
+      if (!carry) {
+        const was = { act: act(now), state, since: depth(now) }
+        low = lowOf(was)
+        from = depthOf(was)
+        clicks = [-Infinity, -Infinity]
+      }
       seen = now
       carry ??= { x: null, was: null, began: now, swing: 0, before: 0, speed: 0 }
       begin(null, now)

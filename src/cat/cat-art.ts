@@ -101,7 +101,9 @@ const Z = ["zzz", ".z.", "zzz"]
 const SETTLE = 12
 export const LIES = SETTLE + 15
 /** Before it lies down it nods off sitting, twice. */
-const NOD = [0, 0, 1, 1, 2, 2, 1, 0, 0, 1, 1, 1]
+const NOD = [0, 0, 1, 1, 2, 2, 1, 0, 0, 1, 1, 1, 1]
+/** Then its head goes down a row in so many ticks. */
+const SINK = 3
 const TAIL_LEFT = LEFT + 12
 /** The keyboard: eight keys, and a row with the space bar under them. */
 const BOARD = ["ooooooooooooooooo", "oKkKkKkKkKkKkKkKo", "okkkkkkkkkkkkkkko", "oKkKkKKKKKKKkKkKo", "ooooooooooooooooo"]
@@ -122,8 +124,8 @@ export type Act =
   | { kind: "yawn"; t: number }
   /** Woken; `from` is for how many ticks it had been lying down. */
   | { kind: "startle"; t: number; from?: number }
-  /** `from` as above: it may be taken asleep. */
-  | { kind: "carry"; t: number; swing: number; from?: number }
+  /** `from` as above: it may be taken asleep. Else `low` is how much lower than sitting its head was, below zero it was in the air. */
+  | { kind: "carry"; t: number; swing: number; from?: number; low?: number }
   /** `high`: not from the hand but from above the window, as the app starts; then t begins below zero. */
   | { kind: "land"; t: number; high?: boolean }
 
@@ -146,9 +148,11 @@ function at(frames: Frames, t: number): number {
   return Math.round(a + ((b - a) * (t - t0)) / (t1 - t0))
 }
 
+/** A row takes the head so many ticks at the least: a little more than there are between two frames, or a row would be skipped. */
+const ROW = 0.36
 /** Woken it gets up this many times faster than it lay down, then leaps: how much lower than sitting its head is, below zero it is in the air. */
-export const GET_UP = 10
-const LEAP: Frames = [[0, 1], [0.5, 0], [1.1, -2], [1.8, -3], [2.6, -3], [3.3, -1], [3.7, 0], [4.3, 2], [5, 1], [5.8, 0]]
+const GET_UP = 8
+const LEAP: Frames = [[0, 1], [0.5, 0], [1.25, -2], [1.9, -3], [2.5, -3], [3.3, -1], [3.7, 0], [4.5, 2], [5.1, 1], [5.8, 0]]
 /** How long that takes, in ticks. Who only began to doze has nothing to leap from. */
 export const wakeTicks = (from: number) => Math.max(0, from - SETTLE) / GET_UP + (from >= LIES ? LEAP.at(-1)![0] : 0)
 /** The leap by itself, without getting up, */
@@ -156,12 +160,15 @@ export const leapAct = (t: number): Act => ({ kind: "startle", from: LIES, t: (L
 /** and how much lower than sitting its head is then. */
 export const leapAt = (t: number) => at(LEAP, t)
 /** After the fall, which takes a tick, it sits down deep and gets up. */
-const SQUASH: Frames = [[1, 1], [1.4, 3], [2.2, 3], [3, 2], [3.8, 1], [4.8, 0]]
+const SQUASH: Frames = [[1, 1], [1.75, 3], [2.2, 3], [3, 2], [3.8, 1], [4.8, 0]]
 export const LAND = SQUASH.at(-1)![0]
-/** From above the window it falls this long before that. */
+/** From above the window it falls this long before that, */
 export const HIGH = 2.5
-/** Taken from its sleep it first sits up, for so many ticks. */
-const SIT_UP = 0.7
+/** from so many rows up. It comes into the picture falling already, and goes faster and faster until it sits. */
+const ABOVE = 27
+const fallen = (share: number) => ABOVE * (0.35 * share + 0.65 * share ** 2)
+/** Taken from its sleep it first sits up as when it is woken: after so many ticks it hangs. */
+export const hangsAfter = ({ from = 0, low = 0 }: Extract<Act, { kind: "carry" }>) => (from >= SETTLE ? (from - SETTLE) / GET_UP : Math.max(0, low) * ROW)
 
 /** Below the head: held by the scruff, all four legs hang. */
 const HANG = [
@@ -230,6 +237,8 @@ export interface CatView {
   paws?: readonly [left: Place, right: Place]
   eyes?: Eyes
   tail?: Tail
+  /** How much lower than sitting its head is, while it sits. */
+  low?: number
   /** How far above its place a thing is, while it is put on or taken off. */
   lift?: Partial<Record<Accessory, number>>
   /** Ticks since it was hot: the last smoke is still rising. */
@@ -353,9 +362,38 @@ const mix = (from: string, to: string, share: number) => {
 }
 
 /** For how many ticks it has been lying down, or as if it had, when it gets up. */
-function depthOf({ act, state, since }: CatView): number {
+export function depthOf({ act, state, since = 0 }: Partial<CatView>): number {
   if (act?.kind === "startle") return Math.max(0, (act.from ?? LIES) - act.t * GET_UP)
+  if (act?.kind === "carry") return act.from && act.from >= SETTLE ? Math.max(0, act.from - act.t * GET_UP) : 0
   return state === "rest" && !act ? since : 0
+}
+
+/** How much lower than sitting its head belongs, below zero it is higher. */
+export function lowOf(view: Pick<CatView, "act" | "state" | "since">): number {
+  const { act } = view
+  const depth = depthOf(view)
+  if (depth >= LIES) return LOWER_LYING
+  if (depth >= SETTLE) return Math.floor((depth - SETTLE) / SINK) + 1
+  switch (act?.kind) {
+    case "startle": {
+      const from = act.from ?? LIES
+      return from >= LIES ? at(LEAP, act.t - (from - SETTLE) / GET_UP) : 0
+    }
+    case "land":
+      if (act.t >= 1) return at(SQUASH, act.t)
+      return act.high ? 1 - ABOVE + Math.round(fallen((act.t + HIGH) / (1 + HIGH))) : act.t < 0.65 ? 0 : 1
+    case "carry": {
+      const low = (act.from ?? 0) >= SETTLE ? 0 : (act.low ?? 0)
+      return low ? at([[0, low], [Math.min(3, Math.abs(low)) * ROW, 0]], act.t) : 0
+    }
+    case "pet":
+      // It reaches up for the next stroke; the ears fold under the hand.
+      return act.touch ? 0 : -1
+    case "yawn":
+      return act.t >= 2 && act.t < 12 ? -1 : 0
+  }
+  // The ticks are not quite even, and it is not to fall between two of them.
+  return NOD[Math.round(depth)]
 }
 
 /** When it blinks, in ticks of a round: not by the clock, and once twice in a row. */
@@ -377,7 +415,7 @@ export function eyesOf(view: CatView): Eyes {
     case "startle":
       return depthOf(view) > SETTLE ? "shut" : "open"
     case "carry":
-      return "open"
+      return depthOf(view) > SETTLE ? "shut" : "open"
   }
   if (state === "rest") return "shut"
   const blink = BLINKS.map((at) => (tick % BLINK_ROUND) - at).find((t) => t >= 0 && t < 3)
@@ -393,13 +431,15 @@ export function tailOf({ act, state, tick, kind }: CatView): Tail {
     case "land":
       return act.t < 3.8 ? "up" : "still"
     case "startle":
-      return depthOf({ act } as CatView) > SETTLE ? "still" : "up"
+      return depthOf({ act }) > SETTLE ? "still" : "up"
+    case "carry":
+      if (depthOf({ act }) > SETTLE) return "still"
   }
   return state === "rest" ? "still" : SWAY[Math.floor(tick / (state === "flow" && !isCold(kind) ? 2 : 4)) % SWAY.length]
 }
 
 function cellsOf(view: CatView) {
-  const { state, tick, look: [lookX, lookY], press, second = null, wear, lift = {}, act } = view
+  const { state, look: [lookX, lookY], press, second = null, wear, lift = {}, act } = view
   const felt = view.emotion ? EMOTIONS[view.emotion.id].at(view.emotion.t) : null
   const ears = felt ? (felt.ears ?? [false, false]) : view.ears
   const cells: Cells = Array(COLS * ROWS).fill(null)
@@ -426,7 +466,9 @@ function cellsOf(view: CatView) {
   const wag = (art: Art, x: number, y: number) => fur(art, x, y, art.map((_, r) => brush(r)), coat?.brush)
   const desk = DESK
   // The keyboard goes down as the cat is lifted, and meets it when it falls.
-  const sunk = act?.kind === "carry" ? at([[0, 1], [1.2, BOARD.length]], act.t) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
+  const hung = act?.kind === "carry" ? act.t - hangsAfter(act) : -1
+  const hangs = hung >= 0
+  const sunk = hangs ? at([[0, 1], [1.2, BOARD.length]], hung) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
   /** Another keyboard is laid over the usual one from the left, and taken away again. */
   const other = wear.find((what) => isDesk(what) || (isOwn(what) && view.own?.[what]?.desk))
   const laid = other ? COLS_OF_BOARD * (1 - Math.min(1, (lift[other] ?? 0) / DESK_UP)) : 0
@@ -493,15 +535,15 @@ function cellsOf(view: CatView) {
   const falling = act?.kind === "land" && act.t < 1
   /** In the air: how much higher than it sits. */
   let air = 0
-  if (act?.kind === "carry") {
-    const t = act.t - ((act.from ?? 0) >= SETTLE ? SIT_UP : 0)
-    if (t < 0) sit(at([[-SIT_UP, 4], [0, 1]], t))
-    else dangle(at([[0, 3], [1.2, 0]], t), act.swing)
+  const low = lowOf(view)
+  if (act?.kind === "carry" && hangs) {
+    top += low
+    dangle(at([[0, 3], [1.2, 0]], hung), act.swing)
   } else if (falling && !act.high && act.t < 0.35) {
     // It draws its legs up.
     dangle(at([[0, 1], [0.35, 3]], act.t), 0)
   } else if (falling) {
-    top += act.t < 0 ? -Math.round(4.2 * act.t ** 2) : act.t < 0.65 ? 0 : 1
+    top += low
     wag(TAILS.up, TAIL_LEFT - 1, top + 3)
     fur(FALL, left, top + HEAD_ROWS, coat?.body)
     headAt(left, top)
@@ -514,36 +556,27 @@ function cellsOf(view: CatView) {
     fur(LYING, left, top, folded)
   } else if (depth >= SETTLE + 9) {
     // Its legs are folded, now it lets its side down, and the tail sinks behind it.
-    nod = Math.floor((depth - SETTLE) / 3) + 1
+    nod = low
     const floor = desk + 1 - LYING.length
     const side = at([[SETTLE + 9, 5], [LIES, 0]], depth)
-    const low = at([[SETTLE + 9, 8], [LIES, 13]], depth)
-    wag(TAILS.still.slice(0, Math.max(0, desk - top - low)), TAIL_LEFT, top + low)
+    const down = at([[SETTLE + 9, 8], [LIES, 13]], depth)
+    wag(TAILS.still.slice(0, Math.max(0, desk - top - down)), TAIL_LEFT, top + down)
     fur(LYING.map((line) => line.slice(8)), left + 8 - side, floor, folded.map((line) => line.slice(8)))
     fur(LYING.slice(8).map((line) => line.slice(0, 11)), left, floor + 8, folded.slice(8))
     for (let y = top + nod + HEAD_ROWS; y < floor + 9; y++) stamp([".osfffffffso"], left, y)
     headAt(left, top + nod)
   } else if (depth >= SETTLE) {
-    sit(Math.floor((depth - SETTLE) / 3) + 1)
+    sit(low)
   } else if (felt) {
     air = felt.air ?? 0
     top -= air
     sit(felt.low ?? 0)
   } else if (act?.kind === "startle") {
-    const from = act.from ?? LIES
-    const leap = from >= LIES ? at(LEAP, act.t - (from - SETTLE) / GET_UP) : 0
-    air = Math.max(0, -leap)
+    air = Math.max(0, -low)
     top -= air
-    sit(Math.max(0, leap))
-  } else if (act?.kind === "land") {
-    sit(at(SQUASH, act.t))
-  } else if (act?.kind === "pet") {
-    // It reaches up for the next stroke; the ears fold under the hand.
-    sit(act.touch ? 0 : -1)
-  } else if (act?.kind === "yawn") {
-    sit(act.t >= 2 && act.t < 12 ? -1 : 0)
+    sit(Math.max(0, low))
   } else {
-    sit(state === "rest" ? NOD[Math.floor(depth)] : 0)
+    sit(view.low ?? low)
   }
   const crown = top + nod
 
@@ -687,9 +720,12 @@ function cellsOf(view: CatView) {
   if (wear.includes("airpod-right")) dress(mirror(AIRPOD), left + 9 + downR + away("airpod-right"), crown + 2 + downR)
   hang("ear-left", left - downL, crown + downL, desk)
   hang("ear-right", left + EAR_RIGHT + downR, crown + downR, desk)
-  if (lying) {
+  if (lying && state === "rest" && !act) {
+    // The first one goes up as it has lain down, the other follows.
+    const lain = Math.round(view.since - LIES)
     for (const late of [0, 22]) {
-      const phase = (tick + late) % 44
+      if (lain < late) continue
+      const phase = (lain - late) % 44
       const dim = phase < 3 || phase >= 27
       if (phase < 30) stamp(dim ? Z.map((line) => line.replaceAll("z", "c")) : Z, left + 13 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4))
     }
@@ -710,7 +746,7 @@ function cellsOf(view: CatView) {
   hang("side", BESIDE, desk)
   // The front paws are sprites of their own, over everything else. Lying it has none before it.
   front()
-  if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top, behind }
+  if (depth >= SETTLE + 9 || falling || hangs) return { cells, tints, eyes, tips, crown, top, behind }
   if (felt) {
     const places = standing(view)
     for (const i of [1, 0]) if (i || !felt.thumb) paw(i, places[i][0], places[i][1] - air)

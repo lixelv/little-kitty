@@ -4,6 +4,7 @@ import gaze from "../../crates/cat-core/src/gaze.rs?raw"
 import { CatFire, COLS, createPainter, drawCat, keyPlace, LIES, lookAt, ROWS, type Accessory, type Act, type CatView, type Look } from "./cat-art"
 import { COATS, skinOf, type Coat } from "./coats"
 import { EMOTIONS, type EmotionId } from "./emotions"
+import { DESK } from "./grid"
 import type { OwnFrame } from "./own"
 import { HEADPHONES, MITTENS, split, THINGS, type Styled, type Thing, type ThingId, type Variants } from "./things"
 
@@ -279,8 +280,8 @@ test("it lies down bit by bit, and asleep nothing moves but the letters", () => 
   const rest = (since: number) => drawn({ state: "rest", since, tick: 0 })
   const crown = (since: number) => Math.min(...[...rest(since)].filter(([, c]) => c === "#000000").map(([at]) => Number(at.split(",")[1])))
   for (let since = 12; since <= LIES; since++) expect(crown(since) - crown(since - 1)).toBeLessThanOrEqual(1)
-  // Without the letters z.
-  const cat = (since: number) => new Map([...rest(since)].filter(([, c]) => c !== "#8f8f8f"))
+  // Without the letters z, bright and dim; the keyboard has the dim one's colour.
+  const cat = (since: number) => new Map([...rest(since)].filter(([at, c]) => c !== "#8f8f8f" && (c !== "#454545" || Number(at.split(",")[1]) >= DESK)))
   for (let since = LIES; since < LIES + 100; since++) expect(cat(since)).toEqual(cat(LIES))
 })
 
