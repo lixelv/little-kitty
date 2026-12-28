@@ -5,10 +5,12 @@ import type { Skin } from "../cat/coats"
 import { stillOf, type OwnThing, type OwnThings } from "../cat/own"
 import { THINGS, type ThingId } from "../cat/things"
 import { Editor } from "../editor/editor"
-import { blank, blankDesk, copyOf, SIMPLE } from "../editor/model"
+import { blank, blankDesk, copyOf, freeName, SIMPLE } from "../editor/model"
 import { Stage } from "../editor/stage"
-import { isOwn, type AccessoryRule, type OwnId, type Trigger } from "../rules"
+import { isOwn, type AccessoryId, type AccessoryRule, type OwnId, type Trigger, type TriggerId } from "../rules"
+import { choose, chosen, homeOf, toggleEvent, wornOn } from "./edit"
 import { Preview } from "./preview"
+import { Instead } from "./wardrobe"
 
 /** What can be brought back, and again after each change. */
 export function useKept(changed: unknown, which: "things" | "triggers" = "things"): readonly OwnId[] {
@@ -29,6 +31,8 @@ interface ListProps {
   triggers: readonly Trigger[]
   skin: Skin
   onOpen: (id: OwnId) => void
+  /** Another one is begun with this. */
+  onNew: (thing: OwnThing) => void
   /** The text of a .kitty file. */
   onFile: (text: string) => void
   onError: (error: string) => void
@@ -38,22 +42,24 @@ interface ListProps {
 const whenOf = (rules: readonly AccessoryRule[], triggers: readonly Trigger[], id: OwnId) =>
   (rules.find((rule) => rule.id === id)?.when ?? []).map((when) => triggers.find((trigger) => trigger.id === when)?.name ?? when).join(", ")
 
-export function Things({ things, broken, rules, triggers, skin, onOpen, onFile, onError }: ListProps) {
+export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, onFile, onError }: ListProps) {
   const kept = useKept(things)
   const [ready, setReady] = useState(false)
-  const start = (thing: OwnThing) => void invoke<OwnId>("save_thing", { id: null, thing }).then(onOpen, (e) => onError(String(e)))
+  const start = (thing: OwnThing) => onNew({ ...thing, name: freeName(thing.name, Object.values(things).map(({ name }) => name)) })
   const ids = Object.keys(things).filter(isOwn)
   const bad = (Object.keys(broken) as OwnId[]).filter((id) => !(id in things))
   const gone = kept.filter((id) => !(id in things) && !(id in broken))
   return (
     <>
-      <p className="hint">Нарисуй вещь сам: котик наденет её, когда сработает выбранный триггер. Готовую можно сохранить в файл .kitty и отдать другому.</p>
+      <p className="hint">Нарисуй вещь сам: котик будет носить её всегда или когда сработает выбранный триггер. Готовую можно сохранить в файл .kitty и отдать другому.</p>
       <div className="tabs">
         <button onClick={() => start(blank())}>Новая вещь</button>
         <button onClick={() => start(blankDesk())}>Новая клавиатура</button>
-        <button aria-expanded={ready} onClick={() => setReady(!ready)}>
-          Из готовой
-        </button>
+        {ids.length > 0 && (
+          <button aria-expanded={ready} onClick={() => setReady(!ready)}>
+            Из готовой
+          </button>
+        )}
         <label className="button">
           Открыть файл
           <input
@@ -69,9 +75,9 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onFile, 
           />
         </label>
       </div>
-      {ready && (
+      {(ready || ids.length === 0) && (
         <section>
-          <h2>С какой начать</h2>
+          <h2>{ids.length > 0 ? "С какой начать" : "Или начни с готовой"}</h2>
           <div className="tiles">
             {SIMPLE.map((id: ThingId) => (
               <button key={id} className="tile pick" aria-label={THINGS[id].title} title={THINGS[id].title} onClick={() => start(copyOf(id))}>
@@ -81,7 +87,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onFile, 
           </div>
         </section>
       )}
-      {ids.length > 0 ? (
+      {ids.length > 0 && (
         <ul className="apps triggers">
           {ids.map((id) => (
             <li key={id}>
@@ -93,8 +99,6 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onFile, 
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="hint">Своих вещей пока нет.</p>
       )}
       {bad.length > 0 && (
         <section>
@@ -130,19 +134,27 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onFile, 
 }
 
 interface PageProps {
-  id: OwnId
+  /** Null until there is something to keep. */
+  id: OwnId | null
+  /** What a new one begins with. */
+  fresh: OwnThing | null
   things: OwnThings
   rules: readonly AccessoryRule[]
+  /** What is on now, and the conditions that hold. */
+  worn: readonly AccessoryId[]
+  active: ReadonlySet<TriggerId>
   triggers: readonly Trigger[]
   system: boolean
+  /** The new one is kept, under this name. */
+  onMade: (id: OwnId) => void
+  onRules: (rules: AccessoryRule[]) => void
   /** To the list where its triggers are picked. */
   onWhen: () => void
   onDeleted: () => void
   onError: (error: string) => void
 }
 
-export function ThingPage({ id, things, rules, triggers, system, onWhen, onDeleted, onError }: PageProps) {
-  const thing = things[id]
+export function ThingPage({ id, fresh, things, rules, worn, active, triggers, system, onMade, onRules, onWhen, onDeleted, onError }: PageProps) {
   const kept = useKept(things)
   const [sure, setSure] = useState(false)
   const [file, setFile] = useState<string | null>(null)
@@ -150,50 +162,89 @@ export function ThingPage({ id, things, rules, triggers, system, onWhen, onDelet
   const [round, setRound] = useState(0)
   /** The editor saves as it goes, and would bring back what was just deleted. */
   const deleted = useRef(false)
-  // It is on its way from the app, or was taken away by somebody else.
+  /** A new one is made only once, however fast it changes. */
+  const making = useRef<Promise<OwnId> | null>(null)
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => void (here.current = false)
+  }, [])
+  /** The app has told of it. Before that a new one is as it was begun, after that it can only be taken away. */
+  const known = useRef(false)
+  known.current ||= id !== null && id in things
+  const thing = known.current ? things[id!] : fresh
   if (!thing) return <p className="hint">Такой вещи нет.</p>
   const failed = (e: unknown) => onError(String(e))
-  return (
+  const save = async (thing: OwnThing) => {
+    if (deleted.current) return
+    const keep = (id: OwnId) => invoke("save_thing", { id, thing })
+    if (id) return keep(id).catch(failed)
+    if (making.current) return making.current.then(keep).catch(failed)
+    making.current = invoke<OwnId>("save_thing", { id: null, thing })
+    return making.current.then(
+      (id) => here.current && onMade(id),
+      (e) => {
+        making.current = null
+        failed(e)
+      },
+    )
+  }
+  const rule = rules.find((rule) => rule.id === id)
+  const always = !!rule && chosen(rules, homeOf(rule)) === id
+  /** The parts where something else is on, each thing once. */
+  const instead = rule ? [...new Map(rule.parts.map((part) => [wornOn(rules, worn, part), part])).values()] : []
+  const others = rule && id && whenOf([{ ...rule, when: rule.when.filter((event) => event !== "always") }], triggers, id)
+  const buttons = (id: OwnId) => (
     <>
-      <Editor key={round} thing={thing} system={system} onSave={async (thing) => deleted.current || (await invoke("save_thing", { id, thing }).catch(failed))} />
-      <section>
-        <h2>Когда надевать</h2>
-        <p className="hint">{whenOf(rules, triggers, id) || "Триггеров пока нет, поэтому котик её не надевает."}</p>
-        <button className="below" onClick={onWhen}>
-          Выбрать триггеры
-        </button>
-      </section>
-      <div className="tabs">
-        <button onClick={() => void invoke<string>("export_thing", { id }).then(setFile, failed)}>Сохранить файл</button>
-        {kept.includes(id) && (
-          <button
-            title="Какой она была до последней правки из Claude Code"
-            onClick={() =>
-              void invoke("restore_thing", { id }).then(() => setRound(round + 1), failed)
-            }
-          >
-            Вернуть прежнюю версию
-          </button>
-        )}
+      <button onClick={() => void invoke<string>("export_thing", { id }).then(setFile, failed)}>Сохранить файл</button>
+      {kept.includes(id) && (
         <button
-          onClick={() => {
-            if (!sure) return setSure(true)
-            deleted.current = true
-            void invoke("delete_thing", { id }).then(onDeleted, (e) => {
-              deleted.current = false
-              failed(e)
-            })
-          }}
+          title="Какой она была до последней правки из Claude Code"
+          onClick={() =>
+            void invoke("restore_thing", { id }).then(() => setRound(round + 1), failed)
+          }
         >
-          {sure ? "Точно удалить?" : "Удалить"}
+          Вернуть прежнюю версию
         </button>
-      </div>
+      )}
+      <button
+        onClick={() => {
+          if (!sure) return setSure(true)
+          deleted.current = true
+          void invoke("delete_thing", { id }).then(onDeleted, (e) => {
+            deleted.current = false
+            failed(e)
+          })
+        }}
+      >
+        {sure ? "Точно удалить?" : "Удалить"}
+      </button>
       {file && (
         <p className="hint" role="status">
           Сохранено: <code>{file}</code>
         </p>
       )}
     </>
+  )
+  return (
+    <Editor key={round} thing={thing} fresh={id === null} system={system} onSave={save} end={id && buttons(id)}>
+      <section>
+        <h2>Когда надевать</h2>
+        <label className="line">
+          <input type="checkbox" disabled={!rule} checked={always} onChange={() => rule && onRules(always ? toggleEvent(rules, rule.id, "always") : choose(rules, homeOf(rule), rule.id))} />
+          Носить всегда
+        </label>
+        {always && instead.map((part) => <Instead key={part} part={part} chosen={id} rules={rules} worn={worn} active={active} triggers={triggers} />)}
+        {!id ? (
+          <p className="hint now">После первой правки вещь сохранится сама, и её можно будет надеть.</p>
+        ) : (
+          (others || !always) && <p className="hint now">{others ? `Триггеры: ${others}` : "Триггеров пока нет, поэтому котик её не надевает."}</p>
+        )}
+        <button className="below" disabled={!rule} onClick={onWhen}>
+          Выбрать триггеры
+        </button>
+      </section>
+    </Editor>
   )
 }
 

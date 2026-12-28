@@ -32,6 +32,9 @@ export function chosen(rules: readonly AccessoryRule[], part: Part): AccessoryId
   return rules.slice(0, end < 0 ? undefined : end).find((r) => r.parts.includes(part) && r.when.includes("always"))?.id ?? null
 }
 
+/** What it wears there now. */
+export const wornOn = (rules: readonly AccessoryRule[], worn: readonly AccessoryId[], part: Part) => worn.find((id) => rules.find((r) => r.id === id)?.parts.includes(part))
+
 /** From now on it always wears this there, or nothing. */
 export function choose(rules: readonly AccessoryRule[], part: Part, id: AccessoryId | null): AccessoryRule[] {
   if (id === null) return rules.map((r) => (r.id !== "none" && r.parts.includes(part) ? never(r, "always") : r))

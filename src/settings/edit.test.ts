@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import list from "../accessories.json"
 import { activeEvents, asToday, drawnAs, lookOn, openedBy, worn, type AccessoryId, type AccessoryRule, type Config, type Part } from "../rules"
-import { choose, chosen, dropOutfit, isOn, move, saveOutfit, setIgnored, setStyle, toggleEvent, wearOutfit } from "./edit"
+import { choose, chosen, dropOutfit, isOn, move, saveOutfit, setIgnored, setStyle, toggleEvent, wearOutfit, wornOn } from "./edit"
 
 const rules: AccessoryRule[] = [
   { id: "headphones", parts: ["ears", "top"], when: ["audio-playing"], style: "max" },
@@ -162,4 +162,9 @@ test("an outfit is put on as it was saved", () => {
   const full = Array.from({ length: 12 }, (_, i) => `${i}`).reduce((all, name) => saveOutfit(all, name)!, config)
   expect(saveOutfit(full, "12")).toBeNull()
   expect(saveOutfit(full, "11")).not.toBeNull()
+})
+
+test("what is on a part of the body now", () => {
+  const on = (part: Part) => wornOn(wardrobe, ["headphones", "scarf"], part)
+  expect([on("ears"), on("top"), on("neck"), on("paws")]).toEqual(["headphones", "headphones", "scarf", undefined])
 })

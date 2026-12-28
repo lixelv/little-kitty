@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
+import type { OwnThing } from "../cat/own"
 import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced, ClaudeCode } from "./advanced"
@@ -52,6 +53,10 @@ export function Settings() {
   const [draft, setDraft] = useState<boolean | "asked">(false)
   /** The thing whose page it is. */
   const [thing, setThing] = useState<OwnId | null>(null)
+  /** What it begins with, if it is a new one: then there is no such file until something is changed in it. */
+  const [fresh, setFresh] = useState<OwnThing | null>(null)
+  /** Where the list of conditions was opened from. */
+  const [whenFrom, setWhenFrom] = useState<"main" | "thing">("main")
   /** What came in a file. */
   const [offer, setOffer] = useState<(Offer & { text: string }) | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -70,6 +75,15 @@ export function Settings() {
     if (page === "main") left.current = scrollY
     setPage(to)
     setDraft(false)
+  }
+  const goThing = (id: OwnId | null, fresh: OwnThing | null = null) => {
+    setThing(id)
+    setFresh(fresh)
+    go("thing")
+  }
+  const goWhen = (from: "main" | "thing") => {
+    setWhenFrom(from)
+    go("when")
   }
   const goTrigger = (to: AtTrigger) => {
     setAt(to)
@@ -221,7 +235,7 @@ export function Settings() {
   if (page === "when")
     return (
       <main key={page} className="page">
-        {back("Когда что надевать")}
+        {back("Когда что надевать", whenFrom)}
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
@@ -253,26 +267,31 @@ export function Settings() {
         {back("Мои вещи")}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => (setThing(id), go("thing"))} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={goThing} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
         </fieldset>
       </main>
     )
 
-  if (page === "thing" && thing)
+  if (page === "thing" && (thing || fresh))
     return (
-      <main key={thing} className="page">
-        {back(state.things[thing]?.name ?? "", "things")}
+      <main key={page} className="page">
+        {back((thing && state.things[thing]?.name) ?? fresh?.name ?? "", "things")}
         {notices}
         <fieldset disabled={configError !== null}>
           <ThingPage
             id={thing}
+            fresh={fresh}
             things={state.things}
             rules={config.accessories}
+            worn={on}
+            active={active}
             triggers={state.triggers}
             system={system}
+            onMade={setThing}
+            onRules={(accessories) => save({ accessories })}
             onWhen={() => {
-              setAt({ id: null, from: "when", wearer: thing })
-              go("when")
+              if (thing) setAt({ id: null, from: "when", wearer: thing })
+              goWhen("thing")
             }}
             onDeleted={() => go("things")}
             onError={setFailure}
@@ -295,8 +314,7 @@ export function Settings() {
               invoke<OwnId>("add_kitty", { text: offer.text }).then(
                 (id) => {
                   setFailure(null)
-                  setThing(id)
-                  go("thing")
+                  goThing(id)
                 },
                 (e) => setFailure(String(e)),
               )
@@ -346,7 +364,7 @@ export function Settings() {
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} triggers={state.triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
-        <Link title="Когда что надевать" onGo={() => go("when")}>
+        <Link title="Когда что надевать" onGo={() => goWhen("main")}>
           Праздники, времена года, музыка, порядок и цвета вещей
         </Link>
         <Link title="Триггеры" onGo={() => go("triggers")}>
