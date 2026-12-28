@@ -189,6 +189,8 @@ export interface AppState {
   clip: Clip
   /** The system saves a screenshot only after a few seconds, for it shows it in the corner. */
   shotsWait: boolean
+  /** macOS does not let the app into the folder where they are saved. */
+  shotsDenied: boolean
   drive: Drive
   buds: Buds
   bluetooth: Bluetooth

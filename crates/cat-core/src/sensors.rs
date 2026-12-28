@@ -218,8 +218,12 @@ pub trait Sensors: Send + Sync + 'static {
     fn clip_kind(&self) -> Option<ClipKind>;
     /// Copies what has just been dropped on the cat. False if it cannot hold that.
     fn keep_dropped(&self, files: &[PathBuf]) -> bool;
-    /// Tells of every picture of the screen that is saved from now on. Called once, on the main thread.
+    /// Tells of every picture of the screen that is saved from now on. Called on the main thread, again when it may open another folder.
     fn start_shots(&self, _on: Box<dyn Fn(PathBuf)>) {}
+    /// Where they are saved; None if the app may not look there. The system may ask the user first, and this waits for the answer.
+    fn shots_folder(&self) -> Option<PathBuf> {
+        Some(PathBuf::new())
+    }
     /// The system shows a screenshot in the corner for a few seconds before it saves it.
     fn shots_wait(&self) -> bool {
         false

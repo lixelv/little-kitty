@@ -4,5 +4,11 @@
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Чтобы надеть на котика только тот AirPod, который сейчас у вас в ухе.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Чтобы котик взял в лапки снимок экрана, как только он сохранится. Другие файлы он не смотрит.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Чтобы котик взял в лапки снимок экрана, как только он сохранится. Другие файлы он не смотрит.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Чтобы котик взял в лапки снимок экрана, как только он сохранится. Другие файлы он не смотрит.</string>
 </dict>
 </plist>

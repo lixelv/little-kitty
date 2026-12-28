@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -49,6 +50,8 @@ pub struct AppState {
     clip: Clip,
     /// A screenshot is saved only after a few seconds.
     shots_wait: bool,
+    /// The app may not look where they are saved, so the cat does not hear of them.
+    shots_denied: bool,
     drive: Drive,
     buds: Buds,
     bluetooth: Bluetooth,
@@ -100,6 +103,7 @@ pub struct Core {
     clip: Mutex<ClipTracker>,
     /// The last screenshot, for as long as the cat holds it.
     shot: Mutex<Option<PathBuf>>,
+    shots_denied: AtomicBool,
     signals: Mutex<Signals>,
     engine: Engine,
     /// The user's own.
@@ -132,6 +136,7 @@ impl Core {
             seen: Mutex::default(),
             clip: Mutex::default(),
             shot: Mutex::default(),
+            shots_denied: AtomicBool::default(),
             signals: Mutex::default(),
             engine,
             triggers,
@@ -178,6 +183,7 @@ impl Core {
             media: seen.media,
             clip: lock(&self.clip).clip(),
             shots_wait: seen.shots_wait,
+            shots_denied: self.shots_denied.load(Ordering::Relaxed),
             drive,
             buds: seen.buds,
             bluetooth: seen.bluetooth,
@@ -440,7 +446,7 @@ pub fn shot(app: &AppHandle) -> Option<PathBuf> {
 
 /// Tells the pages at once of what the system tells at once.
 pub fn listen(app: &AppHandle) {
-    let (app, shots) = (app.clone(), app.clone());
+    let app = app.clone();
     SENSORS.start_signals(Arc::new(move |signal| {
         let core = app.state::<Core>();
         let news = lock(&core.signals).hear(signal);
@@ -449,13 +455,38 @@ pub fn listen(app: &AppHandle) {
             tell(&app);
         }
     }));
-    SENSORS.start_shots(Box::new(move |file| {
-        let core = shots.state::<Core>();
-        if lock(&core.clip).shot() {
-            *lock(&core.shot) = Some(file);
-            tell(&shots);
+}
+
+/// Screenshots, wherever the user may let the app look. On a thread of its own: macOS asks the user, and the answer may take long.
+pub fn watch_shots(app: AppHandle) {
+    thread::spawn(move || {
+        let mut looks_in = None;
+        loop {
+            let core = app.state::<Core>();
+            if core.config().clipboard {
+                let folder = SENSORS.shots_folder();
+                let denied = folder.is_none();
+                if folder.is_some() && folder != looks_in {
+                    let shots = app.clone();
+                    // What was hidden from a search stays so, it takes a new one.
+                    let _ = app.run_on_main_thread(move || {
+                        SENSORS.start_shots(Box::new(move |file| {
+                            let core = shots.state::<Core>();
+                            if lock(&core.clip).shot() {
+                                *lock(&core.shot) = Some(file);
+                                tell(&shots);
+                            }
+                        }));
+                    });
+                }
+                looks_in = folder;
+                if core.shots_denied.swap(denied, Ordering::Relaxed) != denied {
+                    tell(&app);
+                }
+            }
+            thread::sleep(POLL);
         }
-    }));
+    });
 }
 
 /// Something was dropped on the cat: from now on it is in the clipboard.

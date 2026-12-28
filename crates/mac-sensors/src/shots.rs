@@ -1,7 +1,8 @@
 //! Pictures of the screen, as soon as they are saved: Spotlight knows which files are such, wherever they are kept.
 //! They are not read, only their paths are taken.
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 
 use block2::RcBlock;
@@ -24,6 +25,11 @@ thread_local! {
 const TELL_WITHIN: f64 = 0.1;
 
 pub(crate) fn start(on: Box<dyn Fn(PathBuf)>) {
+    // SAFETY: it was added on this thread, and nobody else knows of it.
+    if let Some((query, observer)) = QUERY.take() {
+        query.stopQuery();
+        unsafe { NSNotificationCenter::defaultCenter().removeObserver(observer.as_ref()) };
+    }
     let query = NSMetadataQuery::new();
     // Only those from now on.
     let now = NSDate::now().timeIntervalSinceReferenceDate();
@@ -61,6 +67,30 @@ fn path_of(item: &AnyObject) -> Option<PathBuf> {
 
 const APP: &str = "com.apple.screencapture";
 const THUMBNAIL: &str = "show-thumbnail";
+/// Newer systems have a folder of its own for the recordings; the second name is the older one.
+const LOCATION: &[&str] = &["location-screenshot", "location"];
+
+/// Where screenshots go. `location` is what the user has chosen, if anything.
+fn folder_of(location: Option<&str>, home: &Path) -> PathBuf {
+    match location.map(|to| to.strip_prefix("~/").map_or_else(|| PathBuf::from(to), |rest| home.join(rest))) {
+        Some(folder) if folder.is_absolute() && folder.is_dir() => folder,
+        _ => home.join("Desktop"),
+    }
+}
+
+/// Spotlight says nothing of files in folders that the app may not open, and the desktop is one of them. Opening it is what makes
+/// macOS ask the user, once, and this waits for the answer. None if the answer was no.
+pub(crate) fn folder() -> Option<PathBuf> {
+    let app = CFString::from_static_str(APP);
+    CFPreferencesAppSynchronize(&app);
+    let location = LOCATION.iter().find_map(|name| CFPreferencesCopyAppValue(&CFString::from_static_str(name), &app)?.downcast::<CFString>().ok());
+    let location = location.map(|to| to.to_string());
+    let folder = folder_of(location.as_deref(), &std::env::home_dir()?);
+    match std::fs::read_dir(&folder) {
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => None,
+        _ => Some(folder),
+    }
+}
 
 /// The thumbnail in the corner is on unless somebody has switched it off, and until it goes there is no file.
 pub(crate) fn wait() -> bool {
@@ -74,4 +104,22 @@ pub(crate) fn save_at_once() {
     // SAFETY: a boolean is what is kept there.
     unsafe { CFPreferencesSetAppValue(&CFString::from_static_str(THUMBNAIL), Some(CFBoolean::new(false)), &app) };
     CFPreferencesAppSynchronize(&app);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn screenshots_go_to_the_desktop_unless_the_user_has_chosen_a_folder_that_is_there() {
+        let home = std::env::temp_dir().join(format!("cat-shots-{}", std::process::id()));
+        std::fs::create_dir_all(home.join("Shots")).unwrap();
+        let shots = home.join("Shots");
+        assert_eq!(folder_of(None, &home), home.join("Desktop"));
+        assert_eq!(folder_of(Some("~/Shots"), &home), shots);
+        assert_eq!(folder_of(shots.to_str(), &home), shots);
+        assert_eq!(folder_of(Some("~/Gone"), &home), home.join("Desktop"));
+        assert_eq!(folder_of(Some(""), &home), home.join("Desktop"));
+        std::fs::remove_dir_all(&home).unwrap();
+    }
 }

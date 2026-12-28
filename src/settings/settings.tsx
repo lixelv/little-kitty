@@ -386,7 +386,13 @@ export function Settings() {
             Показывать буфер обмена
           </label>
           <p className="hint under">Котик держит то, что ты скопировал, а потом прячет за спину. Наведи курсор на его лапки, и он достанет: файл или текст можно вытащить из лапок. И наоборот, перетащить на котика новое. Пароли из менеджеров он не показывает.</p>
-          {config.clipboard && state.shotsWait && (
+          {config.clipboard && state.shotsDenied && (
+            <div className="line choice">
+              Снимки экрана котик не видит: macOS не пускает его в папку, где они лежат.
+              <button onClick={() => void run("request_shots")}>Разрешить</button>
+            </div>
+          )}
+          {config.clipboard && !state.shotsDenied && state.shotsWait && (
             <div className="line choice">
               Снимок экрана приходит к котику через пять секунд: столько macOS держит его в углу.
               <button onClick={() => void run("instant_shots")}>Снимки без ожидания</button>

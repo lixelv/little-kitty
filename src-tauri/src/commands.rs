@@ -200,6 +200,14 @@ pub fn instant_shots() {
     SENSORS.save_shots_at_once();
 }
 
+/// macOS asks only once, after that it is a switch in the system settings.
+#[tauri::command]
+pub fn request_shots() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders").spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// The answer comes with the state.
 #[tauri::command]
 pub fn check_update(app: AppHandle) {

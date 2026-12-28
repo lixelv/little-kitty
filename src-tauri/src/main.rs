@@ -69,6 +69,7 @@ fn main() {
             commands::request_input,
             commands::request_bluetooth,
             commands::instant_shots,
+            commands::request_shots,
             commands::show_menu,
             commands::check_update,
             commands::install_update,
@@ -118,6 +119,7 @@ fn main() {
                 open(app.handle(), std::env::args().collect());
             }
             state::watch(app.handle().clone());
+            state::watch_shots(app.handle().clone());
             update::watch(app.handle().clone());
             Ok(())
         })

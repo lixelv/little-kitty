@@ -156,6 +156,10 @@ impl Sensors for MacSensors {
         shots::start(on);
     }
 
+    fn shots_folder(&self) -> Option<PathBuf> {
+        shots::folder()
+    }
+
     fn purr(&self, level: f32) {
         purr::play(level);
     }
