@@ -1,23 +1,26 @@
 import { invoke } from "@tauri-apps/api/core"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 import type { Skin } from "../cat/coats"
 import { stillOf, type OwnThing, type OwnThings } from "../cat/own"
+import { TRIAL_MS } from "../cat/poses"
 import { THINGS, type ThingId } from "../cat/things"
 import { Editor } from "../editor/editor"
 import { blank, blankDesk, copyOf, freeName, SIMPLE } from "../editor/model"
+import type { Session } from "../editor/session"
 import { Stage } from "../editor/stage"
 import { isOwn, type AccessoryId, type AccessoryRule, type OwnId, type Trigger, type TriggerId } from "../rules"
 import { choose, chosen, homeOf, toggleEvent, wornOn } from "./edit"
 import { Preview } from "./preview"
 import { Instead } from "./wardrobe"
 
-/** What can be brought back, and again after each change. */
-export function useKept(changed: unknown, which: "things" | "triggers" = "things"): readonly OwnId[] {
-  const [kept, setKept] = useState<readonly OwnId[]>([])
+type Kept = Readonly<Partial<Record<OwnId, string>>>
+/** What can be brought back, by its name, and again after each change. */
+export function useKept(changed: unknown, which: "things" | "triggers" = "things"): Kept {
+  const [kept, setKept] = useState<Kept>({})
   useEffect(() => {
     let there = true
-    void invoke<[OwnId[], OwnId[]] | null>("kept").then((kept) => there && setKept(kept?.[which === "things" ? 0 : 1] ?? []), () => {})
+    void invoke<[Kept, Kept] | null>("kept").then((kept) => there && setKept(kept?.[which === "things" ? 0 : 1] ?? {}), () => {})
     return () => void (there = false)
   }, [changed, which])
   return kept
@@ -48,7 +51,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
   const start = (thing: OwnThing) => onNew({ ...thing, name: freeName(thing.name, Object.values(things).map(({ name }) => name)) })
   const ids = Object.keys(things).filter(isOwn)
   const bad = (Object.keys(broken) as OwnId[]).filter((id) => !(id in things))
-  const gone = kept.filter((id) => !(id in things) && !(id in broken))
+  const gone = (Object.keys(kept) as OwnId[]).filter((id) => !(id in things) && !(id in broken))
   return (
     <>
       <p className="hint">Нарисуй вещь сам: котик будет носить её всегда или когда сработает выбранный триггер. Готовую можно сохранить в файл .kitty и отдать другому.</p>
@@ -122,7 +125,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
           <ul className="apps">
             {gone.map((id) => (
               <li key={id}>
-                <code>{id}</code>
+                <span>{kept[id]}</span>
                 <button onClick={() => void invoke("restore_thing", { id }).catch((e) => onError(String(e)))}>Вернуть</button>
               </li>
             ))}
@@ -134,10 +137,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
 }
 
 interface PageProps {
-  /** Null until there is something to keep. */
-  id: OwnId | null
-  /** What a new one begins with. */
-  fresh: OwnThing | null
+  session: Session
   things: OwnThings
   rules: readonly AccessoryRule[]
   /** What is on now, and the conditions that hold. */
@@ -145,49 +145,33 @@ interface PageProps {
   active: ReadonlySet<TriggerId>
   triggers: readonly Trigger[]
   system: boolean
-  /** The new one is kept, under this name. */
-  onMade: (id: OwnId) => void
   onRules: (rules: AccessoryRule[]) => void
   /** To the list where its triggers are picked. */
   onWhen: () => void
+  /** The whole thing is another one: the work on it begins anew. */
+  onRestored: (id: OwnId) => void
   onDeleted: () => void
   onError: (error: string) => void
 }
 
-export function ThingPage({ id, fresh, things, rules, worn, active, triggers, system, onMade, onRules, onWhen, onDeleted, onError }: PageProps) {
+export function ThingPage({ session, things, rules, worn, active, triggers, system, onRules, onWhen, onRestored, onDeleted, onError }: PageProps) {
+  const { id } = session
   const kept = useKept(things)
   const [sure, setSure] = useState(false)
   const [file, setFile] = useState<string | null>(null)
-  /** Goes up when the whole thing is another one: the editor begins anew. */
-  const [round, setRound] = useState(0)
-  /** The editor saves as it goes, and would bring back what was just deleted. */
-  const deleted = useRef(false)
-  /** A new one is made only once, however fast it changes. */
-  const making = useRef<Promise<OwnId> | null>(null)
-  const here = useRef(false)
+  const [tried, setTried] = useState(session.tried)
   useEffect(() => {
-    here.current = true
-    return () => void (here.current = false)
-  }, [])
-  /** The app has told of it. Before that a new one is as it was begun, after that it can only be taken away. */
-  const known = useRef(false)
-  known.current ||= id !== null && id in things
-  const thing = known.current ? things[id!] : fresh
+    const timer = setTimeout(() => setTried(0), Math.max(0, tried - Date.now()))
+    return () => clearTimeout(timer)
+  }, [tried])
+  // Before the app has told of it a new one is as it was begun, after that it can only be taken away.
+  session.known ||= id !== null && id in things
+  const thing = session.known ? things[id!] : session.opened
   if (!thing) return <p className="hint">Такой вещи нет.</p>
-  const failed = (e: unknown) => onError(String(e))
-  const save = async (thing: OwnThing) => {
-    if (deleted.current) return
-    const keep = (id: OwnId) => invoke("save_thing", { id, thing })
-    if (id) return keep(id).catch(failed)
-    if (making.current) return making.current.then(keep).catch(failed)
-    making.current = invoke<OwnId>("save_thing", { id: null, thing })
-    return making.current.then(
-      (id) => here.current && onMade(id),
-      (e) => {
-        making.current = null
-        failed(e)
-      },
-    )
+  /** Whoever takes the file takes what is on the canvas. */
+  const saved = async (then: (id: OwnId) => Promise<unknown>) => {
+    if (!(await session.flush()) || !session.id) return
+    await then(session.id).catch((e) => onError(String(e)))
   }
   const rule = rules.find((rule) => rule.id === id)
   const always = !!rule && chosen(rules, homeOf(rule)) === id
@@ -196,24 +180,20 @@ export function ThingPage({ id, fresh, things, rules, worn, active, triggers, sy
   const others = rule && id && whenOf([{ ...rule, when: rule.when.filter((event) => event !== "always") }], triggers, id)
   const buttons = (id: OwnId) => (
     <>
-      <button onClick={() => void invoke<string>("export_thing", { id }).then(setFile, failed)}>Сохранить файл</button>
-      {kept.includes(id) && (
-        <button
-          title="Какой она была до последней правки из Claude Code"
-          onClick={() =>
-            void invoke("restore_thing", { id }).then(() => setRound(round + 1), failed)
-          }
-        >
+      <button onClick={() => void saved((id) => invoke<string>("export_thing", { id }).then(setFile))}>Сохранить файл</button>
+      {id in kept && (
+        <button title="Какой она была до последней правки из Claude Code" onClick={() => void saved((id) => invoke("restore_thing", { id }).then(() => onRestored(id)))}>
           Вернуть прежнюю версию
         </button>
       )}
       <button
         onClick={() => {
           if (!sure) return setSure(true)
-          deleted.current = true
+          // The editor saves as it goes, and would bring it back.
+          session.stopped = true
           void invoke("delete_thing", { id }).then(onDeleted, (e) => {
-            deleted.current = false
-            failed(e)
+            session.stopped = false
+            onError(String(e))
           })
         }}
       >
@@ -227,7 +207,7 @@ export function ThingPage({ id, fresh, things, rules, worn, active, triggers, sy
     </>
   )
   return (
-    <Editor key={round} thing={thing} fresh={id === null} system={system} onSave={save} end={id && buttons(id)}>
+    <Editor session={session} thing={thing} system={system} end={id && buttons(id)}>
       <section>
         <h2>Когда надевать</h2>
         <label className="line">
@@ -240,9 +220,18 @@ export function ThingPage({ id, fresh, things, rules, worn, active, triggers, sy
         ) : (
           (others || !always) && <p className="hint now">{others ? `Триггеры: ${others}` : "Триггеров пока нет, поэтому котик её не надевает."}</p>
         )}
-        <button className="below" disabled={!rule} onClick={onWhen}>
-          Выбрать триггеры
-        </button>
+        <div className="tabs below">
+          <button
+            disabled={!rule}
+            title="Настоящий котик наденет её на полминуты"
+            onClick={() => void saved((id) => invoke("try_on", { id, look: session.look }).then(() => setTried((session.tried = Date.now() + TRIAL_MS))))}
+          >
+            {tried > 0 ? "Сейчас на котике" : "Примерить"}
+          </button>
+          <button disabled={!rule} onClick={onWhen}>
+            Выбрать триггеры
+          </button>
+        </div>
       </section>
     </Editor>
   )

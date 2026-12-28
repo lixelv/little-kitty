@@ -7,6 +7,7 @@ import { POSES, type Pose } from "../cat/poses"
 import type { Part } from "../rules"
 import { Canvas } from "./canvas"
 import * as m from "./model"
+import { canon, type Session } from "./session"
 import { Stage } from "./stage"
 import "./editor.css"
 
@@ -15,8 +16,10 @@ type Tool = keyof typeof TOOLS
 /** By their places on the keyboard: the layout may be another one. */
 const TOOL_KEYS: Record<string, Tool> = { KeyB: "pencil", KeyE: "eraser", KeyG: "bucket", KeyI: "picker", KeyV: "hand" }
 const letterOf = (tool: Tool) => Object.keys(TOOL_KEYS).find((key) => TOOL_KEYS[key] === tool)!.slice(3)
-/** There letters are letters. */
-const TYPED = "input:not([type=checkbox], [type=radio], [type=color]), textarea, select"
+/** There a step back is one of the text, */
+const TYPED = "input:not([type=checkbox], [type=radio], [type=color], [type=range]), textarea"
+/** and there letters and arrows choose. */
+const CHOSEN = "select, [type=range]"
 const HOOKS: Record<Hook, string> = { head: "Голова", "ear-left": "Левое ухо", "ear-right": "Правое ухо", neck: "Шея", "paw-left": "Левая лапка", "paw-right": "Правая лапка", side: "Рядом с клавиатурой" }
 /** Those that a thing of one's own can take. */
 const TAKES: Partial<Record<Part, string>> = { top: "Голова", ears: "Уши", face: "Мордочка", neck: "Шея", paws: "Лапки", side: "Рядом с клавиатурой" }
@@ -44,14 +47,6 @@ function useRoom() {
   return now
 }
 
-/** The same whatever the order of the fields, and without those that say nothing. */
-const canon = (value: unknown): string =>
-  JSON.stringify(value, (_, part) =>
-    part && typeof part === "object" && !Array.isArray(part)
-      ? Object.fromEntries(Object.entries(part).filter(([, v]) => v !== false && v !== undefined && !(v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0)).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : part,
-  )
-
 /** Text that counts when it is ready. */
 function Name({ value, label, onChange }: { value: string; label: string; onChange: (name: string) => void }) {
   const [typed, setTyped] = useState(value)
@@ -64,39 +59,45 @@ function Name({ value, label, onChange }: { value: string; label: string; onChan
   return <input type="text" aria-label={label} maxLength={m.MOST.name} value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
 }
 
+/** As useState, but it is found again after the way to the triggers and back. */
+function useWork<T>(session: Session, name: string, first: () => T) {
+  const [value, set] = useState<T>(() => (name in session.work ? (session.work[name] as T) : first()))
+  session.work[name] = value
+  return [value, set] as const
+}
+
 interface Props {
+  /** It saves what is made here. */
+  session: Session
   /** As it is kept. */
   thing: OwnThing
-  /** It has just been begun: nobody has said yet what it takes. */
-  fresh: boolean
   system: boolean
-  onSave: (thing: OwnThing) => Promise<unknown>
   /** What goes under the name, */
   children: ReactNode
   /** and more buttons for the end. */
   end: ReactNode
 }
 
-export function Editor({ thing: kept, fresh, system, onSave, children, end }: Props) {
-  const [history, setHistory] = useState(() => m.begin(kept))
+export function Editor({ session, thing: kept, system, children, end }: Props) {
+  const [history, setHistory] = useWork(session, "history", () => m.begin(session.now))
   /** The same, for what happens faster than it is drawn. */
   const newest = useRef(history)
   const put = (next: m.History) => {
     newest.current = next
+    session.now = next.now
     setHistory(next)
   }
   /** What the last step was: more of the same goes into it. */
   const step = useRef("")
-  const [opened] = useState(kept)
-  const [place, setPlace] = useState<m.Place>({ kind: "looks", index: 0 })
-  const [pieceNo, setPiece] = useState(0)
-  const [frameNo, setFrame] = useState<m.FrameNo>(0)
-  const [letterWas, setLetter] = useState<string | null>(null)
-  const [tool, setTool] = useState<Tool>("pencil")
-  const [mirror, setMirror] = useState(false)
+  const [place, setPlace] = useWork<m.Place>(session, "place", () => ({ kind: "looks", index: 0 }))
+  const [pieceNo, setPiece] = useWork(session, "piece", () => 0)
+  const [frameNo, setFrame] = useWork<m.FrameNo>(session, "frame", () => 0)
+  const [letterWas, setLetter] = useWork<string | null>(session, "letter", () => null)
+  const [tool, setTool] = useWork<Tool>(session, "tool", () => "pencil")
+  const [mirror, setMirror] = useWork(session, "mirror", () => false)
   const [oneLook, setOneLook] = useState(false)
-  const [color, setColor] = useState<Color>("system")
-  const [pose, setPose] = useState<Pose>("sits")
+  const [color, setColor] = useWork<Color>(session, "color", () => "system")
+  const [pose, setPose] = useWork<Pose>(session, "pose", () => "sits")
   const [amount, setAmount] = useState(1)
   const [adding, setAdding] = useState(false)
   const [allFrames, setAllFrames] = useState(false)
@@ -121,48 +122,33 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
   useEffect(() => void (uses && setMore(true)), [uses])
 
   /* It keeps itself: soon after a change, and at once when the page goes. */
-  const saved = useRef(canon(kept))
-  /** What was sent and may still come back, the oldest first. */
-  const sent = useRef<string[]>([])
-  const last = useRef(thing)
-  last.current = thing
-  const save = useRef(onSave)
-  save.current = onSave
-  const keep = useRef(() => {
-    const now = canon(last.current)
-    if (now === saved.current) return
-    saved.current = now
-    sent.current.push(now)
-    void save.current(last.current)
-  })
   useEffect(() => {
-    const timer = setTimeout(keep.current, SAVE_MS)
+    const timer = setTimeout(() => void session.flush(), SAVE_MS)
     return () => clearTimeout(timer)
-  }, [thing])
-  useEffect(() => () => keep.current(), [])
+  }, [session, thing])
+  useEffect(() => {
+    const leave = () => {
+      // A name that is being typed counts, too.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      session.hurry()
+    }
+    addEventListener("pagehide", leave)
+    return () => {
+      removeEventListener("pagehide", leave)
+      void session.flush()
+    }
+  }, [session])
   // Somebody else has changed the file.
   useEffect(() => {
-    const now = canon(kept)
-    const mine = sent.current.lastIndexOf(now)
-    if (mine >= 0) return void sent.current.splice(0, mine)
-    if (now === saved.current || canon(last.current) !== saved.current) return
-    saved.current = now
-    sent.current = []
+    if (!session.heard(kept)) return
     step.current = ""
     put(m.did(newest.current, kept))
   }, [kept])
 
-  /**
-   * The parts that were taken by themselves, for a piece. The file does not tell them from those that the user chose, so
-   * of a thing that was opened again all are the user's own, and stay.
-   */
-  const auto = useRef(new Set(fresh ? m.heldBy(kept) : []))
   const change = (made: OwnThing, what = "") => {
     const before = newest.current.now
     if (made === before) return
-    const next = m.letGo(before, made, auto.current)
-    for (const part of next.parts) if (!before.parts.includes(part)) auto.current.add(part)
-    put(m.did(newest.current, next, what !== "" && what === step.current))
+    put(m.did(newest.current, m.letGo(before, made), what !== "" && what === step.current))
     step.current = what
   }
   const travel = (to: (history: m.History) => m.History) => {
@@ -213,7 +199,7 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
 
   const keys = (e: KeyboardEvent) => {
     if (e.defaultPrevented || (e.target as Element).closest(TYPED)) return
-    const plain = !e.metaKey && !e.ctrlKey && !e.altKey
+    const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as Element).closest(CHOSEN)
     if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
       e.preventDefault()
       travel(e.shiftKey ? m.redo : m.undo)
@@ -240,6 +226,21 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
     </button>
   )
   const looks = thing.looks
+  session.look = looks[look].id
+  /** Frames and these come out of the fold when there is something to choose. */
+  const tabs = (
+    <>
+      <div className="tabs" role="tablist" aria-label="Виды">
+        {looks.map((look, index) => tab({ kind: "looks", index }, look.name))}
+      </div>
+      {!desk && thing.moves.length > 0 && (
+        <div className="tabs" role="tablist" aria-label="Переходы">
+          {thing.moves.map((move, index) => tab({ kind: "moves", index }, titleOf(move)))}
+        </div>
+      )}
+    </>
+  )
+  const chooses = looks.length + (desk ? 0 : thing.moves.length) > 1
   const free = looks.flatMap((a) => looks.flatMap((b) => (a.id !== b.id && !thing.moves.some(({ from, to }) => from === a.id && to === b.id) ? [[a.id, b.id] as const] : [])))
   const pick = (pair: readonly [string, string]) => letter && change(m.setColor(thing, letter, pair, oneLook ? look : null), `color ${letter} ${oneLook ? look : ""}`)
 
@@ -320,6 +321,7 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
             </div>
           </div>
         </div>
+        {chooses && <div className="choice-of">{tabs}</div>}
         {several && strip}
         <section>
           <div className="title">
@@ -391,8 +393,8 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
           <div className="more">
             <section>
               <h2>Виды</h2>
-              <div className="tabs" role="tablist" aria-label="Виды">
-                {looks.map((look, index) => tab({ kind: "looks", index }, look.name))}
+              {!chooses && tabs}
+              <div className="tabs">
                 <button
                   disabled={looks.length >= m.MOST.looks}
                   onClick={() => {
@@ -402,15 +404,8 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
                 >
                   + Вид
                 </button>
-              </div>
-              {!desk && (looks.length > 1 || thing.moves.length > 0) && (
-                <div className="tabs" role="tablist" aria-label="Переходы">
-                  {thing.moves.map((move, index) => tab({ kind: "moves", index }, titleOf(move)))}
-                </div>
-              )}
-              {!desk && (
-                <div className="tabs">
-                  {adding ? (
+                {!desk &&
+                  (adding ? (
                     <select
                       autoFocus
                       aria-label="Какое движение"
@@ -437,9 +432,8 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
                     <button disabled={thing.moves.length >= m.MOST.moves} onClick={() => setAdding(true)}>
                       + Переход или движение
                     </button>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
             </section>
             {!several && strip}
             {!desk && (
@@ -505,7 +499,7 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
             <div className="events">
               {(Object.keys(TAKES) as Part[]).map((part) => (
                 <label key={part}>
-                  <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => (change(m.togglePart(thing, part)), auto.current.delete(part))} />
+                  <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
                   {TAKES[part]}
                 </label>
               ))}
@@ -514,7 +508,7 @@ export function Editor({ thing: kept, fresh, system, onSave, children, end }: Pr
           </section>
         )}
         <div className="tabs">
-          <button disabled={canon(thing) === canon(opened)} onClick={() => travel((history) => m.did(history, opened))}>
+          <button disabled={canon(thing) === canon(session.opened)} onClick={() => travel((history) => m.did(history, session.opened))}>
             Вернуть как было
           </button>
           {end}

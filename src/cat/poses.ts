@@ -18,6 +18,9 @@ export function posed(pose: Pose, tick: number, fire: CatFire): Partial<CatView>
   return {}
 }
 
+/** For so long the live cat wears what it tries on. */
+export const TRIAL_MS = 30_000
+
 /** One cat of a picture. The same as `Shot` in mcp.rs. */
 export interface Shot {
   /** One of the user's own, kept or not yet, or else `wear`: one of the app's. */

@@ -6,6 +6,7 @@
  *  4. either a line in PRIZES of cat-core's progress.rs, and then in LADDER of landing/src/lib/ladder.ts and in the number
  *     of prizes in gift.test.ts, or its name in FROM_THE_START of things.test.ts;
  *  5. if it has more than one look: Style, StyledId and STYLED here, Style and styles() in config.rs, a prize for each look.
+ *  6. the editor's copies of all things are in made.json, which cat-core tests: `npx vitest run --dir src src/editor -u`.
  * things.test.ts says what was forgotten, `cargo test -p cat-core` and the site's tests say the rest.
  * AirPods, headphones and mittens follow the ears and the paws: `cat-art.ts` draws them, names.ts names them.
  * The letters are the inks of `cat-art.ts`; x is an outline that does not burn.

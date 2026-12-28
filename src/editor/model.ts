@@ -168,11 +168,11 @@ export function setLying(thing: OwnThing, place: Place, at: number, on: boolean)
 
 const allPieces = (thing: OwnThing) => [...thing.looks, ...thing.moves].flatMap(({ pieces }) => pieces)
 /** The parts that its pieces take. */
-export const heldBy = (thing: OwnThing): ReadonlySet<Part> => new Set(allPieces(thing).map(({ on }) => PART[on]))
-/** After a change: a part that was taken only for a piece (`auto`) goes with the last such piece. There is always one part. */
-export function letGo(before: OwnThing, next: OwnThing, auto: ReadonlySet<Part>): OwnThing {
+const heldBy = (thing: OwnThing): ReadonlySet<Part> => new Set(allPieces(thing).map(({ on }) => PART[on]))
+/** After a change: a part goes with the last piece that hung there, whoever took it. There is always one part. */
+export function letGo(before: OwnThing, next: OwnThing): OwnThing {
   const [had, has] = [heldBy(before), heldBy(next)]
-  const parts = next.parts.filter((part) => !auto.has(part) || !had.has(part) || has.has(part))
+  const parts = next.parts.filter((part) => !had.has(part) || has.has(part))
   return parts.length && parts.length < next.parts.length ? { ...next, parts } : next
 }
 

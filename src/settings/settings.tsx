@@ -1,15 +1,16 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
 import type { OwnThing } from "../cat/own"
-import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
+import { createSession, type Session } from "../editor/session"
+import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced, ClaudeCode } from "./advanced"
 import { setIgnored, toggleEvent } from "./edit"
 import { comes } from "./names"
-import { know } from "./own-things"
+import { know, ownThing } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
@@ -51,10 +52,9 @@ export function Settings() {
   const [at, setAt] = useState<AtTrigger>({ id: null, from: "triggers" })
   /** Something there is not saved; "asked": and the user has been told so. */
   const [draft, setDraft] = useState<boolean | "asked">(false)
-  /** The thing whose page it is. */
-  const [thing, setThing] = useState<OwnId | null>(null)
-  /** What it begins with, if it is a new one: then there is no such file until something is changed in it. */
-  const [fresh, setFresh] = useState<OwnThing | null>(null)
+  /** The work on the thing whose page it is; the list of conditions may lie over it. */
+  const [session, setSession] = useState<Session | null>(null)
+  const [, redraw] = useReducer((count: number) => count + 1, 0)
   /** Where the list of conditions was opened from. */
   const [whenFrom, setWhenFrom] = useState<"main" | "thing">("main")
   /** What came in a file. */
@@ -64,6 +64,9 @@ export function Settings() {
   const [ahead, setAhead] = useState<Config | null>(null)
   // The file was put right: what was said about it is over.
   useEffect(() => setFailure(null), [state?.configError])
+
+  /** Triggers may be picked while a thing is on its way. */
+  const rulesNow = useRef<readonly AccessoryRule[]>([])
 
   /** The main page is found where it was left, the others begin at the top. */
   const left = useRef(0)
@@ -75,11 +78,23 @@ export function Settings() {
     if (page === "main") left.current = scrollY
     setPage(to)
     setDraft(false)
+    if (session && to !== "thing" && to !== "when" && to !== "trigger") {
+      void session.end()
+      setSession(null)
+    }
   }
-  const goThing = (id: OwnId | null, fresh: OwnThing | null = null) => {
-    setThing(id)
-    setFresh(fresh)
-    go("thing")
+  /** Without an id it is a new one, that begins with this. */
+  const goThing = (id: OwnId | null, thing: OwnThing) => {
+    setSession(
+      createSession(id, thing, {
+        save: (id, thing) => invoke<OwnId>("save_thing", { id, thing }),
+        drop: (id) => invoke("delete_thing", { id, empty: true }),
+        isWorn: (id) => !!rulesNow.current.find((rule) => rule.id === id)?.when.length,
+        onMade: redraw,
+        onFailed: setFailure,
+      }),
+    )
+    setPage("thing")
   }
   const goWhen = (from: "main" | "thing") => {
     setWhenFrom(from)
@@ -128,6 +143,7 @@ export function Settings() {
 
   const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
   const config = ahead ?? state.config
+  rulesNow.current = config.accessories
   const run = (command: string, args?: Record<string, unknown>) =>
     invoke(command, args).then(
       () => setFailure(null),
@@ -267,32 +283,32 @@ export function Settings() {
         {back("Мои вещи")}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={goThing} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => goThing(id, state.things[id])} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
         </fieldset>
       </main>
     )
 
-  if (page === "thing" && (thing || fresh))
+  if (page === "thing" && session)
     return (
       <main key={page} className="page">
-        {back((thing && state.things[thing]?.name) ?? fresh?.name ?? "", "things")}
+        {back((session.id && state.things[session.id]?.name) ?? session.now.name, "things")}
         {notices}
         <fieldset disabled={configError !== null}>
           <ThingPage
-            id={thing}
-            fresh={fresh}
+            key={session.serial}
+            session={session}
             things={state.things}
             rules={config.accessories}
             worn={on}
             active={active}
             triggers={state.triggers}
             system={system}
-            onMade={setThing}
             onRules={(accessories) => save({ accessories })}
             onWhen={() => {
-              if (thing) setAt({ id: null, from: "when", wearer: thing })
+              if (session.id) setAt({ id: null, from: "when", wearer: session.id })
               goWhen("thing")
             }}
+            onRestored={(id) => goThing(id, ownThing(id) ?? session.now)}
             onDeleted={() => go("things")}
             onError={setFailure}
           />
@@ -314,7 +330,8 @@ export function Settings() {
               invoke<OwnId>("add_kitty", { text: offer.text }).then(
                 (id) => {
                   setFailure(null)
-                  goThing(id)
+                  go("things")
+                  goThing(id, offer.thing)
                 },
                 (e) => setFailure(String(e)),
               )

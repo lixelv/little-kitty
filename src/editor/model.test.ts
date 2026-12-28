@@ -4,7 +4,6 @@ import { frameOf, type CatView } from "../cat/cat-art"
 import { COLS } from "../cat/grid"
 import { stillOf, type OwnThing } from "../cat/own"
 import type { ThingId } from "../cat/things"
-import type { Part } from "../rules"
 import * as m from "./model"
 
 const LOOK: m.Place = { kind: "looks", index: 0 }
@@ -152,18 +151,17 @@ test("what is under the cursor is of the piece that is worked on, or else of the
   expect(m.pieceUnder(m.setLying(three, LOOK, 1, true), LOOK, 0, m.LYING, [3, 3])).toBe(1)
 })
 
-test("a part that was taken for a piece goes with the last such piece, one that the user chose stays", () => {
-  const auto = new Set<Part>(["top", "neck"])
-  const hung = (thing: OwnThing) => m.letGo(thing, m.hangPiece(thing, LOOK, 0, "neck"), auto).parts
+test("a part goes with the last piece that hung there, one where nothing hung stays", () => {
+  const hung = (thing: OwnThing) => m.letGo(thing, m.hangPiece(thing, LOOK, 0, "neck")).parts
   expect(hung(dots())).toEqual(["neck"])
-  expect(m.letGo(dots(), m.hangPiece(dots(), LOOK, 0, "neck"), new Set()).parts).toEqual(["top", "neck"])
+  expect(hung(m.togglePart(dots(), "paws"))).toEqual(["paws", "neck"])
   // Another look or a movement still has one there.
   expect(hung(m.addLook(dots(), 0))).toEqual(["top", "neck"])
   expect(hung(m.addMove(dots()))).toEqual(["top", "neck"])
-  // Ticked before there is anything there it is no business of the pieces, and there is always one part.
+  // What the user says of the parts themselves is no business of the pieces, and there is always one part.
   const ticked = m.togglePart(dots(), "neck")
-  expect(m.letGo(dots(), ticked, auto)).toBe(ticked)
-  expect(m.letGo(dots(), m.dropPiece(dots(), LOOK, 0), auto).parts).toEqual(["top"])
+  expect(m.letGo(dots(), ticked)).toBe(ticked)
+  expect(m.letGo(dots(), m.dropPiece(dots(), LOOK, 0)).parts).toEqual(["top"])
 })
 
 test("a simple thing uses nothing more, and every other one does", () => {

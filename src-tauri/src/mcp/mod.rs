@@ -112,6 +112,11 @@ pub fn drawn(png: String) {
     }
 }
 
+/// The cat wears it for a while, whatever it had on. The settings do it, too, and need no pipe for that.
+pub fn try_on(app: &AppHandle, id: &OwnId, look: Option<&str>) -> Result<(), String> {
+    app.emit_to(panel::LABEL, "trial", json!({ "id": id, "look": look })).map_err(|error| error.to_string())
+}
+
 struct Live<'a>(&'a AppHandle);
 
 impl Cat for Live<'_> {
@@ -124,7 +129,7 @@ impl Cat for Live<'_> {
     }
 
     fn delete_thing(&self, id: &OwnId) -> Result<(), String> {
-        state::delete_thing(self.0, id)
+        state::delete_thing(self.0, id, false)
     }
 
     fn shoot(&self, shots: Vec<Shot>) -> Result<String, String> {
@@ -138,6 +143,6 @@ impl Cat for Live<'_> {
     }
 
     fn try_on(&self, id: &OwnId, look: Option<&str>) -> Result<(), String> {
-        self.0.emit_to(panel::LABEL, "trial", json!({ "id": id, "look": look })).map_err(|error| error.to_string())
+        try_on(self.0, id, look)
     }
 }

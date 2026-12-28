@@ -58,6 +58,12 @@ section > input + .hint {
   color: var(--page);
 }
 
+/* The looks, and under them the movements. */
+.choice-of {
+  display: grid;
+  gap: 6px;
+}
+
 /* The picture, and the live cat beside it. */
 .easel {
   display: flex;
