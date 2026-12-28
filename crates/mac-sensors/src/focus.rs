@@ -80,7 +80,11 @@ fn lock() -> std::sync::MutexGuard<'static, Asked> {
 /// How things were before we came. It takes seconds of work, so it is done once, and after everybody else.
 fn look_back() {
     thread::spawn(|| {
-        let shown = Command::new("/usr/bin/nice").args(["-n", "15", "/usr/bin/log", "show", "--last", BEFORE, "--style", "compact", "--predicate", LINES]).stdin(Stdio::null()).stderr(Stdio::null()).output();
+        let shown = Command::new("/usr/bin/nice")
+            .args(["-n", "15", "/usr/bin/log", "show", "--last", BEFORE, "--style", "compact", "--predicate", LINES])
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output();
         let was = shown.ok().and_then(|out| String::from_utf8_lossy(&out.stdout).lines().rev().find_map(focus_in));
         let mut asked = lock();
         // What has been heard meanwhile is newer.
@@ -127,7 +131,11 @@ mod tests {
 
     #[test]
     fn a_line_says_whether_it_is_on() {
-        let line = |id: &str| format!("2026-12-27 07:00:21.858 Df donotdisturbd[1:2] [com.apple.donotdisturb:ServiceProvider] Delivering active mode update: pid=1, activeModeIdentifier={id}, connection=<x>");
+        let line = |id: &str| {
+            format!(
+                "2026-12-27 07:00:21.858 Df donotdisturbd[1:2] [com.apple.donotdisturb:ServiceProvider] Delivering active mode update: pid=1, activeModeIdentifier={id}, connection=<x>"
+            )
+        };
         assert_eq!(focus_in(&line("(null)")), Some(false));
         assert_eq!(focus_in(&line("com.apple.focus.work")), Some(true));
         assert_eq!(focus_in(&line("com.apple.donotdisturb.mode.default")), Some(true));

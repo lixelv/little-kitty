@@ -33,10 +33,21 @@ fn com() {
 
 impl Sensors for WinSensors {
     fn supported(&self) -> &'static [Event] {
-        &[Event::Always, Event::NewYear, Event::Spring,
- Event::Summer,
- Event::Autumn,
- Event::Winter, Event::KnowledgeDay, Event::Halloween, Event::AudioPlaying, Event::VideoPlaying, Event::VideoFullscreen, Event::Offline, Event::Drive]
+        &[
+            Event::Always,
+            Event::NewYear,
+            Event::Spring,
+            Event::Summer,
+            Event::Autumn,
+            Event::Winter,
+            Event::KnowledgeDay,
+            Event::Halloween,
+            Event::AudioPlaying,
+            Event::VideoPlaying,
+            Event::VideoFullscreen,
+            Event::Offline,
+            Event::Drive,
+        ]
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {

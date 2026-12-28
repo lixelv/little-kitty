@@ -1,7 +1,8 @@
 //! Whether what played is paused, from the media controls of Windows, and whether it takes a whole screen.
 use cat_core::{Player, Shows, Source};
 use windows::Media::Control::{
-    GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager, GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+    GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
 };
 use windows::Media::MediaPlaybackType;
 use windows::Win32::Foundation::RECT;

@@ -10,6 +10,7 @@ mod progress;
 mod sensors;
 mod signals;
 mod store;
+mod triggers;
 mod version;
 
 /// The sound of it: a wave file that loops, made by art/purr/purr.py.
@@ -26,6 +27,7 @@ pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};
 pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Player, Sensors, Shows, Source};
 pub use signals::{Drive, Outage, Signal, Signals, Stick, is_stick};
 pub use store::ConfigStore;
+pub use triggers::{Apps, Battery, Clock, Facts, MOST_TEXT, Order, RunningApp, Script};
 pub use version::{Retry, newer};
 
 pub type TriggerId = Id<Event>;

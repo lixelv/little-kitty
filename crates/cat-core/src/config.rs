@@ -410,7 +410,13 @@ mod tests {
     /// What the user had chosen themselves in 0.4.1 stays on in winter, and the red fire, which nobody chose, makes way for snow.
     #[test]
     fn in_an_older_file_the_seasons_do_not_take_off_what_was_chosen() {
-        let rule = |id, part, when: &[Event]| AccessoryRule { id: ThingId::App(id), parts: vec![part], when: when.iter().map(|event| (*event).into()).collect(), style: None, styles: BTreeMap::new() };
+        let rule = |id, part, when: &[Event]| AccessoryRule {
+            id: ThingId::App(id),
+            parts: vec![part],
+            when: when.iter().map(|event| (*event).into()).collect(),
+            style: None,
+            styles: BTreeMap::new(),
+        };
         let (winter, always) = ([Event::Winter], [Event::Always]);
         let list = vec![
             rule(AccessoryId::Scarf, Part::Neck, &winter),

@@ -186,7 +186,10 @@ mod tests {
     #[test]
     fn a_name_becomes_an_id_that_nobody_has() {
         let id = |name: &str| OwnId::from_name(name, |_| false).0;
-        assert_eq!([id("Лампа"), id("Открыт Spotify!"), id("Ёжик щёлкает"), id("  — "), id("дом 2")], ["my-lampa", "my-otkryt-spotify", "my-ezhik-schelkaet", "my-new", "my-dom-2"]);
+        assert_eq!(
+            [id("Лампа"), id("Открыт Spotify!"), id("Ёжик щёлкает"), id("  — "), id("дом 2")],
+            ["my-lampa", "my-otkryt-spotify", "my-ezhik-schelkaet", "my-new", "my-dom-2"]
+        );
         assert!(own(&id(&"щ".repeat(200))).is_ok());
         assert_eq!(OwnId::from_name("Лампа", |id| ["my-lampa", "my-lampa-2"].contains(&id.as_str())).0, "my-lampa-3");
     }

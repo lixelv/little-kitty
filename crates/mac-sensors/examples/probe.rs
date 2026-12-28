@@ -36,8 +36,7 @@ fn main() {
         let shows = tracker.update(&open, player.as_ref(), &[], now).map(|source| MacSensors.shows(source)).unwrap_or_default();
         let media = tracker.see(shows, now);
         println!("     {media:?} | player: {player:?} | {shows:?}");
-        let apps: Vec<String> =
-            open.iter().map(|a| format!("{}{}{}", a.bundle_id, if a.output { " plays" } else { "" }, if a.input { " listens" } else { "" })).collect();
+        let apps: Vec<String> = open.iter().map(|a| format!("{}{}{}", a.bundle_id, if a.output { " plays" } else { "" }, if a.input { " listens" } else { "" })).collect();
         let devices: Vec<String> = bluetooth_models().iter().map(|uid| format!("{uid:?}{}", if is_airpods(uid) { " = AirPods" } else { "" })).collect();
         println!("{second:2} s | keys {} (tap {listening}, password {}) | sound: {apps:?} | bluetooth: {devices:?}", presses.load(Ordering::Relaxed), MacSensors.secure_input());
         // Not a sleep: Core Audio learns of new devices through the main thread's run loop.
