@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import list from "../accessories.json"
 import { activeEvents, asToday, drawnAs, lookOn, openedBy, worn, type AccessoryId, type AccessoryRule, type Config, type Part } from "../rules"
-import { choose, chosen, dropOutfit, isOn, move, saveOutfit, setIgnored, setStyle, toggleEvent, wearOutfit, wornOn } from "./edit"
+import { choose, chosen, dropOutfit, isAlways, isOn, move, saveOutfit, setIgnored, setStyle, settle, toggleEvent, wearOutfit, wornOn } from "./edit"
 
 const rules: AccessoryRule[] = [
   { id: "headphones", parts: ["ears", "top"], when: ["audio-playing"], style: "max" },
@@ -167,4 +167,18 @@ test("an outfit is put on as it was saved", () => {
 test("what is on a part of the body now", () => {
   const on = (part: Part) => wornOn(wardrobe, ["headphones", "scarf"], part)
   expect([on("ears"), on("top"), on("neck"), on("paws")]).toEqual(["headphones", "headphones", "scarf", undefined])
+})
+
+test("a thing that has grown takes its new parts for itself, once it is worn always", () => {
+  // The scarf now covers the head, too.
+  const grown = settle(wardrobe, "scarf", ["neck"], ["neck", "top"])
+  expect(always([...grown])).toEqual(["airpods", "scarf", "none"])
+  expect(grown.find(({ id }) => id === "santa-hat")).toEqual(wardrobe[1])
+  // Nothing new, nobody in the way, not worn always, or under `none`: all stays as it is.
+  expect(settle(wardrobe, "scarf", ["neck", "top"], ["neck", "top"])).toBe(wardrobe)
+  expect(settle(wardrobe, "scarf", ["neck"], ["neck", "paws"])).toBe(wardrobe)
+  expect(settle(wardrobe, "headphones", ["ears"], ["ears", "top"])).toBe(wardrobe)
+  expect(settle(wardrobe, "crown", ["top"], ["top", "neck"])).toBe(wardrobe)
+  expect(settle(wardrobe, "my-gone", [], ["top"])).toBe(wardrobe)
+  expect(["scarf", "headphones", "crown", null].map((id) => isAlways(wardrobe, id as AccessoryId | null))).toEqual([true, false, false, false])
 })

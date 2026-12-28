@@ -24,7 +24,8 @@ const HOOKS: Record<Hook, string> = { head: "Голова", "ear-left": "Лев�
 /** Those that a thing of one's own can take. */
 const TAKES: Partial<Record<Part, string>> = { top: "Голова", ears: "Уши", face: "Мордочка", neck: "Шея", paws: "Лапки", side: "Рядом с клавиатурой" }
 const DESK_COLORS: Record<string, string> = { o: "Контур", k: "Между клавишами", K: "Клавиши", P: "Нажатая клавиша" }
-const SAVE_MS = 400
+/** The rest of a stroke may still come. Whatever comes while it saves goes after that. */
+const SAVE_MS = 50
 const CELLS = { one: "клетку", few: "клетки", many: "клеток", other: "клетки", zero: "клеток", two: "клетки" }
 const plural = new Intl.PluralRules("ru")
 
@@ -47,16 +48,18 @@ function useRoom() {
   return now
 }
 
-/** Text that counts when it is ready. */
+/** Counts as it is typed. Whoever leaves it empty gets back what was there. */
 function Name({ value, label, onChange }: { value: string; label: string; onChange: (name: string) => void }) {
   const [typed, setTyped] = useState(value)
-  useEffect(() => setTyped(value), [value])
-  const done = () => {
-    const name = m.named(typed)
-    if (name) name !== value && onChange(name)
-    else setTyped(value)
+  const before = useRef(value)
+  const type = (text: string) => {
+    setTyped(text)
+    const name = m.named(text)
+    if (name && name !== value) onChange(name)
   }
-  return <input type="text" aria-label={label} maxLength={m.MOST.name} value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={done} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+  // Not while there is only a space more.
+  useEffect(() => setTyped((typed) => (m.named(typed) === value ? typed : value)), [value])
+  return <input type="text" aria-label={label} maxLength={m.MOST.name} value={typed} onFocus={() => (before.current = value)} onChange={(e) => type(e.target.value)} onBlur={() => type(m.named(typed) ?? before.current)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
 }
 
 /** As useState, but it is found again after the way to the triggers and back. */
@@ -126,18 +129,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
     const timer = setTimeout(() => void session.flush(), SAVE_MS)
     return () => clearTimeout(timer)
   }, [session, thing])
-  useEffect(() => {
-    const leave = () => {
-      // A name that is being typed counts, too.
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-      session.hurry()
-    }
-    addEventListener("pagehide", leave)
-    return () => {
-      removeEventListener("pagehide", leave)
-      void session.flush()
-    }
-  }, [session])
+  useEffect(() => () => void session.flush(), [session])
   // Somebody else has changed the file.
   useEffect(() => {
     if (!session.heard(kept)) return
@@ -161,6 +153,9 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
     if (to.kind !== at.kind || to.index !== at.index) setPiece(0)
   }
 
+  const root = useRef<HTMLDivElement>(null)
+  /** While config.json is broken nothing here can be changed. */
+  const isOff = () => !!root.current?.closest(":disabled")
   const grabbed = useRef<m.Cell>([0, 0])
   /** One stroke is one step back. */
   const strokes = useRef(0)
@@ -169,7 +164,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   const several = frames > 1 || pieces.some(({ lying }) => lying)
   const shiftOf = several && allFrames ? null : frame
   const stroke = (cells: m.Cell[], began: boolean, wipes: boolean) => {
-    if (!pieces[piece]) return
+    if (!pieces[piece] || isOff()) return
     const now = newest.current.now
     const end = cells.at(-1)!
     if (began) strokes.current++
@@ -198,7 +193,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   }
 
   const keys = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || (e.target as Element).closest(TYPED)) return
+    if (e.defaultPrevented || isOff() || (e.target as Element).closest(TYPED)) return
     const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as Element).closest(CHOSEN)
     if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
       e.preventDefault()
@@ -276,7 +271,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   )
 
   return (
-    <div className={wide ? "editor wide" : "editor"}>
+    <div ref={root} className={wide ? "editor wide" : "editor"}>
       <div className="board" style={wide ? { width: COLS * size + 136 } : undefined}>
         <div className="easel">
           {desk ? (
@@ -385,7 +380,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
       <div className="rest">
         <label className="column">
           Название
-          <Name label="Название вещи" value={thing.name} onChange={(name) => change({ ...thing, name })} />
+          <Name label="Название вещи" value={thing.name} onChange={(name) => change({ ...thing, name }, "name")} />
         </label>
         {children}
         <details open={more}>
@@ -475,7 +470,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                 <p className="hint">{move.from ? "Проигрывается сам, когда вид меняется." : `Запускает триггер: cat.thing(…):play("${move.id}")`}</p>
               ) : (
                 <>
-                  <Name label="Название вида" value={looks[at.index].name} onChange={(name) => change(m.renameLook(thing, at.index, name))} />
+                  <Name label="Название вида" value={looks[at.index].name} onChange={(name) => change(m.renameLook(thing, at.index, name), `look ${at.index}`)} />
                   <p className="hint">В триггере: cat.thing(…):look("{looks[at.index].id}")</p>
                   {!desk && (
                     <label className="line">
@@ -519,7 +514,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
 }
 
 const Arrow = ({ forth }: { forth?: boolean }) => (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" transform={forth ? "scale(-1 1)" : undefined} aria-hidden>
+  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={forth ? "forth" : undefined} aria-hidden>
     <path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8H6" />
   </svg>
 )

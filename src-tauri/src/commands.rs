@@ -75,10 +75,10 @@ pub fn save_thing(app: AppHandle, core: State<'_, Core>, id: Option<OwnId>, thin
     Ok(id)
 }
 
-/// `empty`: there is nothing in it to bring back.
+/// `only`: there is nothing in it to bring back, unless somebody else has changed it.
 #[tauri::command(async)]
-pub fn delete_thing(app: AppHandle, id: OwnId, empty: Option<bool>) -> Result<(), String> {
-    state::delete_thing(&app, &id, empty == Some(true))
+pub fn delete_thing(app: AppHandle, id: OwnId, only: Option<OwnThing>) -> Result<(), String> {
+    state::delete_thing(&app, &id, only.as_ref())
 }
 
 /// On the cat itself, for half a minute.

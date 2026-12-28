@@ -129,7 +129,7 @@ impl Cat for Live<'_> {
     }
 
     fn delete_thing(&self, id: &OwnId) -> Result<(), String> {
-        state::delete_thing(self.0, id, false)
+        state::delete_thing(self.0, id, None)
     }
 
     fn shoot(&self, shots: Vec<Shot>) -> Result<String, String> {

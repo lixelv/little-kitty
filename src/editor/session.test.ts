@@ -51,7 +51,7 @@ test("a new one is made once, with the first change, and the rest goes after it"
   expect(to.files.get("my-1")).toBe(session.now)
 })
 
-test("what could not be saved is not thought saved: the next change and leaving try again", async () => {
+test("what could not be saved is not thought saved: the next change and leaving try again, and until then it cannot be left", async () => {
   const to = app()
   const session = createSession(null, m.blank(), to)
   to.broken = true
@@ -59,11 +59,12 @@ test("what could not be saved is not thought saved: the next change and leaving 
   expect([await session.flush(), session.id, to.said]).toEqual([false, null, ["No space"]])
   // Whatever the app tells meanwhile is not taken for ours.
   expect(session.heard(m.blank())).toBe(false)
+  expect(await session.end()).toBe(false)
   to.broken = false
-  await session.end()
+  expect(await session.end()).toBe(true)
   expect(to.files.get("my-1")).toBe(session.now)
   // It is over: what was said about it goes.
-  expect(to.said).toEqual(["No space", null])
+  expect(to.said).toEqual(["No space", "No space", null])
 
   const kept = createSession("my-1", session.now, to)
   to.broken = true
@@ -73,20 +74,6 @@ test("what could not be saved is not thought saved: the next change and leaving 
   kept.now = dot(kept.now, 7)
   expect(await kept.flush()).toBe(true)
   expect(to.files.get("my-1")).toBe(kept.now)
-})
-
-test("one that fails on its way out while more was drawn does not take that with it", async () => {
-  const to = app()
-  const session = createSession(null, m.blank(), to)
-  to.slow = to.broken = true
-  session.now = dot(session.now, 3)
-  void session.flush()
-  session.now = dot(session.now, 5)
-  const over = session.end()
-  to.slow = to.broken = false
-  to.waiting.shift()!()
-  await over
-  expect(to.files.get("my-1")).toBe(session.now)
 })
 
 test("a new one that is back to its start is taken away, unless it is worn", async () => {
@@ -122,22 +109,42 @@ test("what comes back is its own, what somebody else has written is news", async
   expect(to.calls).toEqual(["save"])
 })
 
-test("when the window goes, whatever is not saved is at least sent; what was deleted is not", async () => {
+test("what somebody else has written meanwhile is not taken for the page's own", async () => {
   const to = app()
   const session = createSession("my-1", m.blank(), to)
-  session.hurry()
-  expect(to.calls).toEqual([])
+  const foreign = dot(m.blank(), 9)
+  session.now = dot(session.now, 3)
+  expect(session.heard(foreign)).toBe(false)
+  // Back to what was kept before: that is not in the file any more.
+  session.now = m.blank()
+  await session.flush()
+  expect(to.files.get("my-1")).toBe(session.now)
+  // It comes after ours, but before the app has said that ours is saved.
   to.slow = true
+  const mine = (session.now = dot(session.now, 5))
+  const over = session.flush()
+  expect([session.heard(mine), session.heard(foreign)]).toEqual([false, true])
+  session.now = foreign
+  to.slow = false
+  to.waiting.shift()!()
+  await over
+  expect(to.calls).toEqual(["save", "save"])
+  // An answer may overtake what the app tells: what was there before is no news.
+  const [one, two] = [dot(foreign, 1), dot(foreign, 2)]
+  for (session.now of [one, two, one]) await session.flush()
+  expect([foreign, one, two, one].map((thing) => session.heard(thing))).toEqual([false, false, false, false])
+  expect(session.heard(mine)).toBe(true)
+})
+
+test("what was deleted, or is left as it is, is not saved, and says nothing", async () => {
+  const to = app()
+  to.slow = to.broken = true
+  const session = createSession("my-1", m.blank(), to)
   session.now = dot(session.now, 3)
   void session.flush()
   session.now = dot(session.now, 5)
-  session.hurry()
-  session.hurry()
-  expect(to.calls).toEqual(["save", "save"])
-  const gone = createSession("my-1", m.blank(), to)
-  gone.now = dot(gone.now, 3)
-  gone.stopped = true
-  gone.hurry()
-  await gone.end()
-  expect(to.calls).toHaveLength(2)
+  session.stopped = true
+  to.waiting.shift()!()
+  await session.flush()
+  expect([await session.end(), to.calls, to.said]).toEqual([true, ["save"], []])
 })

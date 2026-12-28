@@ -10,7 +10,7 @@ import { blank, blankDesk, copyOf, freeName, SIMPLE } from "../editor/model"
 import type { Session } from "../editor/session"
 import { Stage } from "../editor/stage"
 import { isOwn, type AccessoryId, type AccessoryRule, type OwnId, type Trigger, type TriggerId } from "../rules"
-import { choose, chosen, homeOf, toggleEvent, wornOn } from "./edit"
+import { choose, homeOf, isAlways, toggleEvent, wornOn } from "./edit"
 import { Preview } from "./preview"
 import { Instead } from "./wardrobe"
 
@@ -174,7 +174,7 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
     await then(session.id).catch((e) => onError(String(e)))
   }
   const rule = rules.find((rule) => rule.id === id)
-  const always = !!rule && chosen(rules, homeOf(rule)) === id
+  const always = isAlways(rules, id)
   /** The parts where something else is on, each thing once. */
   const instead = rule ? [...new Map(rule.parts.map((part) => [wornOn(rules, worn, part), part])).values()] : []
   const others = rule && id && whenOf([{ ...rule, when: rule.when.filter((event) => event !== "always") }], triggers, id)
@@ -191,7 +191,7 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
           if (!sure) return setSure(true)
           // The editor saves as it goes, and would bring it back.
           session.stopped = true
-          void invoke("delete_thing", { id }).then(onDeleted, (e) => {
+          void session.flush().then(() => invoke("delete_thing", { id })).then(onDeleted, (e) => {
             session.stopped = false
             onError(String(e))
           })

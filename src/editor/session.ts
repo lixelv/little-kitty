@@ -13,8 +13,8 @@ export const canon = (value: unknown): string =>
 interface App {
   /** Without an id a new one is made. */
   save: (id: OwnId | null, thing: OwnThing) => Promise<OwnId>
-  /** For good. */
-  drop: (id: OwnId) => Promise<unknown>
+  /** For good, if it is still this. */
+  drop: (id: OwnId, thing: OwnThing) => Promise<unknown>
   /** Has it any triggers? */
   isWorn: (id: OwnId) => boolean
   /** The new one has its id. */
@@ -34,15 +34,19 @@ export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
   let saved = canon(opened)
   /** What was sent and may still come back, the oldest first. */
   let sent: string[] = []
+  /** What was kept before that. */
+  let before = saved
   let going: Promise<boolean> | null = null
   let failed = false
 
   async function run() {
     for (let text = canon(it.now); text !== saved && !it.stopped; text = canon(it.now)) {
+      if (!sent.includes(saved)) before = saved
       sent.push(text)
       try {
         const made = await app.save(it.id, it.now)
-        saved = text
+        // The app may have told of it already, and of what somebody else did after it.
+        if (sent.includes(text)) saved = text
         if (failed) app.onFailed(null)
         failed = false
         if (it.id === null) {
@@ -51,8 +55,8 @@ export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
         }
       } catch (error) {
         sent = sent.filter((other) => other !== text)
-        failed = true
-        app.onFailed(String(error))
+        failed = !it.stopped
+        if (failed) app.onFailed(String(error))
         return false
       }
     }
@@ -75,36 +79,35 @@ export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
     known: false,
     /** The cat tries it on until then. */
     tried: 0,
-    /** It was deleted: nothing is saved any more. */
+    /** It was deleted, or is left as it is: nothing is saved any more. */
     stopped: false,
 
     /** Saves whatever is not saved yet, and waits for it. False if it could not. */
     flush: (): Promise<boolean> => (going ??= run().finally(() => (going = null))),
-    /** There is no time to wait. */
-    hurry() {
-      const text = canon(it.now)
-      if (it.stopped || text === saved || text === sent.at(-1)) return
-      if (!going) return void it.flush()
-      // One that has no id yet cannot be sent twice.
-      if (it.id === null) return
-      sent.push(text)
-      void app.save(it.id, it.now).catch(() => {})
-    },
     /** The app has told how it is kept. True if somebody else has changed it, and nothing here is lost with that. */
     heard(thing: OwnThing) {
       const text = canon(thing)
-      const mine = sent.lastIndexOf(text)
-      if (mine >= 0) sent.splice(0, mine)
-      if (mine >= 0 || text === saved || canon(it.now) !== saved) return false
+      const mine = sent.indexOf(text)
+      if (mine >= 0) {
+        sent = sent.slice(mine + 1)
+        before = text
+        if (!sent.length) saved = text
+        return false
+      }
+      // What was there before ours may come late.
+      if (text === saved || (sent.length && text === before)) return false
+      const clean = canon(it.now) === saved
+      // Over what is not saved yet it does not go: that is saved over it.
       saved = text
-      sent = []
-      return true
+      return clean
     },
-    /** Its page is left. A new one that is as it was at first, and that nothing puts on, is taken away. */
+    /** Its page is left. False if something is not saved. A new one that is as it was at first, and that nothing puts on, is taken away. */
     async end() {
-      // What failed may have been on its way already.
-      if (!(await it.flush()) && !(await it.flush())) return
-      if (isNew && it.id && !it.stopped && canon(it.now) === canon(opened) && !app.isWorn(it.id)) await app.drop(it.id).catch((error) => app.onFailed(String(error)))
+      if (!(await it.flush())) return false
+      if (!isNew || !it.id || it.stopped || canon(it.now) !== canon(opened) || app.isWorn(it.id)) return true
+      it.stopped = true
+      await app.drop(it.id, it.now).catch(() => {})
+      return true
     },
   }
   return it

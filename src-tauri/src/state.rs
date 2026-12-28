@@ -357,24 +357,10 @@ pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
     saved
 }
 
-/// Reads the user's own things anew. One that has grown may take the place of another.
-fn reload_things(core: &Core) {
-    let before = lock(&core.things).things();
-    if !lock(&core.things).reload() {
-        return;
-    }
-    let now = lock(&core.things).things();
-    let mut config = core.config();
-    if config.give_way(&before, &now) {
-        // If the file is broken, that is told anyway.
-        let _ = lock(&core.store).save(config);
-    }
-}
-
 /// The files of the user's own things have changed.
 pub fn see_things(app: &AppHandle) {
     let core = app.state::<Core>();
-    reload_things(&core);
+    lock(&core.things).reload();
     ask(&core);
     tell(app);
 }
@@ -408,14 +394,15 @@ pub fn read_kitty(file: &Path) -> Result<String, String> {
     Ok(text)
 }
 
-/// The thing goes, and its lines in the lists. It can be brought back, without them, unless it goes `for_good`.
-pub fn delete_thing(app: &AppHandle, id: &OwnId, for_good: bool) -> Result<(), String> {
+/// The thing goes, and its lines in the lists. It can be brought back, without them.
+/// With `only` it goes for good, and only while its file still is just that.
+pub fn delete_thing(app: &AppHandle, id: &OwnId, only: Option<&OwnThing>) -> Result<(), String> {
     let core = app.state::<Core>();
     let files = lock(&core.things).files.clone();
-    if for_good {
-        files.erase(id);
-    } else {
-        files.delete(id)?;
+    match only {
+        Some(thing) if files.read(id).and_then(|text| OwnThing::parse(&text)).as_ref() != Ok(thing) => return Ok(()),
+        Some(_) => files.erase(id),
+        None => files.delete(id)?,
     }
     lock(&core.things).reload();
     let mut config = core.config();
@@ -558,7 +545,7 @@ pub fn watch(app: AppHandle) {
         loop {
             let core = app.state::<Core>();
             lock(&core.store).reload();
-            reload_things(&core);
+            lock(&core.things).reload();
             let config = core.config();
             let ignore = config.audio.ignore.clone();
             let apps = SENSORS.audio_apps();

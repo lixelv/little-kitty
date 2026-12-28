@@ -8,7 +8,7 @@ import { createSession, type Session } from "../editor/session"
 import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced, ClaudeCode } from "./advanced"
-import { setIgnored, toggleEvent } from "./edit"
+import { setIgnored, settle, toggleEvent } from "./edit"
 import { comes } from "./names"
 import { know, ownThing } from "./own-things"
 import { Preview } from "./preview"
@@ -60,13 +60,15 @@ export function Settings() {
   /** What came in a file. */
   const [offer, setOffer] = useState<(Offer & { text: string }) | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  /** Why the picture is not saved. Only a save that succeeds puts an end to it. */
+  const [unsaved, setUnsaved] = useState<string | null>(null)
   /** What was just chosen: shown at once, until the app has it. */
   const [ahead, setAhead] = useState<Config | null>(null)
   // The file was put right: what was said about it is over.
   useEffect(() => setFailure(null), [state?.configError])
 
-  /** Triggers may be picked while a thing is on its way. */
-  const rulesNow = useRef<readonly AccessoryRule[]>([])
+  /** What is so when a thing has been saved, not when that began. */
+  const latest = useRef<{ rules: readonly AccessoryRule[]; save: (change: Partial<Config>) => void }>({ rules: [], save: () => {} })
 
   /** The main page is found where it was left, the others begin at the top. */
   const left = useRef(0)
@@ -78,20 +80,31 @@ export function Settings() {
     if (page === "main") left.current = scrollY
     setPage(to)
     setDraft(false)
-    if (session && to !== "thing" && to !== "when" && to !== "trigger") {
-      void session.end()
-      setSession(null)
-    }
+    if (to === "thing" || to === "when" || to === "trigger") return
+    setSession(null)
+    setUnsaved(null)
+  }
+  /** Before the thing's page is left for good. False if the picture is not saved; then it stays. */
+  const finish = async (session: Session | null) => {
+    if (!session) return true
+    if (!(await session.end())) return false
+    const { rules, save } = latest.current
+    const settled = session.id ? settle(rules, session.id, session.opened.parts, session.now.parts) : rules
+    if (settled !== rules) save({ accessories: [...settled] })
+    return true
   }
   /** Without an id it is a new one, that begins with this. */
   const goThing = (id: OwnId | null, thing: OwnThing) => {
     setSession(
       createSession(id, thing, {
         save: (id, thing) => invoke<OwnId>("save_thing", { id, thing }),
-        drop: (id) => invoke("delete_thing", { id, empty: true }),
-        isWorn: (id) => !!rulesNow.current.find((rule) => rule.id === id)?.when.length,
+        drop: (id, only) => invoke("delete_thing", { id, only }),
+        isWorn: (id) => !!latest.current.rules.find((rule) => rule.id === id)?.when.length,
         onMade: redraw,
-        onFailed: setFailure,
+        onFailed: (error) => {
+          setUnsaved(error)
+          if (error === null) setDraft(false)
+        },
       }),
     )
     setPage("thing")
@@ -112,6 +125,7 @@ export function Settings() {
       const offer = await invoke<Offer>("look_at_kitty", { text })
       // Another page would lose what is written on this one.
       if (writing.current) throw "Сначала сохрани триггер или выйди из него, потом открой файл ещё раз."
+      if (!(await finish(working.current))) throw "Сначала сохрани рисунок или выйди из него, потом открой файл ещё раз."
       setOffer({ ...offer, text })
       go("offer")
       setFailure(null)
@@ -120,7 +134,9 @@ export function Settings() {
     }
   }
   const writing = useRef(false)
-  writing.current = draft !== false
+  writing.current = page === "trigger" && draft !== false
+  const working = useRef(session)
+  working.current = session
   const looking = useRef(look)
   looking.current = look
   // A file that was opened with the app, and one that is dropped here.
@@ -143,7 +159,6 @@ export function Settings() {
 
   const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
   const config = ahead ?? state.config
-  rulesNow.current = config.accessories
   const run = (command: string, args?: Record<string, unknown>) =>
     invoke(command, args).then(
       () => setFailure(null),
@@ -155,6 +170,7 @@ export function Settings() {
     // Something may have been chosen after it.
     void run("save_config", { config: next }).then(() => setAhead((now) => (now === next ? null : now)))
   }
+  latest.current = { rules: config.accessories, save }
   const playing = playingApps.filter((id) => !config.audio.ignore.includes(id))
   const error = configError ?? failure
   const skin = skinOf(config.color, system)
@@ -194,14 +210,27 @@ export function Settings() {
           <code>{error}</code>
         </section>
       )}
+      {unsaved !== null && (
+        <section className="notice error" role="alert">
+          <p>Рисунок пока не сохранён.</p>
+          <code>{unsaved}</code>
+        </section>
+      )}
     </>
   )
-  const back = (title: string, to: Page = "main") => (
+  const back = (title: string, to: Page = "main", leave = () => (draft === true ? setDraft("asked") : go(to))) => (
     <header>
-      <button onClick={() => (draft === true ? setDraft("asked") : go(to))}>‹ Назад</button>
+      <button onClick={leave}>‹ Назад</button>
       <h1>{title}</h1>
     </header>
   )
+  const asked = (leave: () => void) =>
+    draft === "asked" && (
+      <section className="notice" role="alert">
+        <p>Изменения не сохранены.</p>
+        <button onClick={leave}>Выйти без них</button>
+      </section>
+    )
 
   if (page === "triggers")
     return (
@@ -224,12 +253,7 @@ export function Settings() {
     return (
       <main key={`${id} ${start}`} className="page">
         {back(state.triggers.find((trigger) => trigger.id === id)?.name ?? "Новый триггер", from)}
-        {draft === "asked" && (
-          <section className="notice" role="alert">
-            <p>Изменения не сохранены.</p>
-            <button onClick={() => go(from)}>Выйти без них</button>
-          </section>
-        )}
+        {asked(() => go(from))}
         {notices}
         <TriggerPage
           id={id}
@@ -291,7 +315,11 @@ export function Settings() {
   if (page === "thing" && session)
     return (
       <main key={page} className="page">
-        {back((session.id && state.things[session.id]?.name) ?? session.now.name, "things")}
+        {back((session.id && state.things[session.id]?.name) ?? session.now.name, "things", () => void finish(session).then((over) => (over ? go("things") : setDraft("asked"))))}
+        {asked(() => {
+          session.stopped = true
+          go("things")
+        })}
         {notices}
         <fieldset disabled={configError !== null}>
           <ThingPage

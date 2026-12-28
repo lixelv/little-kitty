@@ -115,6 +115,11 @@ kbd {
   gap: 3px;
 }
 
+/* WebKit leaves out the attribute `transform` of an svg. */
+.forth {
+  transform: scaleX(-1);
+}
+
 .steps svg {
   display: block;
   height: 19px;
