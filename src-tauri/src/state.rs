@@ -8,11 +8,11 @@ use std::time::{Duration, Instant};
 
 use cat_core::{
     AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, InputEvent, Media, MediaTracker, Orders, Outage, Outcome, OwnFiles,
-    PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, TriggerId, TriggerView, app_things,
+    OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use tauri::{AppHandle, Emitter, Manager};
 
 #[cfg(windows)]
@@ -38,6 +38,11 @@ pub struct AppState {
     triggers: Vec<TriggerView>,
     /// What triggers have told the things.
     orders: BTreeMap<String, Orders>,
+    /// The user's own.
+    #[serde(serialize_with = "inside")]
+    things: Things,
+    /// What is wrong with their files.
+    broken_things: BTreeMap<OwnId, String>,
     media: Media,
     clip: Clip,
     /// A screenshot is saved only after a few seconds.
@@ -51,6 +56,11 @@ pub struct AppState {
     check: Check,
     progress: Opened,
     prizes: &'static [Prize],
+}
+
+type Things = Arc<BTreeMap<OwnId, OwnThing>>;
+fn inside<S: Serializer>(things: &Things, to: S) -> Result<S::Ok, S::Error> {
+    things.as_ref().serialize(to)
 }
 
 /// What typing has opened. The same as `Progress` in src/rules.ts.
@@ -92,6 +102,7 @@ pub struct Core {
     engine: Engine,
     /// The user's own.
     pub triggers: OwnFiles,
+    pub things: Mutex<ThingStore>,
     /// What the triggers said last; None until they have said anything.
     outcome: Mutex<Option<Outcome>>,
     answered: Condvar,
@@ -104,12 +115,12 @@ pub struct Core {
     telling: Mutex<()>,
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles) -> Core {
+    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, things: ThingStore) -> Core {
         Core {
             store: Mutex::new(store),
             progress: Mutex::new(progress),
@@ -120,6 +131,7 @@ impl Core {
             signals: Mutex::default(),
             engine,
             triggers,
+            things: Mutex::new(things),
             outcome: Mutex::default(),
             answered: Condvar::new(),
             worn: Mutex::default(),
@@ -131,13 +143,16 @@ impl Core {
     }
 
     pub fn config(&self) -> Config {
-        lock(&self.store).config().clone()
+        let mut config = lock(&self.store).config().clone();
+        config.fit(&lock(&self.things).things());
+        config
     }
 
     pub fn state(&self) -> AppState {
-        let (config, config_error) = {
-            let store = lock(&self.store);
-            (store.config().clone(), store.error().map(str::to_owned))
+        let config_error = lock(&self.store).error().map(str::to_owned);
+        let (things, broken_things) = {
+            let store = lock(&self.things);
+            (store.things(), store.errors())
         };
         let progress = {
             let store = lock(&self.progress);
@@ -148,11 +163,13 @@ impl Core {
         let Outcome { triggers, orders, .. } = lock(&self.outcome).clone().unwrap_or_default();
         let seen = lock(&self.seen);
         AppState {
-            config,
+            config: self.config(),
             config_error,
             events: triggers.iter().filter(|trigger| trigger.on).map(|trigger| trigger.id.clone()).collect(),
             triggers,
             orders,
+            things,
+            broken_things,
             media: seen.media,
             clip: lock(&self.clip).clip(),
             shots_wait: seen.shots_wait,
@@ -199,7 +216,9 @@ pub fn ask(core: &Core) {
     let Some(mut facts) = lock(&core.seen).facts.clone() else { return };
     facts.drive = lock(&core.signals).drive.state != Stick::None;
     facts.worn = lock(&core.worn).clone();
-    core.engine.see(Question { facts, off: core.config().triggers_off, things: app_things() });
+    let mut things = app_things();
+    things.extend(lock(&core.things).things().iter().map(|(id, thing)| (id.to_string(), thing.can())));
+    core.engine.see(Question { facts, off: core.config().triggers_off, things });
 }
 
 /// Tells the pages, the window and the menu, if there is something new.
@@ -324,6 +343,24 @@ pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
     saved
 }
 
+/// The files of the user's own things have changed.
+pub fn see_things(app: &AppHandle) {
+    let core = app.state::<Core>();
+    lock(&core.things).reload();
+    ask(&core);
+    tell(app);
+}
+
+/// The thing goes, and its lines in the lists. It can be brought back, without them.
+pub fn delete_thing(app: &AppHandle, id: &OwnId) -> Result<(), String> {
+    let core = app.state::<Core>();
+    lock(&core.things).files.delete(id)?;
+    lock(&core.things).reload();
+    let mut config = core.config();
+    config.forget(id);
+    save(app, config)
+}
+
 /// The cat has shown the user what they have earned.
 pub fn take(app: &AppHandle, prize: &str) {
     lock(&app.state::<Core>().progress).take(prize);
@@ -434,6 +471,7 @@ pub fn watch(app: AppHandle) {
         loop {
             let core = app.state::<Core>();
             lock(&core.store).reload();
+            lock(&core.things).reload();
             let config = core.config();
             let ignore = config.audio.ignore.clone();
             let apps = SENSORS.audio_apps();

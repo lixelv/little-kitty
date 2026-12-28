@@ -11,6 +11,7 @@ mod progress;
 mod sensors;
 mod signals;
 mod store;
+mod things;
 mod triggers;
 mod version;
 
@@ -29,6 +30,7 @@ pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};
 pub use sensors::{AudioApp, Bluetooth, Buds, Event, InputEvent, Media, Medium, Playback, Player, Sensors, Shows, Source};
 pub use signals::{Drive, Outage, Signal, Signals, Stick, is_stick};
 pub use store::ConfigStore;
+pub use things::{Hook, Move, OwnLook, OwnThing, Piece, ThingStore, own_things};
 pub use triggers::{
     Apps, Battery, Can, Clock, DEFAULTS, Engine, Facts, MOST_TEXT, MOST_TRIGGERS, Order, Orders, Outcome, Question, RunningApp, Script, Template, TriggerView, own_triggers,
     template_of,

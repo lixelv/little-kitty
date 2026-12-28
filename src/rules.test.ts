@@ -2,7 +2,8 @@ import { expect, test } from "vitest"
 
 import dates from "../crates/cat-core/src/triggers/dates.json"
 import list from "./accessories.json"
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, SEASONS, type AccessoryRule, type EventId, type Prize, type Progress, type TriggerId } from "./rules"
+import type { OwnThing } from "./cat/own"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, stylesOf, worn, SEASONS, type AccessoryRule, type AllOrders, type EventId, type Prize, type Progress, type TriggerId } from "./rules"
 
 const rules: AccessoryRule[] = [
   { id: "airpods", parts: ["ears"], when: ["airpods-connected"] },
@@ -157,4 +158,21 @@ test("the cap is for the first of September, the pumpkin for the last three days
   const list: AccessoryRule[] = [{ id: "graduation-cap", parts: ["top"], when: ["knowledge-day"] }, { id: "pumpkin", parts: ["top"], when: ["halloween"] }, ...rules]
   expect(["2027-08-31", "2027-09-01", "2027-09-02"].map((day) => wear([], day, list))).toEqual([[], ["graduation-cap"], []])
   expect(["2027-10-28", "2027-10-29", "2027-10-30", "2027-10-31", "2027-11-01"].map((day) => wear([], day, list))).toEqual([[], ["pumpkin"], ["pumpkin"], ["pumpkin"], []])
+})
+
+test("a thing of one's own is worn while its file is there, and in any look it has", () => {
+  const rules: AccessoryRule[] = [
+    { id: "my-lamp", parts: ["top"], when: ["always"], style: "off" },
+    { id: "bow", parts: ["top"], when: ["always"] },
+    { id: "none", parts: ["top"], when: ["always"] },
+  ]
+  const lamp: OwnThing = { format: 1, name: "Лампа", parts: ["top"], colors: {}, looks: [{ id: "usual", name: "Обычный", pieces: [] }], moves: [] }
+  const active = new Set<TriggerId>(["always"])
+  const without = openedBy({ all: false, open: [] }, [])
+  expect(worn(rules, active, without)).toEqual(["bow"])
+  const opened = openedBy({ all: false, open: [] }, [], { "my-lamp": lamp })
+  expect(worn(rules, active, opened)).toEqual(["my-lamp"])
+  expect(drawnAs(rules, ["my-lamp"], "both", opened)).toEqual(["my-lamp"])
+  const looks = (orders: AllOrders) => stylesOf(asToday(rules, active, opened, orders))["my-lamp"]
+  expect([looks({}), looks({ "my-lamp": { look: "glow", fill: null, play: null } })]).toEqual(["off", "glow"])
 })

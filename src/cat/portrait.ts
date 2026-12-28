@@ -1,7 +1,8 @@
-import type { FireKind, Part } from "../rules"
+import { isOwn, type FireKind, type OwnId, type Part } from "../rules"
 import { CatFire, COLS, drawCat, ROWS, type Accessory, type CatView } from "./cat-art"
 import type { Coat } from "./coats"
 import { isDesk } from "./desks"
+import type { OwnFrames } from "./own"
 import { isThing, OnNeck, split, THINGS } from "./things"
 
 /* A still picture of the cat in one thing, to choose it by. */
@@ -13,6 +14,8 @@ export const viewOf = (part: Part): View => (part === "neck" || part === "paws" 
 
 export interface Portrait {
   wear?: readonly Accessory[]
+  /** The pictures of the user's own things among them. */
+  own?: OwnFrames
   light: boolean
   coat?: Coat | null
   /** It burns so. */
@@ -47,7 +50,18 @@ function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
   return cells({ light, coat, kind, fire, tick: LIT, state: "flow" })
 }
 
-function seenAt(one: Accessory): View {
+/** Where most of an own thing is. */
+function ownAt(id: OwnId, own: OwnFrames): View {
+  const { desk, pieces = [] } = own[id] ?? {}
+  if (desk) return "desk"
+  const [first] = pieces
+  if (first?.on === "side") return "side"
+  if (!first || first.on === "head" || first.on.startsWith("ear")) return pieces.some(({ on, y }) => on === "head" && y < -8) ? "above" : "head"
+  return "body"
+}
+
+function seenAt(one: Accessory, own: OwnFrames): View {
+  if (isOwn(one)) return ownAt(one, own)
   const { id } = split(one)
   if (id === "wifi" || id === "wifi-off") return "above"
   if (id === "usb") return "side"
@@ -55,7 +69,7 @@ function seenAt(one: Accessory): View {
   return id === "mittens" || (isThing(id) && THINGS[id] instanceof OnNeck) ? "body" : "head"
 }
 
-export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light, coat = null, kind = null, whole = false, at = wear.map(seenAt).find((view) => view !== "head") ?? "head", locked = false }: Portrait) {
+export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], own = {}, light, coat = null, kind = null, whole = false, at = wear.map((one) => seenAt(one, own)).find((view) => view !== "head") ?? "head", locked = false }: Portrait) {
   const { width, height } = portraitSize(whole)
   const [left, up] = whole ? [0, 0] : CORNER[at]
   ctx.clearRect(0, 0, width, height)
@@ -71,5 +85,5 @@ export function paintPortrait(ctx: CanvasRenderingContext2D, { wear = [], light,
     return
   }
   const bare = new Set(locked ? cells({ light, coat }).map(String) : [])
-  paint(cells({ light, coat, wear }), (cell) => (locked && !bare.has(String(cell)) ? SHADE : cell[2]))
+  paint(cells({ light, coat, wear, own }), (cell) => (locked && !bare.has(String(cell)) ? SHADE : cell[2]))
 }

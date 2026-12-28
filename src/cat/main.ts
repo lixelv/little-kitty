@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState, type TriggerId } from "../rules"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, stylesOf, worn, type AppState, type TriggerId } from "../rules"
 import { flipped, isAprilFools } from "./april"
 import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
@@ -11,6 +11,7 @@ import { COLS, createPainter, ROWS } from "./cat-art"
 import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
 import { atMidnight, midnightAt } from "./midnight"
 import { createMotion, FRAME_MS } from "./motion"
+import { createOwn } from "./own"
 import { createOffline } from "./offline"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
@@ -28,6 +29,7 @@ const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
 const props = createProps([createDrive()])
 const offline = createOffline()
+const own = createOwn()
 /** Points in a cell of the window: the user chooses its size. */
 const cell = () => innerWidth / COLS
 /** Pixels in a cell of the picture that goes with the pointer. */
@@ -65,8 +67,8 @@ function hear(news: AppState) {
 
 function draw() {
   if (!state) return
-  const { config, progress, prizes, buds, orders } = state
-  const opened = openedBy(progress, prizes)
+  const { config, progress, prizes, buds, orders, things } = state
+  const opened = openedBy(progress, prizes, things)
   const active = new Set<TriggerId>(shift ? activeEvents([], today()) : state.events)
   const accessories = asToday(config.accessories, active, opened, orders)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
@@ -79,7 +81,7 @@ function draw() {
   const midnight = midnightAt(today())
   // Whatever is in a box, it burns as before until that is out.
   const { light, coat } = skinOf(config.color, lightTheme.matches)
-  const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }
+  const cat = own({ ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }, things, stylesOf(rules), orders, now)
   appearance = appearanceOf(cat)
   const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
   // It gets up first, and ends what it was doing.

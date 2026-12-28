@@ -1,6 +1,6 @@
-import type { AccessoryId, Rarity } from "@app/rules"
+import type { AccessoryId, OwnId, Rarity } from "@app/rules"
 
-type Won = Exclude<AccessoryId, "none">
+type Won = Exclude<AccessoryId, "none" | OwnId>
 
 /** What typing opens and after how many minutes, as in `progress.rs`; the colours come between these. */
 export const LADDER: { rarity: Rarity; name: string; one: string; things: { id: Won; at: number }[] }[] = [

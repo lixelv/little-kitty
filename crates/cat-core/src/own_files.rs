@@ -69,11 +69,48 @@ impl OwnFiles {
         Ok(id)
     }
 
+    /// It can be brought back.
     pub fn delete(&self, id: &OwnId) -> Result<(), String> {
+        self.keep(id)?;
         match fs::remove_file(self.path(id)) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(in_words(&error)),
             _ => Ok(()),
         }
+    }
+
+    /// Where the last version before a change lies: one for each.
+    fn kept(&self) -> OwnFiles {
+        OwnFiles { folder: self.folder.join("before"), ..self.clone() }
+    }
+
+    /// Those that can be brought back, there or not.
+    pub fn can_restore(&self) -> Vec<OwnId> {
+        self.kept().list().into_iter().map(|(id, _)| id).collect()
+    }
+
+    /// Whatever comes next can be undone.
+    pub fn keep(&self, id: &OwnId) -> Result<(), String> {
+        match fs::read(self.path(id)) {
+            Ok(_) if fs::create_dir_all(self.kept().folder).and_then(|()| fs::copy(self.path(id), self.kept().path(id))).is_ok() => Ok(()),
+            Ok(_) => Err("Не получилось сохранить прежнюю версию.".to_owned()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(in_words(&error)),
+        }
+    }
+
+    /// The version before the last change, and this one is kept in its place.
+    pub fn restore(&self, id: &OwnId) -> Result<(), String> {
+        let before = self.kept().read(id)?;
+        let there = self.path(id).exists();
+        if !there && self.list().len() >= self.most {
+            return Err(format!("Больше {} нельзя: сначала удали что-нибудь.", self.most));
+        }
+        self.keep(id)?;
+        write_whole(&self.path(id), &before).map_err(|error| in_words(&error))?;
+        if !there {
+            let _ = fs::remove_file(self.kept().path(id));
+        }
+        Ok(())
     }
 }
 
@@ -132,5 +169,24 @@ pub(crate) mod tests {
         assert!(files.read(&first).unwrap_err().contains("нет"));
         assert_eq!(files.list().len(), 2);
         assert!(files.write(None, "z", "longer than ten").is_err());
+    }
+
+    #[test]
+    fn what_was_changed_or_deleted_comes_back() {
+        let home = Home::new();
+        let files = files(&home.0);
+        let id = files.write(None, "x", "one").unwrap();
+        assert!(files.can_restore().is_empty() && files.restore(&id).is_err());
+        files.keep(&id).unwrap();
+        files.write(Some(id.clone()), "x", "two").unwrap();
+        // There and back again.
+        files.restore(&id).unwrap();
+        assert_eq!(files.read(&id).unwrap(), "one");
+        files.restore(&id).unwrap();
+        assert_eq!(files.read(&id).unwrap(), "two");
+        files.delete(&id).unwrap();
+        assert_eq!((files.list().len(), files.can_restore()), (0, vec![id.clone()]));
+        files.restore(&id).unwrap();
+        assert_eq!((files.read(&id).unwrap(), files.can_restore().len()), ("two".to_owned(), 0));
     }
 }

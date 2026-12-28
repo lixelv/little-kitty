@@ -2,11 +2,12 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
-import { asToday, drawnAs, openedBy, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
+import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced } from "./advanced"
 import { setIgnored, toggleEvent } from "./edit"
 import { comes } from "./names"
+import { know } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
@@ -71,8 +72,10 @@ export function Settings() {
 
   const prizes = state?.prizes
   const progress = state?.progress
-  const opened = useMemo(() => openedBy(progress ?? { all: true, open: [] }, prizes ?? []), [progress, prizes])
+  const things = state?.things
+  const opened = useMemo(() => openedBy(progress ?? { all: true, open: [] }, prizes ?? [], things), [progress, prizes, things])
   if (!state || !prizes || !progress) return null
+  know(state.things)
 
   const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
   const config = ahead ?? state.config
@@ -92,6 +95,7 @@ export function Settings() {
   const skin = skinOf(config.color, system)
   const active = new Set(events)
   const on = worn(config.accessories, active, opened)
+  const today = asToday(config.accessories, active, opened, state.orders)
   const inWords = (id: PrizeId, brief?: boolean) => {
     const prize = prizes.find((prize) => prize.id === id)
     return prize ? comes(prize, progress.minutes, brief) : ""
@@ -241,7 +245,7 @@ export function Settings() {
   return (
     <main key={page} className={left.current ? "page home" : "home"}>
       {notices}
-      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened, state.orders), on, buds, opened)} skin={skin} />
+      <ProgressCard progress={progress} prizes={prizes} dressed={{ wear: drawnAs(today, on, buds, opened), things: state.things, looks: stylesOf(today), orders: state.orders }} skin={skin} />
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} triggers={state.triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />

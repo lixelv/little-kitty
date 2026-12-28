@@ -1,13 +1,13 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use cat_core::{Clock, Config, DEFAULTS, Facts, OwnId, RunningApp, Script, Sensors, Template, TriggerId, template_of};
+use cat_core::{Clock, Config, DEFAULTS, Facts, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, State};
 
-use crate::state::{self, AppState, Core, SENSORS};
+use crate::state::{self, AppState, Core, SENSORS, lock};
 use crate::{follow, palette, panel, tray, update};
 
 /// Off the main thread: at first it waits for the triggers.
@@ -62,6 +62,40 @@ pub fn save_trigger(core: State<'_, Core>, id: Option<OwnId>, text: String) -> R
 #[tauri::command]
 pub fn delete_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
     core.triggers.delete(&id)?;
+    state::ask(&core);
+    Ok(())
+}
+
+/// Written over the one with this id, or a new one. One with a mistake is not kept: the page makes none.
+#[tauri::command(async)]
+pub fn save_thing(app: AppHandle, core: State<'_, Core>, id: Option<OwnId>, thing: OwnThing) -> Result<OwnId, String> {
+    thing.check()?;
+    let id = lock(&core.things).files.write(id, &thing.name, &thing.to_text())?;
+    state::see_things(&app);
+    Ok(id)
+}
+
+#[tauri::command(async)]
+pub fn delete_thing(app: AppHandle, id: OwnId) -> Result<(), String> {
+    state::delete_thing(&app, &id)
+}
+
+/// What can be brought back as it was before the last change: the things and the triggers.
+#[tauri::command(async)]
+pub fn kept(core: State<'_, Core>) -> (Vec<OwnId>, Vec<OwnId>) {
+    (lock(&core.things).files.can_restore(), core.triggers.can_restore())
+}
+
+#[tauri::command(async)]
+pub fn restore_thing(app: AppHandle, core: State<'_, Core>, id: OwnId) -> Result<(), String> {
+    lock(&core.things).files.restore(&id)?;
+    state::see_things(&app);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn restore_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
+    core.triggers.restore(&id)?;
     state::ask(&core);
     Ok(())
 }

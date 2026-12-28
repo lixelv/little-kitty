@@ -1,7 +1,7 @@
 import { useState } from "react"
 
 import type { Color, Skin } from "../cat/coats"
-import { asToday, drawnAs, worn, type Config, type Opened, type TriggerId } from "../rules"
+import { asToday, drawnAs, stylesOf, worn, type Config, type Opened, type TriggerId } from "../rules"
 import { dropOutfit, isOn, MOST_OUTFITS, NAME_LENGTH, saveOutfit, wearOutfit } from "./edit"
 import { Preview } from "./preview"
 
@@ -21,7 +21,7 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
           const on = isOn(config, outfit)
           return (
             <li key={outfit.name}>
-              <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened)} {...skinOf(outfit.color)} whole />
+              <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened)} looks={stylesOf(asToday(outfit.accessories, active, opened))} {...skinOf(outfit.color)} whole />
               <span className="name">{outfit.name}</span>
               <button disabled={on} onClick={() => onChange(wearOutfit(config, outfit.name))}>
                 {on ? "Надет" : "Надеть"}

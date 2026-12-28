@@ -16,7 +16,7 @@ mod state;
 mod tray;
 mod update;
 
-use cat_core::{ConfigStore, Engine, ProgressStore, Sensors, own_triggers};
+use cat_core::{ConfigStore, Engine, ProgressStore, Sensors, ThingStore, own_things, own_triggers};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 fn main() {
@@ -35,6 +35,11 @@ fn main() {
             commands::write_template,
             commands::save_trigger,
             commands::delete_trigger,
+            commands::save_thing,
+            commands::delete_thing,
+            commands::kept,
+            commands::restore_thing,
+            commands::restore_trigger,
             commands::known_apps,
             commands::request_input,
             commands::request_bluetooth,
@@ -69,7 +74,13 @@ fn main() {
             let handle = app.handle().clone();
             let triggers = own_triggers(folder.join("triggers"));
             let engine = Engine::start(triggers.clone(), state::SENSORS.supported(), || state::SENSORS.now(), move |outcome| state::answer(&handle, outcome));
-            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json")), engine, triggers));
+            app.manage(state::Core::new(
+                ConfigStore::open(folder.join("config.json")),
+                ProgressStore::open(folder.join("progress.json")),
+                engine,
+                triggers,
+                ThingStore::new(own_things(&folder.join("things"))),
+            ));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");

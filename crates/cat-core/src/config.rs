@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::name;
-use crate::{AudioApp, Can, Event, Id, Look, Media, OwnId, Playback, ThingId, TriggerId};
+use crate::{AudioApp, Can, Event, Id, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -272,6 +272,27 @@ impl Config {
         Ok(())
     }
 
+    /// A line for each of the user's own things, right above "none" and without triggers, with the parts it has now.
+    pub fn fit(&mut self, things: &BTreeMap<OwnId, OwnThing>) {
+        for list in self.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut self.accessories]) {
+            for (id, thing) in things {
+                if let Some(rule) = list.iter_mut().find(|rule| matches!(&rule.id, Id::Own(own) if own == id)) {
+                    rule.parts.clone_from(&thing.parts);
+                } else {
+                    let at = list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(list.len());
+                    list.insert(at, AccessoryRule { id: Id::Own(id.clone()), parts: thing.parts.clone(), when: Vec::new(), style: None, styles: BTreeMap::new() });
+                }
+            }
+        }
+    }
+
+    /// The thing is gone, and its lines with it.
+    pub fn forget(&mut self, id: &OwnId) {
+        for list in self.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut self.accessories]) {
+            list.retain(|rule| !matches!(&rule.id, Id::Own(own) if own == id));
+        }
+    }
+
     /// Is this what is worn now?
     pub fn wears(&self, outfit: &Outfit) -> bool {
         self.color == outfit.color && self.accessories == outfit.accessories
@@ -374,6 +395,26 @@ mod tests {
         assert_eq!(on(Event::Always), [FireRed, None, Crown]);
         let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
         assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear.into(), Some(Style::Red.into()))])));
+    }
+
+    #[test]
+    fn a_thing_of_one_s_own_gets_a_line_that_changes_nothing() {
+        let own: OwnId = "my-lamp".to_owned().try_into().unwrap();
+        let thing =
+            |parts: &str| OwnThing::parse(&format!(r#"{{ "format": 1, "name": "x", "parts": {parts}, "colors": {{}}, "looks": [{{ "id": "usual", "name": "x" }}] }}"#)).unwrap();
+        let mut config = Config::default();
+        config.outfits = vec![Outfit { name: "x".to_owned(), color: config.color, accessories: config.accessories.clone() }];
+        let before = config.clone();
+        config.fit(&BTreeMap::from([(own.clone(), thing(r#"["top"]"#))]));
+        assert!(config.wears(&config.outfits[0]));
+        let at = config.accessories.iter().position(|rule| rule.id == Id::Own(own.clone())).unwrap();
+        assert!(config.accessories[at + 1].id == AccessoryId::None && config.accessories[at].when.is_empty());
+        // The parts are those of the file.
+        config.fit(&BTreeMap::from([(own.clone(), thing(r#"["neck"]"#))]));
+        assert_eq!(config.accessories[at].parts, [Part::Neck]);
+        config.check().unwrap();
+        config.forget(&own);
+        assert_eq!(config, before);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 import type { Accessory } from "./cat/cat-art"
 import type { Color } from "./cat/coats"
 import type { DeskId } from "./cat/desks"
+import type { OwnThings } from "./cat/own"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
 export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive"
@@ -12,7 +13,7 @@ export type TriggerId = EventId | OwnId
 export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk" | "side"
 export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix"
 export type FireId = `fire-${FireKind}`
-export type AccessoryId = "airpods" | "headphones" | "mittens" | "wifi" | "usb" | "none" | ThingId | DeskId | FireId
+export type AccessoryId = "airpods" | "headphones" | "mittens" | "wifi" | "usb" | "none" | ThingId | DeskId | FireId | OwnId
 
 /** One line of the list in config.json. */
 export interface AccessoryRule {
@@ -25,8 +26,8 @@ export interface AccessoryRule {
   styles?: Partial<Record<TriggerId, Look | null>>
 }
 
-/** How a thing looks. The sign of the network has looks that only triggers give it. */
-export type Look = Style | "on" | "off" | "back"
+/** How a thing looks. The sign of the network has looks that only triggers give it, and the user's own things have any. */
+export type Look = Style | "on" | "off" | "back" | (string & {})
 
 /** They follow one another all year round: what is worn only for them gives way to what was chosen by hand. */
 export const SEASONS: readonly EventId[] = ["spring", "summer", "autumn", "winter"]
@@ -151,7 +152,7 @@ export type AllOrders = Readonly<Record<string, Orders>>
 
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 /** What typing opens: an accessory or its style. */
-export type PrizeId = Exclude<AccessoryId, "none"> | Styled
+export type PrizeId = Exclude<AccessoryId, "none" | OwnId> | Styled
 /** `at` is after how many minutes of typing it comes. */
 export interface Prize {
   id: PrizeId
@@ -178,6 +179,10 @@ export interface AppState {
   events: TriggerId[]
   triggers: Trigger[]
   orders: AllOrders
+  /** The user's own. */
+  things: OwnThings
+  /** What is wrong with their files; `things` has then the last good one, if there was any. */
+  brokenThings: Partial<Record<OwnId, string>>
   media: Media
   clip: Clip
   /** The system saves a screenshot only after a few seconds, for it shows it in the corner. */
@@ -212,12 +217,13 @@ export function activeEvents(system: readonly EventId[], date: Date): Set<EventI
 }
 
 /** Is it open? What is no prize always was. */
-export type Opened = (id: PrizeId) => boolean
+export type Opened = (id: PrizeId | AccessoryId) => boolean
 const everything: Opened = () => true
 
-export function openedBy({ all, open }: Pick<Progress, "all" | "open">, prizes: readonly Prize[]): Opened {
-  const locked = new Set(all ? [] : prizes.map((prize) => prize.id).filter((id) => !open.includes(id)))
-  return (id) => !locked.has(id)
+/** One of the user's own is open while there is something to wear. */
+export function openedBy({ all, open }: Pick<Progress, "all" | "open">, prizes: readonly Prize[], things: OwnThings = {}): Opened {
+  const locked = new Set<string>(all ? [] : prizes.map((prize) => prize.id).filter((id) => !open.includes(id)))
+  return (id) => (isOwn(id) ? id in things : !locked.has(id))
 }
 
 /** Down the list: an accessory is worn when one of its conditions holds and all its parts are still free. `none` ends the list, what is locked is not there. */
@@ -242,16 +248,19 @@ export const ownDays = ({ when }: AccessoryRule): TriggerId[] => [...when.filter
 /** How a thing looks on such a day, or as a rule. Without a style it is as it came, and a locked one is as usual. */
 export function lookOn({ id, style, styles }: AccessoryRule, day?: TriggerId, opened = everything): Look | undefined {
   const own = day && styles?.[day]
-  return own === undefined || (own && !opened(`${id}-${own}` as PrizeId)) ? style : (own ?? undefined)
+  return own === undefined || (own && !isOwn(id) && !opened(`${id}-${own}` as PrizeId)) ? style : (own ?? undefined)
 }
 
 /** The rules with the look that each thing has now: what a holiday brings may be another one than usual, and what a trigger has ordered goes before both. */
 export const asToday = (rules: readonly AccessoryRule[], active: ReadonlySet<TriggerId>, opened = everything, orders: AllOrders = {}): AccessoryRule[] =>
   rules.map((rule) => {
-    const ordered = orders[rule.id]?.look as Look | null | undefined
-    const style = ordered && opened(`${rule.id}-${ordered}` as PrizeId) ? ordered : lookOn(rule, ownDays(rule).find((event) => active.has(event)), opened)
+    const ordered = orders[rule.id]?.look
+    const style = ordered && (isOwn(rule.id) || opened(`${rule.id}-${ordered}` as PrizeId)) ? ordered : lookOn(rule, ownDays(rule).find((event) => active.has(event)), opened)
     return { ...rule, style }
   })
+/** How each thing looks. */
+export const stylesOf = (rules: readonly AccessoryRule[]): Partial<Record<AccessoryId, Look>> => Object.fromEntries(rules.map(({ id, style }) => [id, style]))
+
 /** The site has nobody to order the sign of the network about. */
 export const SIGN_OUT: AllOrders = { wifi: { look: "off", fill: null, play: null } }
 
@@ -265,6 +274,7 @@ export function roomFor(rules: readonly AccessoryRule[], { id, boxed }: { id: Pr
 export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything): Accessory[] {
   return ids.flatMap((id): Accessory[] => {
     if (id === "none" || isFire(id)) return []
+    if (isOwn(id)) return [id]
     if (id === "airpods") return buds === "both" ? ["airpod-left", "airpod-right"] : [`airpod-${buds}`]
     const style = rules.find((r) => r.id === id)?.style
     if (id === "wifi") return [style === "off" ? "wifi-off" : id]

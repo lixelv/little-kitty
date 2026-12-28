@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { flushSync } from "react-dom"
 
 import type { Skin } from "../cat/coats"
-import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type Look, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, stylesOf, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type Look, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { move, setStyle, toggleEvent } from "./edit"
 import { Combo } from "./combo"
 import { looksOf, nameOf } from "./names"
@@ -128,11 +128,11 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
             label="Вид"
             name={`style-${rule.id}`}
             // A locked one, from an older version, is worn as the plain one.
-            value={(look && opened(`${rule.id}-${look}` as PrizeId) ? look : looks[0].style) ?? ""}
+            value={(look && looks.some(({ style }) => style === look) && (isOwn(rule.id) || opened(`${rule.id}-${look}` as PrizeId)) ? look : looks[0].style) ?? ""}
             tiles={looks.map(({ style, title }) => {
               const prize = (style ? `${rule.id}-${style}` : rule.id) as PrizeId
-              const locked = !opened(prize)
-              return { id: style ?? "", title, locked: locked ? comes(prize, true) : undefined, picture: <Preview wear={drawnAs([{ ...rule, style }], [rule.id])} {...skin} locked={locked} /> }
+              const locked = !isOwn(rule.id) && !opened(prize)
+              return { id: style ?? "", title, locked: locked ? comes(prize, true) : undefined, picture: <Preview wear={drawnAs([{ ...rule, style }], [rule.id])} looks={{ [rule.id]: style }} {...skin} locked={locked} /> }
             })}
             onPick={(style) => onChange(setStyle(rules, rule.id, style || undefined, on))}
           />
@@ -161,12 +161,12 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
             >
               ⠿
             </span>
-            <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} {...skin} locked={locked} />
+            <Preview wear={drawnAs(today, [rule.id], "both", opened)} looks={stylesOf(today)} kind={fireIn(rule.id)} {...skin} locked={locked} />
             <div className="rule">
               {rule.id === "none" || locked ? (
                 <div className="what">
                   <span className="name">{nameOf(rule.id)}</span>
-                  <span className="hint">{rule.id === "none" ? "Всё, что ниже, котик не надевает" : comes(rule.id)}</span>
+                  <span className="hint">{rule.id === "none" ? "Всё, что ниже, котик не надевает" : isOwn(rule.id) ? "Файла этой вещи нет, или в нём ошибка" : comes(rule.id as PrizeId)}</span>
                 </div>
               ) : (
                 <button className="what" aria-expanded={open === rule.id} onClick={() => show(rule)}>
