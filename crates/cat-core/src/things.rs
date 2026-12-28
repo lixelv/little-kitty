@@ -380,6 +380,16 @@ mod tests {
         assert!(OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""colors": { "z": ["##)).unwrap_err().contains("«z»"));
     }
 
+    /// Everything that the tests of the editor make.
+    #[test]
+    fn what_the_editor_makes_is_taken() {
+        let made: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../src/editor/made.json")).unwrap();
+        assert!(made.len() > 40);
+        for thing in made {
+            OwnThing::parse(&thing.to_string()).unwrap_or_else(|error| panic!("{error}: {thing}"));
+        }
+    }
+
     #[test]
     fn a_broken_file_leaves_the_last_good_thing_on() {
         let home = Home::new();

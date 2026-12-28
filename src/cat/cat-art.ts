@@ -58,6 +58,9 @@ const PAW = [".oo.", "offo", "osso"]
 /** The same paw in a mitten: light on the black cat, dark on the white one. */
 const MITTEN = [".xx.", "xuux", "xvvx"]
 const HEAD_ROWS = NECK
+/** The columns of the eyes, from the head's; their upper cell is five rows below its top. */
+const EYES = [4, 8] as const
+const aroundEye = (x: number, y: number) => [[0, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].map(([dx, dy]) => (y + dy) * COLS + x + dx)
 const PAW_HOOKS = ["paw-left", "paw-right"] as const
 /** The right ear's first column, from the head's. */
 const EAR_RIGHT = 8
@@ -123,6 +126,15 @@ export type Act =
   | { kind: "carry"; t: number; swing: number; from?: number }
   /** `high`: not from the hand but from above the window, as the app starts; then t begins below zero. */
   | { kind: "land"; t: number; high?: boolean }
+
+/** Where a cat that sits and looks ahead has whatever can be hung on it, and the cells that stay free around its eyes. */
+export const cornerOf = (hook: Hook): readonly [x: number, y: number] =>
+  ({ head: [LEFT, TOP], "ear-left": [LEFT, TOP], "ear-right": [LEFT + EAR_RIGHT, TOP], neck: [LEFT, TOP + NECK], "paw-left": [REST[0] - 1, DESK - 3], "paw-right": [REST[1] - 1, DESK - 3], side: [BESIDE, DESK] } as const)[hook]
+/** So much lower its head is when it lies. */
+export const LOWER_LYING = DESK + 1 - LYING.length - TOP
+export const EYE_CELLS: readonly number[] = EYES.flatMap((x) => aroundEye(LEFT + x, TOP + 5))
+/** The colours that letters of a picture have by themselves, on the black cat and on the white one. */
+export const inkOf = (letter: string): [dark: string, light: string] => [BLACK[letter], WHITE[letter]]
 
 type Frames = readonly (readonly [t: number, value: number])[]
 /** The value at a time between those given, by whole cells. */
@@ -538,10 +550,10 @@ function cellsOf(view: CatView) {
   // The glasses of the cinema would hide the face.
   const raised = felt ? GLASSES_UP : (view.film?.up ?? 0)
   const shaded = !raised && worn.some(({ id, up }) => id === "popcorn" && !up)
-  for (const [i, column] of [4, 8].entries()) {
+  for (const [i, column] of EYES.entries()) {
     const x = left + column + fx
     const y = crown + 5 + fy
-    for (const [dx, dy] of [[0, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]]) nearEyes.add((y + dy) * COLS + x + dx)
+    for (const at of aroundEye(x, y)) nearEyes.add(at)
     // Not a lid looks out from behind the glasses.
     if (shaded || felt) continue
     if (mood === "happy") {
@@ -603,7 +615,8 @@ function cellsOf(view: CatView) {
   hang = (hook, x, y, floor = ROWS) => {
     for (const { pieces, dye, up } of theirs) for (const { on, art, lying: folded, behind: isBehind, ...piece } of pieces) {
       if (on !== hook) continue
-      const seen = ((pose.lies && folded) || art).slice(0, Math.max(0, floor - y - piece.y))
+      // What is drawn for a chin on the keyboard may lie on its edge, as the app's own things do.
+      const seen = pose.lies && folded ? folded.slice(0, Math.max(0, floor + 1 - y - piece.y)) : art.slice(0, Math.max(0, floor - y - piece.y))
       if (!isBehind) dress(seen, x + piece.x, y + piece.y - up, dye)
       else seen.forEach((line, r) => [...line].forEach((c, i) => {
         const [col, row] = [x + piece.x + i, y + piece.y - up + r]

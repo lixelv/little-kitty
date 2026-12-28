@@ -1,0 +1,105 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+section > .tabs + .tabs,
+section > .hint + .tabs,
+section > input + .hint {
+  margin-top: 8px;
+}
+
+.tab[aria-selected="true"],
+.tab[aria-pressed="true"] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--page);
+}
+
+/* The picture, and the live cat beside it. */
+.easel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 16px;
+}
+
+.cells {
+  display: block;
+  border-radius: 6px;
+  /* As behind the black cat, and behind the white one. */
+  background: #454545;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.cells.light {
+  background: #ededed;
+}
+
+.beside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 124px;
+}
+
+.beside select,
+.beside input {
+  width: 100%;
+}
+
+.stage {
+  width: 110px;
+  height: 155px;
+  align-self: center;
+  image-rendering: pixelated;
+}
+
+.ink {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  padding: 0;
+}
+
+.ink[aria-checked="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.shade {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shade input[type="color"] {
+  width: 32px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px;
+  background: var(--card);
+}
+
+.shade input[type="text"] {
+  width: 76px;
+  font: 12px ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

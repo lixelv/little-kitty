@@ -1,0 +1,285 @@
+import { cornerOf, inkOf } from "../cat/cat-art"
+import { COLS, LEFT, ROWS } from "../cat/grid"
+import type { Hook, OwnColors, OwnLook, OwnMove, OwnPiece, OwnThing } from "../cat/own"
+import { NECK, OnHead, OnNeck, THINGS, type Art, type Dye, type Pose, type Thing, type ThingId } from "../cat/things"
+import type { Part } from "../rules"
+
+/* What the editor does to a thing. Each gives a new copy, and each copy is one that cat-core accepts. */
+
+/** As in things.rs. */
+export const MOST = { looks: 12, moves: 24, frames: 24, pieces: 12, colors: 24, name: 40 } as const
+
+/** A look or a movement: by its place in the list. */
+export type Place = { kind: "looks" | "moves"; index: number }
+/** One of its pictures; -1 is the one for the cat that lies. */
+export type FrameNo = number
+export const LYING = -1
+/** A cell of the canvas, where the cat sits. */
+export type Cell = readonly [x: number, y: number]
+export type Letter = string | null
+
+const replaced = <T>(list: readonly T[], at: number, by: T) => list.map((one, i) => (i === at ? by : one))
+const without = <T>(list: readonly T[], at: number) => list.filter((_, i) => i !== at)
+
+export const partOf = (thing: OwnThing, { kind, index }: Place): OwnLook | OwnMove => thing[kind][index]
+export const piecesOf = (thing: OwnThing, place: Place) => partOf(thing, place)?.pieces ?? []
+const withPieces = (thing: OwnThing, { kind, index }: Place, pieces: OwnPiece[]): OwnThing =>
+  kind === "looks" ? { ...thing, looks: replaced(thing.looks, index, { ...thing.looks[index], pieces }) } : { ...thing, moves: replaced(thing.moves, index, { ...thing.moves[index], pieces }) }
+
+/* Pictures. While it is worked on, one is a map of its cells, from the corner of what it hangs on. */
+
+type Sheet = Map<string, string>
+const key = (x: number, y: number) => `${x},${y}`
+const cellOf = (at: string) => at.split(",").map(Number) as [number, number]
+
+const sheetOf = (art: Art, { x, y }: OwnPiece): Sheet => new Map(art.flatMap((line, r) => [...line].flatMap((c, i) => (c === "." ? [] : [[key(x + i, y + r), c] as const]))))
+
+/** The smallest box that has them all in it. An empty piece stays where it was. */
+function pieceOf(piece: OwnPiece, sheets: readonly Sheet[], lying?: Sheet): OwnPiece {
+  const all = [...sheets, ...(lying ? [lying] : [])].flatMap((sheet) => [...sheet.keys()].map(cellOf))
+  const [xs, ys] = [all.map(([x]) => x), all.map(([, y]) => y)]
+  const [x, y] = all.length ? [Math.min(...xs), Math.min(...ys)] : [piece.x, piece.y]
+  const [w, h] = all.length ? [Math.max(...xs) - x + 1, Math.max(...ys) - y + 1] : [0, 0]
+  const drawn = (sheet: Sheet) => Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, i) => sheet.get(key(x + i, y + r)) ?? ".").join(""))
+  const { lying: _, ...rest } = piece
+  return { ...rest, x, y, frames: sheets.map(drawn), ...(lying && { lying: drawn(lying) }) }
+}
+
+function edit(thing: OwnThing, place: Place, at: number, frame: FrameNo, change: (sheet: Sheet, corner: Cell) => Sheet): OwnThing {
+  const pieces = level(piecesOf(thing, place))
+  const piece = pieces[at]
+  if (!piece || frame >= piece.frames.length) return thing
+  const corner = cornerOf(piece.on)
+  const sheets = piece.frames.map((art, i) => (i === frame ? change(sheetOf(art, piece), corner) : sheetOf(art, piece)))
+  const lying = frame === LYING ? change(sheetOf(piece.lying ?? [], piece), corner) : piece.lying && sheetOf(piece.lying, piece)
+  const next = pieceOf(piece, sheets, lying)
+  // One that is half out of the canvas may not grow over the whole of it.
+  if (next.frames[0].length > ROWS || (next.frames[0][0]?.length ?? 0) > COLS) return thing
+  return withPieces(thing, place, replaced(pieces, at, next))
+}
+
+/** What the picture has in this cell of the canvas. */
+export function letterAt(thing: OwnThing, place: Place, at: number, frame: FrameNo, [x, y]: Cell): Letter {
+  const piece = piecesOf(thing, place)[at]
+  if (!piece) return null
+  const [left, top] = cornerOf(piece.on)
+  const art = frame === LYING ? (piece.lying ?? []) : piece.frames[frame % piece.frames.length]
+  const letter = art[y - top - piece.y]?.[x - left - piece.x]
+  return letter && letter !== "." ? letter : null
+}
+
+/** The same cell on the other side of the face. */
+export const mirrored = ([x, y]: Cell): Cell => [2 * (LEFT + 6) - x, y]
+const inside = ([x, y]: Cell) => x >= 0 && x < COLS && y >= 0 && y < ROWS
+
+/** Null wipes them out. */
+export const paint = (thing: OwnThing, place: Place, at: number, frame: FrameNo, cells: readonly Cell[], letter: Letter) =>
+  edit(thing, place, at, frame, (sheet, [left, top]) => {
+    for (const [x, y] of cells.filter(inside)) {
+      if (letter) sheet.set(key(x - left, y - top), letter)
+      else sheet.delete(key(x - left, y - top))
+    }
+    return sheet
+  })
+
+/** All the cells of one colour, or empty ones, that touch each other and this one. */
+export function area(thing: OwnThing, place: Place, at: number, frame: FrameNo, from: Cell): Cell[] {
+  const is = letterAt(thing, place, at, frame, from)
+  const seen = new Map([[key(...from), from]])
+  for (const [x, y] of seen.values()) for (const next of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as Cell[])
+    if (inside(next) && !seen.has(key(...next)) && letterAt(thing, place, at, frame, next) === is) seen.set(key(...next), next)
+  return [...seen.values()]
+}
+export const fill = (thing: OwnThing, place: Place, at: number, frame: FrameNo, from: Cell, letter: Letter) => paint(thing, place, at, frame, area(thing, place, at, frame, from), letter)
+
+/** Null moves all the pictures of the piece. */
+export function shift(thing: OwnThing, place: Place, at: number, frame: FrameNo | null, dx: number, dy: number): OwnThing {
+  const moved = (sheet: Sheet) => new Map([...sheet].map(([at, c]) => [key(cellOf(at)[0] + dx, cellOf(at)[1] + dy), c]))
+  const next = frame === null
+    ? withPieces(thing, place, piecesOf(thing, place).map((piece, i) => (i === at ? { ...piece, x: piece.x + dx, y: piece.y + dy } : piece)))
+    : edit(thing, place, at, frame, moved)
+  // Not out of the picture for ever.
+  const piece = piecesOf(next, place)[at]
+  const [left, top] = piece ? cornerOf(piece.on) : [0, 0]
+  const [w, h] = [Math.max(0, ...(piece?.frames ?? []).map((art) => art[0]?.length ?? 0)), Math.max(0, ...(piece?.frames ?? []).map((art) => art.length))]
+  return piece && left + piece.x + Math.max(1, w) > 0 && left + piece.x < COLS && top + piece.y + Math.max(1, h) > 0 && top + piece.y < ROWS && w <= COLS && h <= ROWS ? next : thing
+}
+
+/* Frames: all the pieces of a look have as many. */
+
+export const framesOf = (pieces: readonly OwnPiece[]) => Math.max(1, ...pieces.map((piece) => piece.frames.length))
+const level = (pieces: readonly OwnPiece[]): OwnPiece[] => {
+  const count = framesOf(pieces)
+  return pieces.map((piece) => (piece.frames.length === count ? piece : { ...piece, frames: Array.from({ length: count }, (_, i) => piece.frames[i % piece.frames.length]) }))
+}
+/** Another one after this, the same at first. */
+export function addFrame(thing: OwnThing, place: Place, frame: number): OwnThing {
+  const pieces = level(piecesOf(thing, place))
+  if (!pieces.length || framesOf(pieces) >= MOST.frames) return thing
+  return withPieces(thing, place, pieces.map((piece) => ({ ...piece, frames: [...piece.frames.slice(0, frame + 1), piece.frames[frame], ...piece.frames.slice(frame + 1)] })))
+}
+export function dropFrame(thing: OwnThing, place: Place, frame: number): OwnThing {
+  const pieces = level(piecesOf(thing, place))
+  return framesOf(pieces) < 2 ? thing : withPieces(thing, place, pieces.map((piece) => ({ ...piece, frames: without(piece.frames, frame) })))
+}
+export function moveFrame(thing: OwnThing, place: Place, from: number, to: number): OwnThing {
+  const pieces = level(piecesOf(thing, place))
+  if (to < 0 || to >= framesOf(pieces)) return thing
+  return withPieces(thing, place, pieces.map((piece) => {
+    const rest = without(piece.frames, from)
+    return { ...piece, frames: [...rest.slice(0, to), piece.frames[from], ...rest.slice(to)] }
+  }))
+}
+
+/* Pieces. */
+
+const PART: Record<Hook, Part> = { head: "top", "ear-left": "ears", "ear-right": "ears", neck: "neck", "paw-left": "paws", "paw-right": "paws", side: "side" }
+/** A thing takes the part that its piece hangs on; the user can say otherwise. */
+const taking = (thing: OwnThing, on: Hook): OwnThing => (thing.parts.includes(PART[on]) ? thing : { ...thing, parts: [...thing.parts, PART[on]] })
+
+export function addPiece(thing: OwnThing, place: Place, on: Hook): OwnThing {
+  const pieces = level(piecesOf(thing, place))
+  if (pieces.length >= MOST.pieces) return thing
+  return taking(withPieces(thing, place, [...pieces, { on, x: 0, y: 0, frames: Array(framesOf(pieces)).fill([]) }]), on)
+}
+export const dropPiece = (thing: OwnThing, place: Place, at: number) => withPieces(thing, place, without(piecesOf(thing, place), at))
+/** Hung on something else it stays where it is seen. */
+export function hangPiece(thing: OwnThing, place: Place, at: number, on: Hook): OwnThing {
+  const piece = piecesOf(thing, place)[at]
+  const [[x0, y0], [x1, y1]] = [cornerOf(piece.on), cornerOf(on)]
+  return taking(withPieces(thing, place, replaced(piecesOf(thing, place), at, { ...piece, on, x: piece.x + x0 - x1, y: piece.y + y0 - y1 })), on)
+}
+export const putBehind = (thing: OwnThing, place: Place, at: number, behind: boolean) => {
+  const { behind: _, ...piece } = piecesOf(thing, place)[at]
+  return withPieces(thing, place, replaced(piecesOf(thing, place), at, behind ? { ...piece, behind } : piece))
+}
+/** A picture of its own for the cat that lies, or none. */
+export function setLying(thing: OwnThing, place: Place, at: number, on: boolean): OwnThing {
+  const { lying: _, ...piece } = piecesOf(thing, place)[at]
+  return withPieces(thing, place, replaced(piecesOf(thing, place), at, on ? { ...piece, lying: piece.frames[0] } : piece))
+}
+
+/* Looks and movements. */
+
+function freeId(taken: readonly { id: string }[], stem: string) {
+  for (let n = taken.length + 1; ; n++) if (!taken.some(({ id }) => id === `${stem}-${n}`)) return `${stem}-${n}`
+}
+/** A copy of this one, to change. */
+export function addLook(thing: OwnThing, from: number): OwnThing {
+  if (thing.looks.length >= MOST.looks) return thing
+  const id = freeId(thing.looks, "look")
+  return { ...thing, looks: [...thing.looks, { ...thing.looks[from], id, name: `Вид ${id.slice(5)}` }] }
+}
+/** With the movements to it and from it. The first one is the usual one, and there is always one. */
+export function dropLook(thing: OwnThing, at: number): OwnThing {
+  if (thing.looks.length < 2) return thing
+  const { id } = thing.looks[at]
+  return { ...thing, looks: without(thing.looks, at), moves: thing.moves.filter(({ from, to }) => from !== id && to !== id) }
+}
+/** Null if there cannot be such a name. */
+export const named = (name: string) => (name.trim() && [...name.trim()].length <= MOST.name ? name.trim() : null)
+export const renameLook = (thing: OwnThing, at: number, name: string): OwnThing => ({ ...thing, looks: replaced(thing.looks, at, { ...thing.looks[at], name: named(name) ?? thing.looks[at].name }) })
+export function fillUp(thing: OwnThing, at: number, on: boolean): OwnThing {
+  const { by: _, ...look } = thing.looks[at]
+  return { ...thing, looks: replaced(thing.looks, at, on ? { ...look, by: "fill" } : look) }
+}
+
+/** Between two looks, or played by itself. It begins with the picture that is there before it. */
+export function addMove(thing: OwnThing, between?: readonly [from: string, to: string]): OwnThing {
+  if (thing.moves.length >= MOST.moves || (between && thing.moves.some(({ from, to }) => from === between[0] && to === between[1]))) return thing
+  const before = thing.looks.find(({ id }) => id === between?.[0]) ?? thing.looks[0]
+  const pieces = before.pieces.map((piece) => ({ ...piece, frames: [piece.frames[0]] }))
+  return { ...thing, moves: [...thing.moves, { id: freeId(thing.moves, "move"), ...(between && { from: between[0], to: between[1] }), pieces }] }
+}
+export const dropMove = (thing: OwnThing, at: number): OwnThing => ({ ...thing, moves: without(thing.moves, at) })
+
+/* Colours. */
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+/** The letter of the new one, too. */
+export function addColor(thing: OwnThing, pair: readonly [string, string]): [OwnThing, string] | null {
+  const letter = [...LETTERS].find((letter) => !(letter in thing.colors))
+  return letter && Object.keys(thing.colors).length < MOST.colors ? [{ ...thing, colors: { ...thing.colors, [letter]: [...pair] } }, letter] : null
+}
+export const colorsAt = (thing: OwnThing, look: number | null): OwnColors => ({ ...thing.colors, ...(look === null ? {} : thing.looks[look]?.colors) })
+/** With a `look` only that one has it. */
+export function setColor(thing: OwnThing, letter: string, pair: readonly [string, string], look: number | null = null): OwnThing {
+  if (look === null) return { ...thing, colors: { ...thing.colors, [letter]: [...pair] } }
+  return { ...thing, looks: replaced(thing.looks, look, { ...thing.looks[look], colors: { ...thing.looks[look].colors, [letter]: [...pair] } }) }
+}
+/** What was painted with it is empty now. */
+export function dropColor(thing: OwnThing, letter: string): OwnThing {
+  const wiped = (art: string[]) => art.map((line) => line.replaceAll(letter, "."))
+  const clean = <T extends { pieces: OwnPiece[] }>(part: T): T => ({ ...part, pieces: part.pieces.map((piece) => ({ ...piece, frames: piece.frames.map(wiped), ...(piece.lying && { lying: wiped(piece.lying) }) })) })
+  const rest = (colors: OwnColors) => Object.fromEntries(Object.entries(colors).filter(([other]) => other !== letter))
+  return { ...thing, colors: rest(thing.colors), looks: thing.looks.map((look) => ({ ...clean(look), ...(look.colors && { colors: rest(look.colors) }) })), moves: thing.moves.map(clean) }
+}
+
+/** There is always one part. */
+export const togglePart = (thing: OwnThing, part: Part): OwnThing => {
+  const parts = thing.parts.includes(part) ? thing.parts.filter((other) => other !== part) : [...thing.parts, part]
+  return parts.length ? { ...thing, parts } : thing
+}
+
+/* What to begin with. */
+
+export const blank = (): OwnThing => ({
+  format: 1,
+  name: "Новая вещь",
+  parts: ["top"],
+  colors: { a: ["#f5d90a", "#f5d90a"], b: ["#da2f35", "#da2f35"], x: ["#000000", "#a1a1a1"], w: ["#ffffff", "#ffffff"] },
+  looks: [{ id: "usual", name: "Обычный", pieces: [{ on: "head", x: 0, y: 0, frames: [[]] }] }],
+  moves: [],
+})
+/** The letters are those of desks.ts. */
+export const blankDesk = (): OwnThing => ({
+  format: 1,
+  name: "Новая клавиатура",
+  parts: ["desk"],
+  colors: { o: ["#171717", "#454545"], k: ["#454545", "#666666"], K: ["#8f8f8f", "#a1a1a1"], P: ["#ff990a", "#ff990a"] },
+  looks: [{ id: "usual", name: "Обычный", pieces: [] }],
+  moves: [],
+})
+
+/** The app's things that are pictures and nothing else. */
+export const SIMPLE = (Object.keys(THINGS) as ThingId[]).filter((id) => {
+  const thing: Thing = THINGS[id]
+  return thing instanceof OnHead || thing instanceof OnNeck
+})
+export function copyOf(id: ThingId): OwnThing {
+  const thing: Thing = THINGS[id]
+  const neck = thing instanceof OnNeck
+  const drawn = (lies: boolean) => {
+    let got: { art: Art; x: number; y: number } | null = null
+    // Room enough for all of it.
+    const pose: Pose = { left: 0, top: 0, desk: ROWS, lies }
+    thing.draw((art, x, y) => (got = { art, x, y }), pose)
+    return got as unknown as { art: Art; x: number; y: number }
+  }
+  const { art, x, y } = drawn(false)
+  const piece: OwnPiece = { on: neck ? "neck" : "head", x, y: y - (neck ? NECK : 0), frames: [[...art]], ...(neck && { lying: [...drawn(true).art] }) }
+  const letters = [...new Set([...art, ...(piece.lying ?? [])].join("").replaceAll(".", ""))]
+  const inks = (dye: Dye) => Object.fromEntries(Object.entries(dye).filter(([letter]) => letters.includes(letter)).map(([letter, [dark, light]]) => [letter, [dark, light] as [string, string]]))
+  return {
+    format: 1,
+    name: `${thing.title}, копия`,
+    parts: [neck ? "neck" : "top"],
+    colors: Object.fromEntries(letters.map((letter) => [letter, inkOf(letter)])),
+    looks: [{ id: "usual", name: thing.plain ?? "Обычный", pieces: [piece] }, ...Object.entries(thing.variants).map(([id, { title, dye }]) => ({ id, name: title, pieces: [piece], colors: inks(dye) }))],
+    moves: [],
+  }
+}
+
+/* What was done, to go back. */
+
+export interface History {
+  past: readonly OwnThing[]
+  now: OwnThing
+  future: readonly OwnThing[]
+}
+const REMEMBERS = 200
+export const begin = (now: OwnThing): History => ({ past: [], now, future: [] })
+/** `same`: it goes on with the last step, as a stroke does. */
+export const did = ({ past, now }: History, next: OwnThing, same = false): History => ({ past: same && past.length ? past : [...past, now].slice(-REMEMBERS), now: next, future: [] })
+export const undo = ({ past, now, future }: History): History => (past.length ? { past: past.slice(0, -1), now: past.at(-1)!, future: [now, ...future] } : { past, now, future })
+export const redo = ({ past, now, future }: History): History => (future.length ? { past: [...past, now], now: future[0], future: future.slice(1) } : { past, now, future })

@@ -138,6 +138,30 @@ button:enabled:hover {
   border-color: var(--muted);
 }
 
+/* One that chooses a file. */
+.button {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 10px;
+  background: var(--card);
+}
+
+.button:hover {
+  border-color: var(--muted);
+}
+
+.button:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.tile.pick {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
 /* A press is felt at once and let go softly. */
 button:enabled:active {
   scale: 0.95;

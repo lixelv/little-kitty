@@ -1,0 +1,3903 @@
+[
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -6,
+      "frames": [
+       [
+        "b....",
+        ".....",
+        "...aa",
+        "....a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -5,
+      "frames": [
+       [
+        "aaa",
+        "aba",
+        "aaa"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -5,
+      "frames": [
+       [
+        "bbb",
+        "b.b",
+        "bbb"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": -2,
+      "y": -10,
+      "frames": [
+       [
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbaaabbbbbbbbbbbbbb",
+        "bbbbba.abbbbbbbbbbbbbb",
+        "bbbbbaaabbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbbbbbbbb"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -5,
+      "frames": [
+       [
+        "..",
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a",
+        ".."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 8,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": -3,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "neck"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     },
+     {
+      "on": "neck",
+      "x": 6,
+      "y": 2,
+      "frames": [
+       [
+        "."
+       ],
+       [
+        "b"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "neck"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     },
+     {
+      "on": "neck",
+      "x": 6,
+      "y": 2,
+      "frames": [
+       [
+        "b"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "neck"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ],
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     },
+     {
+      "on": "neck",
+      "x": 6,
+      "y": 2,
+      "frames": [
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "."
+       ],
+       [
+        "b"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "paws"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "paw-right",
+      "x": 0,
+      "y": -17,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "paws"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "paw-right",
+      "x": 0,
+      "y": -17,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "paws"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "paw-right",
+      "x": 0,
+      "y": -17,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ],
+      "behind": true
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "paws"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": []
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top",
+   "neck"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     },
+     {
+      "on": "neck",
+      "x": 6,
+      "y": 2,
+      "frames": [
+       [
+        "a."
+       ]
+      ],
+      "lying": [
+       "ab"
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-2",
+    "name": "Погасла",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": [
+   {
+    "id": "move-1",
+    "from": "usual",
+    "to": "look-2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": [
+   {
+    "id": "move-2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-2",
+    "name": "Погасла",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ],
+    "by": "fill"
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-2",
+    "name": "Погасла",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-3",
+    "name": "Вид 3",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-4",
+    "name": "Вид 4",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-5",
+    "name": "Вид 5",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-6",
+    "name": "Вид 6",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-7",
+    "name": "Вид 7",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-8",
+    "name": "Вид 8",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-9",
+    "name": "Вид 9",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-10",
+    "name": "Вид 10",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-11",
+    "name": "Вид 11",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-12",
+    "name": "Вид 12",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": [
+   {
+    "id": "move-1",
+    "from": "usual",
+    "to": "look-2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-3",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-4",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-5",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-6",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-7",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-8",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-9",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-10",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-11",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-12",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-13",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-14",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-15",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-16",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-17",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-18",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-19",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-20",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-21",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-22",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-23",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "move-24",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ],
+   "c": [
+    "#111111",
+    "#222222"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-2",
+    "name": "Вид 2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "a": [
+      "#333333",
+      "#444444"
+     ]
+    }
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ],
+   "c": [
+    "#111111",
+    "#222222"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "..",
+        ".."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "look-2",
+    "name": "Вид 2",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "..",
+        ".."
+       ]
+      ]
+     }
+    ],
+    "colors": {}
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ],
+   "c": [
+    "#111111",
+    "#222222"
+   ],
+   "d": [
+    "#000000",
+    "#000000"
+   ],
+   "e": [
+    "#000000",
+    "#000000"
+   ],
+   "f": [
+    "#000000",
+    "#000000"
+   ],
+   "g": [
+    "#000000",
+    "#000000"
+   ],
+   "h": [
+    "#000000",
+    "#000000"
+   ],
+   "i": [
+    "#000000",
+    "#000000"
+   ],
+   "j": [
+    "#000000",
+    "#000000"
+   ],
+   "k": [
+    "#000000",
+    "#000000"
+   ],
+   "l": [
+    "#000000",
+    "#000000"
+   ],
+   "m": [
+    "#000000",
+    "#000000"
+   ],
+   "n": [
+    "#000000",
+    "#000000"
+   ],
+   "o": [
+    "#000000",
+    "#000000"
+   ],
+   "p": [
+    "#000000",
+    "#000000"
+   ],
+   "q": [
+    "#000000",
+    "#000000"
+   ],
+   "r": [
+    "#000000",
+    "#000000"
+   ],
+   "s": [
+    "#000000",
+    "#000000"
+   ],
+   "t": [
+    "#000000",
+    "#000000"
+   ],
+   "u": [
+    "#000000",
+    "#000000"
+   ],
+   "v": [
+    "#000000",
+    "#000000"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новогодняя шапка, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -3,
+      "frames": [
+       [
+        "...xxx..",
+        "..xhhxx.",
+        ".xhhhhwx",
+        ".wwwww.."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Шапка выпускника, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "C": [
+    "#666666",
+    "#2e2e2e"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -6,
+      "frames": [
+       [
+        ".....x.....",
+        "...xxCxx...",
+        ".xxCCCCCxx.",
+        "xCCCCqCCCCx",
+        ".xxCCCCCxqx",
+        "...CCCCC.q.",
+        "...CCCCC.qq"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Тыква, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "E": [
+    "#62c073",
+    "#297c3b"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -6,
+      "frames": [
+       [
+        ".....EE....",
+        "..xxxExxx..",
+        ".xQQqQQqQx.",
+        "xQQqQQQqQQx",
+        "xQQqQQQqQQx",
+        ".xQQqQqQQx.",
+        "..QQQQQQQ.."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Ушанка, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "C": [
+    "#666666",
+    "#2e2e2e"
+   ],
+   "g": [
+    "#a1a1a1",
+    "#c9c9c9"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": -1,
+      "y": -4,
+      "frames": [
+       [
+        "....xxxxxxx....",
+        "...xCCCCCCCx...",
+        "..xgggghggggx..",
+        ".xgggghhhggggx.",
+        ".xgggghhhggggx.",
+        ".xggxxxxxxxggx.",
+        "xggx.......xggx",
+        "xggx.......xggx",
+        "xggx.......xggx",
+        ".xx.........xx."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Заячьи ушки, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "f": [
+    "#2e2e2e",
+    "#ffffff"
+   ],
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 2,
+      "y": -7,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xffx.xffx",
+        "xftx.xtfx",
+        "xftx.xtfx",
+        "xftx.xtfx",
+        "xftx.xtfx",
+        "xffx.xffx",
+        ".ff...ff."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Бантик, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -2,
+      "frames": [
+       [
+        ".xx.xx.",
+        "xttxttx",
+        "xtthttx",
+        "xttxttx",
+        ".xx.xx."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Росток, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "E": [
+    "#62c073",
+    "#297c3b"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -4,
+      "frames": [
+       [
+        "EE...EE",
+        "EEE.EEE",
+        ".EExEE.",
+        "...E...",
+        "...E..."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Нимб, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -4,
+      "frames": [
+       [
+        ".qqqqq.",
+        "q.....q",
+        ".QQQQQ."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Мини-котик, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "i": [
+    "#ffffff",
+    "#2e2e2e"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -7,
+      "frames": [
+       [
+        "xx...xx",
+        "xixxxix",
+        "xiiiiix",
+        "xqiiiqx",
+        "xiitiix",
+        ".xiiix.",
+        "xiiiiix",
+        "xixixix"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Мышонок, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "g": [
+    "#a1a1a1",
+    "#c9c9c9"
+   ],
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ],
+   "d": [
+    "#000000",
+    "#171717"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 2,
+      "y": -5,
+      "frames": [
+       [
+        ".gg..gg...",
+        "gttggttg..",
+        ".gggggg...",
+        ".gdggdg..t",
+        ".gggtgg..t",
+        "..gggggtt."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Попугай, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "d": [
+    "#000000",
+    "#171717"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "l": [
+    "#3291ff",
+    "#0070f3"
+   ],
+   "E": [
+    "#62c073",
+    "#297c3b"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -6,
+      "frames": [
+       [
+        "..hhh..",
+        ".hwdhh.",
+        "QQhhhh.",
+        ".hhhllh",
+        ".hhllll",
+        ".hhhllE",
+        "..hh.EE"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Осьминог, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "d": [
+    "#000000",
+    "#171717"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Розовый",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "red",
+    "name": "Красный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#da2f35",
+      "#da2f35"
+     ],
+     "h": [
+      "#f5d90a",
+      "#f5d90a"
+     ]
+    }
+   },
+   {
+    "id": "orange",
+    "name": "Оранжевый",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#ff990a",
+      "#ff990a"
+     ],
+     "h": [
+      "#da2f35",
+      "#da2f35"
+     ]
+    }
+   },
+   {
+    "id": "yellow",
+    "name": "Жёлтый",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#f5d90a",
+      "#f5d90a"
+     ],
+     "h": [
+      "#ff990a",
+      "#ff990a"
+     ]
+    }
+   },
+   {
+    "id": "green",
+    "name": "Зелёный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#62c073",
+      "#62c073"
+     ],
+     "h": [
+      "#297c3b",
+      "#297c3b"
+     ]
+    }
+   },
+   {
+    "id": "blue",
+    "name": "Синий",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#3291ff",
+      "#3291ff"
+     ],
+     "h": [
+      "#0070f3",
+      "#0070f3"
+     ]
+    }
+   },
+   {
+    "id": "ghost",
+    "name": "Призрак",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -5,
+      "frames": [
+       [
+        "...xxxxx...",
+        "..xtttttx..",
+        ".xttttwttx.",
+        ".xtdtttdtx.",
+        ".xttthtttx.",
+        "xttxtttxttx",
+        "xtx.xtx.xtx"
+       ]
+      ]
+     }
+    ],
+    "colors": {
+     "t": [
+      "#ededed",
+      "#ffffff"
+     ],
+     "h": [
+      "#a1a1a1",
+      "#a1a1a1"
+     ]
+    }
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Кактус, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ],
+   "E": [
+    "#62c073",
+    "#297c3b"
+   ],
+   "J": [
+    "#297c3b",
+    "#62c073"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -8,
+      "frames": [
+       [
+        "...t...",
+        "..EJE..",
+        "E.EJE..",
+        "E.EJE.E",
+        "EEEJE.E",
+        "..EJEEE",
+        "..EJE..",
+        ".QQQQQ.",
+        "..QQQ.."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Суши, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "H": [
+    "#ff6166",
+    "#ff6166"
+   ],
+   "J": [
+    "#297c3b",
+    "#62c073"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -4,
+      "frames": [
+       [
+        "..HHHJHHH..",
+        ".HwHHJHHwH.",
+        "HHwHHJHHwHH",
+        "wwwwwJwwwww",
+        ".wwwwJwwww."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Тостер, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "g": [
+    "#a1a1a1",
+    "#c9c9c9"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "C": [
+    "#666666",
+    "#2e2e2e"
+   ],
+   "G": [
+    "#666666",
+    "#8f8f8f"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -8,
+      "frames": [
+       [
+        "..xQQQQQx..",
+        "..QqqqqqQ..",
+        "..QqqqqqQ..",
+        "..QqqqqqQ..",
+        ".xxxxxxxxx.",
+        "xgggggggggx",
+        "xgwggggggCx",
+        "xgwgggggggx",
+        ".GGGGGGGGG."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Венок, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "t": [
+    "#f75f8f",
+    "#f75f8f"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "E": [
+    "#62c073",
+    "#297c3b"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "J": [
+    "#297c3b",
+    "#62c073"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 0,
+      "y": -2,
+      "frames": [
+       [
+        ".....tw......",
+        "..wtEqqEtw...",
+        ".tqqtJJwqqwt.",
+        ".EtwEEJEtwEJ.",
+        "..J...E...J.."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Соломенная шляпа, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": -1,
+      "y": -4,
+      "frames": [
+       [
+        "....xxxxxxx....",
+        "...xqqqqqqqx...",
+        "...xqQqQqQqx...",
+        "...xhhhhhhhx...",
+        ".xxqQqQqQqQqxx.",
+        "xqqqqqqqqqqqqqx",
+        ".xxxxxxxxxxxxx."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Кленовый лист, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 2,
+      "y": -5,
+      "frames": [
+       [
+        "....Q....",
+        ".Q.QQQ.Q.",
+        "QQQQhQQQQ",
+        ".QhQhQhQ.",
+        "..QhhhQ..",
+        ".QQQhQQQ.",
+        "....h...."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Корона, моё",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ],
+   "m": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "l": [
+    "#3291ff",
+    "#0070f3"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 3,
+      "y": -4,
+      "frames": [
+       [
+        "x.x.x.x",
+        "xqxqxqx",
+        "xqqqqqx",
+        "xqqqqqx",
+        "xQmlmQx",
+        ".xxxxx."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Бабочка, моё",
+  "parts": [
+   "neck"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "H": [
+    "#ff6166",
+    "#ff6166"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Красная",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "black-white",
+    "name": "Чёрно-белая",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#ededed",
+      "#454545"
+     ],
+     "H": [
+      "#a1a1a1",
+      "#8f8f8f"
+     ]
+    }
+   },
+   {
+    "id": "pink",
+    "name": "Розовая",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#f75f8f",
+      "#f75f8f"
+     ],
+     "H": [
+      "#da2f35",
+      "#da2f35"
+     ]
+    }
+   },
+   {
+    "id": "yellow",
+    "name": "Жёлтая",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#f5d90a",
+      "#f5d90a"
+     ],
+     "H": [
+      "#ff990a",
+      "#ff990a"
+     ]
+    }
+   },
+   {
+    "id": "green",
+    "name": "Зелёная",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#62c073",
+      "#297c3b"
+     ],
+     "H": [
+      "#297c3b",
+      "#62c073"
+     ]
+    }
+   },
+   {
+    "id": "blue",
+    "name": "Синяя",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        ".xx...xx.",
+        "xhhx.xhhx",
+        "xhhhHhhhx",
+        "xhhx.xhhx",
+        ".xx...xx."
+       ]
+      ],
+      "lying": [
+       "xhhx.xhhx",
+       "xhhhHhhhx",
+       "xhhx.xhhx"
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#3291ff",
+      "#0070f3"
+     ],
+     "H": [
+      "#0070f3",
+      "#3291ff"
+     ]
+    }
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Колокольчик, моё",
+  "parts": [
+   "neck"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "q": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "Q": [
+    "#ff990a",
+    "#ff990a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 2,
+      "y": 0,
+      "frames": [
+       [
+        "xhhhhhhhx",
+        ".xxxqxxx.",
+        "..xqwqx..",
+        "..xqqQx..",
+        ".xqqqQQx.",
+        ".xxxQxxx."
+       ]
+      ],
+      "lying": [
+       "xhhxqxhhx",
+       "..xqwqx..",
+       ".xqqqQQx."
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Шарф, моё",
+  "parts": [
+   "neck"
+  ],
+  "colors": {
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "h": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Красный",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 1,
+      "y": 0,
+      "frames": [
+       [
+        "xhhhhhhhhhx",
+        ".xhhhhhhhx.",
+        "..xxxxhhhx.",
+        ".....xwwwx.",
+        ".....xhhhx.",
+        ".....xwwwx."
+       ]
+      ],
+      "lying": [
+       "xhhhhhhhhhx",
+       ".xhhhhhwwx."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "black-white",
+    "name": "Чёрно-белый",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 1,
+      "y": 0,
+      "frames": [
+       [
+        "xhhhhhhhhhx",
+        ".xhhhhhhhx.",
+        "..xxxxhhhx.",
+        ".....xwwwx.",
+        ".....xhhhx.",
+        ".....xwwwx."
+       ]
+      ],
+      "lying": [
+       "xhhhhhhhhhx",
+       ".xhhhhhwwx."
+      ]
+     }
+    ],
+    "colors": {
+     "h": [
+      "#ededed",
+      "#2e2e2e"
+     ],
+     "w": [
+      "#000000",
+      "#ffffff"
+     ]
+    }
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая клавиатура",
+  "parts": [
+   "desk"
+  ],
+  "colors": {
+   "o": [
+    "#171717",
+    "#454545"
+   ],
+   "k": [
+    "#454545",
+    "#666666"
+   ],
+   "K": [
+    "#8f8f8f",
+    "#a1a1a1"
+   ],
+   "P": [
+    "#ff990a",
+    "#ff990a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": []
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Новая вещь",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Обычный",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ }
+]

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
@@ -11,6 +12,7 @@ import { know } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
+import { OfferPage, ThingPage, Things, type Offer } from "./things"
 import { Tiles } from "./tiles"
 import { TriggerPage, Triggers } from "./triggers"
 import { useAppState } from "./use-app-state"
@@ -21,7 +23,7 @@ const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…
 
 const SIZES: Record<Size, string> = { small: "маленький", normal: "обычный", large: "большой" }
 
-type Page = "main" | "when" | "triggers" | "trigger" | "more"
+type Page = "main" | "when" | "triggers" | "trigger" | "things" | "thing" | "offer" | "more"
 
 /** The trigger whose page it is: null is a new one. */
 interface AtTrigger {
@@ -48,6 +50,10 @@ export function Settings() {
   const [at, setAt] = useState<AtTrigger>({ id: null, from: "triggers" })
   /** Something there is not saved; "asked": and the user has been told so. */
   const [draft, setDraft] = useState<boolean | "asked">(false)
+  /** The thing whose page it is. */
+  const [thing, setThing] = useState<OwnId | null>(null)
+  /** What came in a file. */
+  const [offer, setOffer] = useState<(Offer & { text: string }) | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   /** What was just chosen: shown at once, until the app has it. */
   const [ahead, setAhead] = useState<Config | null>(null)
@@ -69,6 +75,35 @@ export function Settings() {
     setAt(to)
     go("trigger")
   }
+
+  const look = async (coming: Promise<string | null>) => {
+    try {
+      const text = await coming
+      if (text === null) return
+      const offer = await invoke<Offer>("look_at_kitty", { text })
+      // Another page would lose what is written on this one.
+      if (writing.current) throw "Сначала сохрани триггер или выйди из него, потом открой файл ещё раз."
+      setOffer({ ...offer, text })
+      go("offer")
+      setFailure(null)
+    } catch (e) {
+      setFailure(String(e))
+    }
+  }
+  const writing = useRef(false)
+  writing.current = draft !== false
+  const looking = useRef(look)
+  looking.current = look
+  // A file that was opened with the app, and one that is dropped here.
+  useEffect(() => {
+    const opened = () => void looking.current(invoke<string | null>("opened_kitty"))
+    const heard = [
+      listen("kitty", opened),
+      listen<{ paths: string[] }>("tauri://drag-drop", ({ payload: { paths } }) => paths.length > 0 && void looking.current(invoke<string>("read_kitty", { file: paths[0] }))),
+    ]
+    void heard[0].then(opened)
+    return () => heard.forEach((listening) => void listening.then((stop) => stop()))
+  }, [])
 
   const prizes = state?.prizes
   const progress = state?.progress
@@ -212,6 +247,65 @@ export function Settings() {
       </main>
     )
 
+  if (page === "things")
+    return (
+      <main key={page} className="page">
+        {back("Мои вещи")}
+        {notices}
+        <fieldset disabled={configError !== null}>
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => (setThing(id), go("thing"))} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+        </fieldset>
+      </main>
+    )
+
+  if (page === "thing" && thing)
+    return (
+      <main key={thing} className="page">
+        {back(state.things[thing]?.name ?? "", "things")}
+        {notices}
+        <fieldset disabled={configError !== null}>
+          <ThingPage
+            id={thing}
+            things={state.things}
+            rules={config.accessories}
+            triggers={state.triggers}
+            system={system}
+            onWhen={() => {
+              setAt({ id: null, from: "when", wearer: thing })
+              go("when")
+            }}
+            onDeleted={() => go("things")}
+            onError={setFailure}
+          />
+        </fieldset>
+      </main>
+    )
+
+  if (page === "offer" && offer)
+    return (
+      <main key={page} className="page">
+        {back("Вещь из файла", "things")}
+        {notices}
+        <fieldset disabled={configError !== null}>
+          <OfferPage
+            offer={offer}
+            triggers={state.triggers}
+            skin={skin}
+            onAdd={() =>
+              invoke<OwnId>("add_kitty", { text: offer.text }).then(
+                (id) => {
+                  setFailure(null)
+                  setThing(id)
+                  go("thing")
+                },
+                (e) => setFailure(String(e)),
+              )
+            }
+          />
+        </fieldset>
+      </main>
+    )
+
   if (page === "more")
     return (
       <main key={page} className="page">
@@ -254,6 +348,9 @@ export function Settings() {
         </Link>
         <Link title="Триггеры" onGo={() => go("triggers")}>
           Открыто приложение, пришло время, села батарея: свои условия для вещей
+        </Link>
+        <Link title="Мои вещи" onGo={() => go("things")}>
+          Нарисовать свою, взять из файла .kitty или отдать другому
         </Link>
         <section>
           <Tiles<Color>

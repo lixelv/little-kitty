@@ -1,0 +1,145 @@
+import { expect, test } from "vitest"
+
+import { frameOf, type CatView } from "../cat/cat-art"
+import { COLS } from "../cat/grid"
+import { stillOf, type OwnThing } from "../cat/own"
+import type { ThingId } from "../cat/things"
+import * as m from "./model"
+
+const LOOK: m.Place = { kind: "looks", index: 0 }
+/** All that is made here: a test of cat-core reads it, too. */
+const made: OwnThing[] = []
+const make = (thing: OwnThing) => (made.push(thing), thing)
+
+const dotted = () => make(m.paint(m.blank(), LOOK, 0, 0, [[8, 6], [9, 6], [9, 7]], "a"))
+const art = (thing: OwnThing, place = LOOK, at = 0, frame = 0) => m.piecesOf(thing, place)[at].frames[frame]
+const cat = (thing: OwnThing, look?: string): CatView => ({ state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: ["my-a"], own: { "my-a": stillOf(thing, look) }, light: false, fire: null })
+
+test("what is painted is where it was painted, and the picture is no larger than it must be", () => {
+  const thing = dotted()
+  expect(art(thing)).toEqual(["aa", ".a"])
+  expect([m.letterAt(thing, LOOK, 0, 0, [9, 7]), m.letterAt(thing, LOOK, 0, 0, [8, 7])]).toEqual(["a", null])
+  expect(frameOf(cat(thing))[7 * COLS + 9]).toBe("#f5d90a")
+  // Up and to the left of what there was, and wiped out again.
+  const more = make(m.paint(thing, LOOK, 0, 0, [[5, 4], [-1, 3], [30, 3]], "b"))
+  expect(art(more)).toEqual(["b....", ".....", "...aa", "....a"])
+  expect(m.paint(more, LOOK, 0, 0, [[5, 4]], null)).toEqual(thing)
+  expect(art(make(m.paint(thing, LOOK, 0, 0, [[8, 6], [9, 6], [9, 7]], null)))).toEqual([])
+})
+
+test("the bucket fills what touches, up to another colour", () => {
+  const ring = m.paint(m.blank(), LOOK, 0, 0, [[5, 5], [6, 5], [7, 5], [5, 6], [7, 6], [5, 7], [6, 7], [7, 7]], "a")
+  expect(art(make(m.fill(ring, LOOK, 0, 0, [6, 6], "b")))).toEqual(["aaa", "aba", "aaa"])
+  expect(art(make(m.fill(ring, LOOK, 0, 0, [5, 5], "b")))).toEqual(["bbb", "b.b", "bbb"])
+  // Nothing around it: the whole canvas but the ring.
+  expect(art(make(m.fill(ring, LOOK, 0, 0, [0, 0], "b")))[6]).toBe("bbbbba.abbbbbbbbbbbbbb")
+})
+
+test("the other side of the face", () => {
+  expect([m.mirrored([8, 3]), m.mirrored([2, 10])]).toEqual([[8, 3], [14, 10]])
+})
+
+test("a frame moves by itself or with the others, and never out of sight", () => {
+  const two = m.addFrame(dotted(), LOOK, 0)
+  const up = make(m.shift(two, LOOK, 0, 1, 0, -1))
+  expect([m.letterAt(up, LOOK, 0, 0, [8, 6]), m.letterAt(up, LOOK, 0, 1, [8, 5])]).toEqual(["a", "a"])
+  expect(art(up, LOOK, 0, 1)).toEqual(["aa", ".a", ".."])
+  const all = make(m.shift(two, LOOK, 0, null, 2, 0))
+  expect([0, 1].map((frame) => m.letterAt(all, LOOK, 0, frame, [10, 6]))).toEqual(["a", "a"])
+  let far = two
+  for (let i = 0; i < 100; i++) far = m.shift(far, LOOK, 0, null, -1, 0)
+  expect(m.letterAt(make(far), LOOK, 0, 0, [0, 6])).toBe("a")
+})
+
+test("frames are added, moved and dropped in all the pieces at once", () => {
+  const pieces = m.addPiece(m.addFrame(dotted(), LOOK, 0), LOOK, "neck")
+  expect(m.piecesOf(pieces, LOOK).map(({ frames }) => frames.length)).toEqual([2, 2])
+  const drawn = make(m.paint(pieces, LOOK, 1, 1, [[8, 20]], "b"))
+  expect(art(m.moveFrame(drawn, LOOK, 1, 0), LOOK, 1, 0)).toEqual(["b"])
+  expect(m.moveFrame(drawn, LOOK, 1, 2)).toBe(drawn)
+  expect(m.framesOf(m.piecesOf(make(m.dropFrame(drawn, LOOK, 0)), LOOK))).toBe(1)
+  let many = drawn
+  for (let i = 0; i < 40; i++) many = m.addFrame(many, LOOK, 0)
+  expect(m.framesOf(m.piecesOf(make(many), LOOK))).toBe(m.MOST.frames)
+  expect(m.dropFrame(m.dropFrame(drawn, LOOK, 0), LOOK, 0).looks[0].pieces[0].frames).toHaveLength(1)
+})
+
+test("a piece hung on something else stays where it is, and its part is taken", () => {
+  const thing = make(m.hangPiece(dotted(), LOOK, 0, "paw-right"))
+  expect(m.letterAt(thing, LOOK, 0, 0, [9, 7])).toBe("a")
+  expect(thing.parts).toEqual(["top", "paws"])
+  expect(make(m.togglePart(thing, "top")).parts).toEqual(["paws"])
+  expect(m.togglePart(m.togglePart(thing, "top"), "paws").parts).toEqual(["paws"])
+  expect(make(m.putBehind(thing, LOOK, 0, true)).looks[0].pieces[0].behind).toBe(true)
+  expect(m.putBehind(m.putBehind(thing, LOOK, 0, true), LOOK, 0, false)).toEqual(thing)
+  expect(make(m.dropPiece(thing, LOOK, 0)).looks[0].pieces).toEqual([])
+})
+
+test("the cat that lies may have a picture of its own", () => {
+  const thing = m.setLying(m.paint(m.addPiece(m.blank(), LOOK, "neck"), LOOK, 1, 0, [[8, 20]], "a"), LOOK, 1, true)
+  const drawn = make(m.paint(thing, LOOK, 1, m.LYING, [[9, 20]], "b"))
+  const { frames, lying } = drawn.looks[0].pieces[1]
+  expect([frames, lying]).toEqual([[["a."]], ["ab"]])
+  expect(m.setLying(drawn, LOOK, 1, false).looks[0].pieces[1].lying).toBeUndefined()
+})
+
+test("looks come and go, and the movements between them with them", () => {
+  const two = m.renameLook(m.addLook(dotted(), 0), 1, " Погасла ")
+  expect(two.looks.map(({ id, name }) => [id, name])).toEqual([["usual", "Обычный"], ["look-2", "Погасла"]])
+  expect(m.renameLook(two, 1, "  ").looks[1].name).toBe("Погасла")
+  const moved = make(m.addMove(m.addMove(two, ["usual", "look-2"]), undefined))
+  expect(moved.moves.map(({ id, from, to }) => [id, from, to])).toEqual([["move-1", "usual", "look-2"], ["move-2", undefined, undefined]])
+  expect(m.addMove(moved, ["usual", "look-2"])).toBe(moved)
+  expect(art(moved, { kind: "moves", index: 0 })).toEqual(["aa", ".a"])
+  expect(make(m.dropLook(moved, 1)).moves.map(({ id }) => id)).toEqual(["move-2"])
+  // The id of one that was dropped is free, that of one that is there is not.
+  const again = m.addLook(m.dropLook(m.addLook(two, 0), 1), 0)
+  expect(new Set(again.looks.map(({ id }) => id)).size).toBe(3)
+  expect(m.dropLook(m.blank(), 0)).toEqual(m.blank())
+  expect(make(m.fillUp(two, 1, true)).looks[1].by).toBe("fill")
+  let many = moved
+  for (let i = 0; i < 40; i++) many = m.addMove(m.addLook(many, 0))
+  expect([make(many).looks.length, many.moves.length]).toEqual([m.MOST.looks, m.MOST.moves])
+})
+
+test("a colour is of the whole thing or of one look, and one that goes leaves nothing behind", () => {
+  const [thing, letter] = m.addColor(dotted(), ["#111111", "#222222"])!
+  expect(letter).toBe("c")
+  const two = make(m.setColor(m.addLook(thing, 0), "a", ["#333333", "#444444"], 1))
+  expect([m.colorsAt(two, 0).a, m.colorsAt(two, 1).a]).toEqual([["#f5d90a", "#f5d90a"], ["#333333", "#444444"]])
+  expect(frameOf(cat(two, "look-2"))[7 * COLS + 9]).toBe("#333333")
+  const without = make(m.dropColor(two, "a"))
+  expect([art(without), without.looks[1].colors]).toEqual([["..", ".."], {}])
+  let many = thing
+  for (let next = m.addColor(many, ["#000000", "#000000"]); next; next = m.addColor(many, ["#000000", "#000000"])) [many] = next
+  expect(Object.keys(make(many).colors)).toHaveLength(m.MOST.colors)
+})
+
+test("a copy of an app's thing looks as that does, sitting and lying", () => {
+  for (const id of m.SIMPLE) {
+    // The nose of who wears antlers is red, and that is no picture; and what one is oneself nobody covers one's eyes with.
+    if (id === "antlers" || id === "scarf") continue
+    const copy = make(m.copyOf(id as ThingId))
+    for (const light of [false, true]) for (const pose of [{}, { state: "rest" as const, since: 100 }]) for (const look of copy.looks) {
+      const style = look.id === "usual" ? id : (`${id}-${look.id}` as ThingId)
+      expect(frameOf({ ...cat(copy, look.id), ...pose, light }), `${style} ${light}`).toEqual(frameOf({ ...cat(copy), wear: [style], light, ...pose }))
+    }
+  }
+  make(m.copyOf("scarf"))
+  make(m.blankDesk())
+})
+
+test("one step back, and forth again; a stroke is one step", () => {
+  const [a, b, c] = [m.blank(), dotted(), m.blankDesk()]
+  const h = m.did(m.did(m.did(m.begin(a), b), c, true), a)
+  expect(m.undo(h).now).toBe(c)
+  expect(m.undo(m.undo(h)).now).toBe(a)
+  expect(m.undo(m.undo(m.undo(h))).now).toBe(a)
+  expect(m.redo(m.undo(h))).toEqual(h)
+  expect(m.did(m.undo(h), b).future).toEqual([])
+})
+
+// The last one: `npx vitest run -u` writes it anew.
+test("whatever is made here cat-core takes", async () => {
+  await expect(`${JSON.stringify(made, null, 1)}\n`).toMatchFileSnapshot("made.json")
+})
