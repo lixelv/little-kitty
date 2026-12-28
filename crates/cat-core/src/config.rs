@@ -289,6 +289,28 @@ impl Config {
         }
     }
 
+    /// Only one thing can be on a part of the body always: when one that is worn always takes a part that it did not have
+    /// `before`, whatever was there gives way. True if anything has.
+    pub fn give_way(&mut self, before: &BTreeMap<OwnId, OwnThing>, now: &BTreeMap<OwnId, OwnThing>) -> bool {
+        let always = TriggerId::from(Event::Always);
+        let mut changed = false;
+        for (id, thing) in now {
+            let new: Vec<Part> = before.get(id).map(|old| thing.parts.iter().filter(|part| !old.parts.contains(part)).copied().collect()).unwrap_or_default();
+            for list in self.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut self.accessories]) {
+                let own = Id::Own(id.clone());
+                if new.is_empty() || !list.iter().any(|rule| rule.id == own && rule.when.contains(&always)) {
+                    continue;
+                }
+                for rule in list.iter_mut().filter(|rule| rule.id != own && rule.id != AccessoryId::None && rule.parts.iter().any(|part| new.contains(part))) {
+                    let had = rule.when.len();
+                    rule.when.retain(|when| *when != always);
+                    changed |= rule.when.len() < had;
+                }
+            }
+        }
+        changed
+    }
+
     /// A thing that has come with its triggers. Under what was there before.
     pub fn add(&mut self, rule: AccessoryRule) {
         self.accessories.retain(|other| other.id != rule.id);
@@ -425,6 +447,46 @@ mod tests {
         config.check().unwrap();
         config.forget(&own);
         assert_eq!(config, before);
+    }
+
+    #[test]
+    fn a_part_has_one_thing_for_always_when_a_thing_grows() {
+        let things = |scarf: &str| -> BTreeMap<OwnId, OwnThing> {
+            [("my-hat", r#"["top"]"#), ("my-scarf", scarf)]
+                .map(|(id, parts)| {
+                    let text = format!(r#"{{ "format": 1, "name": "x", "parts": {parts}, "colors": {{}}, "looks": [{{ "id": "usual", "name": "x" }}] }}"#);
+                    (id.to_owned().try_into().unwrap(), OwnThing::parse(&text).unwrap())
+                })
+                .into()
+        };
+        let (always, winter) = (TriggerId::from(Event::Always), TriggerId::from(Event::Winter));
+        let (small, large) = (things(r#"["neck"]"#), things(r#"["neck", "top"]"#));
+        let mut config = Config::default();
+        config.fit(&small);
+        for rule in config.accessories.iter_mut().filter(|rule| matches!(rule.id, Id::Own(_))) {
+            rule.when = vec![winter.clone(), always.clone()];
+        }
+        config.outfits = vec![Outfit { name: "x".to_owned(), color: config.color, accessories: config.accessories.clone() }];
+        let when = |list: &[AccessoryRule], id: &str| list.iter().find(|rule| rule.id.to_string() == id).unwrap().when.clone();
+        let before = config.clone();
+        // Nothing new, or less than there was.
+        assert!(!config.give_way(&small, &small) && !config.give_way(&large, &small) && !config.give_way(&BTreeMap::new(), &large));
+        assert_eq!(config, before);
+        config.fit(&large);
+        assert!(config.give_way(&small, &large));
+        for list in [&config.accessories, &config.outfits[0].accessories] {
+            assert_eq!(when(list, "my-hat"), [winter.clone()]);
+            assert_eq!(when(list, "my-scarf"), [winter.clone(), always.clone()]);
+            // The crown lies under "none" and is on the head, too; "none" itself and the fire stay.
+            assert!(when(list, "crown").is_empty());
+            assert_eq!((when(list, "none"), when(list, "fire-red")), (vec![always.clone()], vec![always.clone()]));
+        }
+        // One that is not worn always takes nothing from anybody.
+        let mut idle = before;
+        idle.accessories.iter_mut().filter(|rule| rule.id.to_string() == "my-scarf").for_each(|rule| rule.when.clear());
+        idle.outfits.clear();
+        idle.fit(&large);
+        assert!(!idle.give_way(&small, &large));
     }
 
     #[test]

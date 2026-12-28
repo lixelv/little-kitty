@@ -63,7 +63,7 @@ fn renamed(text: &str, names: &BTreeMap<OwnId, OwnId>) -> String {
 }
 
 /// The name that a script gives itself, as it is written there: nothing of a file runs before the user has taken it.
-pub(crate) fn name_of(text: &str) -> Option<String> {
+pub fn name_of(text: &str) -> Option<String> {
     let said = text.split_once("trigger(")?.1.trim_start();
     let quote = said.chars().next().filter(|c| ['"', '\''].contains(c))?;
     said[1..].split_once(quote).map(|(name, _)| name.to_owned()).filter(|name| !name.trim().is_empty())
