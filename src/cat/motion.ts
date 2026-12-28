@@ -112,7 +112,7 @@ export function createMotion() {
     // A key that is held keeps its paw until another one is pressed: then they may have to change, not to cross.
     const since = view.struck?.[0] ?? -Infinity
     const again = since > struck
-    const kept = (!again && view.press !== null && (view.second ?? null) === null && down.find((it) => it.since === since)) || null
+    const kept = (!again && view.press !== null && (view.second ?? null) === null && down.find((it) => it.since === since && it.key === view.press)) || null
     const { places, keys } = pawPlaces(view.press, view.second, stand, kept)
     struck = Math.max(struck, since)
     down = keys.map((it) => ({ ...it, n: 0, since: view.struck?.[it.n] }))

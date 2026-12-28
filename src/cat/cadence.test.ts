@@ -344,3 +344,13 @@ test("a new key may take the paw over, so that they do not cross", () => {
   const draws = page(2500, { events: [[1000, down("KeyA")], [1080, down("KeyD")], [1300, up("KeyA")], [1600, down("KeyP")]] })
   expect(at(draws, 2000).paws).toBe(JSON.stringify(pawPlaces(at(draws, 2000).view.press, at(draws, 2000).view.second).places))
 })
+
+test("two keys pressed at one time: the one that is held is the one that is lit", () => {
+  // The clock of WebKit has whole milliseconds, and after a stall events come together.
+  for (const [a, b] of [["KeyA", "KeyL"], ["KeyL", "KeyA"], ["KeyA", "KeyD"]]) for (const [first, stays] of [[a, b], [b, a]]) {
+    const draws = page(2500, { events: [[1000, down(a)], [1000, down(b)], [1300, up(first)]] })
+    const alone = page(2500, { events: [[1000, down(stays)]] })
+    const lit = (draws: Draw[]) => frameOf({ ...at(draws, 1900).view, tail: "still" }).findIndex((c) => c === "#3291ff")
+    expect(lit(draws), `${a} ${b}, ${first} is up`).toBe(lit(alone))
+  }
+})
