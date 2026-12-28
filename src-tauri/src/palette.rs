@@ -94,7 +94,7 @@ pub fn see(app: &AppHandle, mouse: (f64, f64), pressed: bool) {
     let mut open = lock(&state.open);
     let Some(palette) = open.as_mut() else { return };
     let fresh = pressed && !std::mem::replace(&mut palette.pressed, pressed);
-    let spot = contains(&palette.area, mouse).then(|| ((mouse.0 - palette.area.x) / palette.scale, (mouse.1 - palette.area.y) / palette.scale));
+    let spot = contains(&palette.area, mouse).then_some(((mouse.0 - palette.area.x) / palette.scale, (mouse.1 - palette.area.y) / palette.scale));
     // On the cat its page decides.
     let elsewhere = fresh && spot.is_none() && !contains(&palette.cat, mouse);
     let moved = palette.spot != spot;
