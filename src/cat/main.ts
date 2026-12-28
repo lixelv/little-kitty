@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState } from "../rules"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, worn, type AppState, type TriggerId } from "../rules"
 import { flipped, isAprilFools } from "./april"
 import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
@@ -51,6 +51,8 @@ let palette: { open: boolean; feels: EmotionId | null } = { open: false, feels: 
 let felt = 0
 /** It is heard, if it may be. */
 let purrs = false
+/** What the triggers know to be on the cat. */
+let told = ""
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 
@@ -63,13 +65,15 @@ function hear(news: AppState) {
 
 function draw() {
   if (!state) return
-  const { config, progress, prizes, buds } = state
+  const { config, progress, prizes, buds, orders } = state
   const opened = openedBy(progress, prizes)
-  // Asked every time, so the hat comes at midnight.
-  const active = activeEvents(state.events, today())
-  const accessories = asToday(config.accessories, active, opened)
+  const active = new Set<TriggerId>(shift ? activeEvents([], today()) : state.events)
+  const accessories = asToday(config.accessories, active, opened, orders)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
-  const wear = drawnAs(rules, worn(rules, active, opened), buds, opened, active.has("offline"))
+  const on = worn(rules, active, opened)
+  if (on.join() !== told) void invoke("wears", { things: on })
+  told = on.join()
+  const wear = drawnAs(rules, on, buds, opened)
   const now = performance.now()
   parcel.stick(wear.includes("usb") && state.drive.state !== "none", now)
   const midnight = midnightAt(today())
@@ -77,7 +81,7 @@ function draw() {
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = { ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now, !active.has("offline")), state.media.playback === "paused", now), midnight), now)
+  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)

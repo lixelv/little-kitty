@@ -1,7 +1,6 @@
 import defaults from "@app/accessories.json"
 import type { Accessory } from "@app/cat/cat-art"
-import type { Style } from "@app/cat/things"
-import { asToday, drawnAs, fireOf, worn, type AccessoryId, type AccessoryRule, type EventId, type FireKind, type Part } from "@app/rules"
+import { asToday, drawnAs, fireOf, SIGN_OUT, worn, type AccessoryId, type AccessoryRule, type EventId, type FireKind, type Look, type Part } from "@app/rules"
 import { named } from "@app/settings/names"
 
 /** What a new config.json has: the app reads the same file. */
@@ -17,7 +16,7 @@ export interface Fitting {
   /** These parts were told to have nothing. */
   bare: readonly Part[]
   /** Looks chosen by hand; undefined is the first one. */
-  looks: Partial<Record<AccessoryId, { style?: Style }>>
+  looks: Partial<Record<AccessoryId, { style?: Look }>>
 }
 export const fittingOf = (events: Iterable<EventId>): Fitting => ({ events: [...events], picked: [], bare: [], looks: {} })
 
@@ -45,12 +44,12 @@ export function turn(fitting: Fitting, event: EventId, on: boolean): Fitting {
   return { ...free(now, brings.flatMap(({ parts }) => parts)), looks }
 }
 
-export const setLook = (fitting: Fitting, id: AccessoryId, style?: Style): Fitting => ({ ...fitting, looks: { ...fitting.looks, [id]: { style } } })
+export const setLook = (fitting: Fitting, id: AccessoryId, style?: Look): Fitting => ({ ...fitting, looks: { ...fitting.looks, [id]: { style } } })
 
 export interface Outfit {
   /** What is on, as the rules call it, and how each thing looks now. */
   on: AccessoryId[]
-  styles: Partial<Record<AccessoryId, Style>>
+  styles: Partial<Record<AccessoryId, Look>>
   wear: Accessory[]
   /** How it burns. */
   kind: FireKind | null
@@ -60,7 +59,7 @@ export interface Outfit {
 
 const END = RULES.findIndex(({ id }) => id === "none")
 /** The later its event was turned on, the higher a thing is; but AirPods are always over the headphones, as in the app. */
-const turnedOn = ({ id, when }: AccessoryRule, events: readonly EventId[]) => (id === "airpods" ? Infinity : Math.max(...when.map((event) => (event === "always" ? -1 : events.indexOf(event))), -1))
+const turnedOn = ({ id, when }: AccessoryRule, events: readonly EventId[]) => (id === "airpods" ? Infinity : Math.max(...when.map((event) => (event === "always" ? -1 : (events as readonly string[]).indexOf(event))), -1))
 
 export function outfit({ events, picked, bare, looks }: Fitting): Outfit {
   const active = new Set<EventId>(["always", ...events])
@@ -68,7 +67,7 @@ export function outfit({ events, picked, bare, looks }: Fitting): Outfit {
     .filter(({ id, parts }) => !picked.includes(id) && !share(parts, bare))
     .sort((a, b) => turnedOn(b, events) - turnedOn(a, events) || 0)
   const list = [...picked.map((id): AccessoryRule => ({ ...ruleOf(id), when: ["always", ...ruleOf(id).when] })), ...own]
-  const rules = asToday(list, active).map((rule) => {
+  const rules = asToday(list, active, undefined, active.has("offline") ? SIGN_OUT : undefined).map((rule) => {
     const look = looks[rule.id]
     return look ? { ...rule, style: look.style } : rule
   })
@@ -78,7 +77,7 @@ export function outfit({ events, picked, bare, looks }: Fitting): Outfit {
   return {
     on,
     styles: Object.fromEntries(rules.map(({ id, style }) => [id, style])),
-    wear: drawnAs(rules, on, "both", undefined, active.has("offline")),
+    wear: drawnAs(rules, on, "both", undefined),
     kind: fireOf(on),
     names: names.join(", ").replace(/, ([^,]*)$/, " и $1") || "ничего",
   }

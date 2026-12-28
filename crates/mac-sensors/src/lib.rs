@@ -18,7 +18,7 @@ mod shots;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, RunningApp, Sensors, Shows, Signal, Source};
+use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Clock, Event, InputEvent, Player, RunningApp, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
 pub use clipboard::{drag_file, drag_out, drag_picture};
@@ -80,6 +80,10 @@ impl Sensors for MacSensors {
         }
         focus::forget();
         false
+    }
+
+    fn now(&self) -> Clock {
+        apps::now()
     }
 
     fn apps(&self) -> Apps {

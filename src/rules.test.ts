@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import dates from "../crates/cat-core/src/triggers/dates.json"
 import list from "./accessories.json"
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, SEASONS, type AccessoryRule, type EventId, type Prize, type Progress } from "./rules"
+import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, SEASONS, type AccessoryRule, type EventId, type Prize, type Progress, type TriggerId } from "./rules"
 
 const rules: AccessoryRule[] = [
   { id: "airpods", parts: ["ears"], when: ["airpods-connected"] },
@@ -32,6 +32,23 @@ test("every day is in one season", () => {
 // The app itself goes by its Lua triggers, and they are tested with the same table.
 test("the calendar is the one of the app", () => {
   for (const [day, on] of dates as [string, string[]][]) expect([...activeEvents([], new Date(`${day}T12:00`))].sort(), day).toEqual(["always", ...on].sort())
+})
+
+test("what a trigger has ordered goes before what was chosen, but not before what is locked", () => {
+  const list: AccessoryRule[] = [{ id: "octopus", parts: ["top"], when: ["my-lamp", "winter"], style: "blue", styles: { winter: "red", "my-lamp": "pink" } }]
+  const look = (active: TriggerId[], ordered?: string, opened = (_: string) => true) => asToday(list, new Set(active), opened, ordered ? { octopus: { look: ordered, fill: null, play: null } } : {})[0].style
+  expect(look(["winter"])).toBe("red")
+  // The user's own trigger counts before the app's.
+  expect(look(["winter", "my-lamp"])).toBe("pink")
+  expect(look(["winter", "my-lamp"], "green")).toBe("green")
+  expect(look(["winter"], "green", (id) => id !== "octopus-green")).toBe("red")
+})
+
+test("the sign of the network is out while it is told so", () => {
+  const list: AccessoryRule[] = [{ id: "wifi", parts: ["top"], when: ["offline"] }]
+  const drawn = (look: string) => drawnAs(asToday(list, new Set<TriggerId>(["offline"]), undefined, { wifi: { look, fill: null, play: null } }), ["wifi"])
+  expect(drawn("off")).toEqual(["wifi-off"])
+  expect(drawn("back")).toEqual(["wifi"])
 })
 
 test("nothing under `none` is worn, and the crown is once it is above", () => {

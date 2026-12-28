@@ -1,5 +1,5 @@
-import { isThing, type Style } from "../cat/things"
-import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type EventId, type Outfit, type Part } from "../rules"
+import { isThing } from "../cat/things"
+import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type Look, type Outfit, type Part, type TriggerId } from "../rules"
 
 /* What the settings do to config.json. Each gives a new copy. */
 
@@ -10,13 +10,13 @@ export function move(rules: readonly AccessoryRule[], from: number, to: number):
 }
 
 const shares = (a: AccessoryRule, b: AccessoryRule) => a.id !== b.id && b.id !== "none" && a.parts.some((part) => b.parts.includes(part))
-const never = (rule: AccessoryRule, event: EventId): AccessoryRule => ({ ...rule, when: rule.when.filter((e) => e !== event) })
+const never = (rule: AccessoryRule, event: TriggerId): AccessoryRule => ({ ...rule, when: rule.when.filter((e) => e !== event) })
 
 /** Only one thing can be on a part of the body always: whatever was there gives way. */
 const wearAlways = (rules: readonly AccessoryRule[], rule: AccessoryRule): AccessoryRule[] =>
   rules.map((r) => (r === rule ? { ...r, when: [...never(r, "always").when, "always"] } : shares(rule, r) ? never(r, "always") : r))
 
-export function toggleEvent(rules: readonly AccessoryRule[], id: AccessoryId, event: EventId): AccessoryRule[] {
+export function toggleEvent(rules: readonly AccessoryRule[], id: AccessoryId, event: TriggerId): AccessoryRule[] {
   const rule = rules.find((r) => r.id === id)
   if (!rule || id === "none") return [...rules]
   if (!rule.when.includes(event) && event === "always") return wearAlways(rules, rule)
@@ -38,13 +38,13 @@ export function choose(rules: readonly AccessoryRule[], part: Part, id: Accessor
   const picked = wearAlways(rules, rules.find((r) => r.id === id)!)
   const at = picked.findIndex((r) => r.id === id)
   // Under `none` nothing is worn: it comes up, over what only a season brings, but not over the holidays and music.
-  const seasonal = (r: AccessoryRule) => shares(picked[at], r) && r.when.length > 0 && r.when.every((event) => SEASONS.includes(event))
+  const seasonal = (r: AccessoryRule) => shares(picked[at], r) && r.when.length > 0 && r.when.every((event) => (SEASONS as readonly TriggerId[]).includes(event))
   const to = picked.findIndex((r) => r.id === "none" || seasonal(r))
   return to >= 0 && at > to ? move(picked, at, to) : picked
 }
 
 /** How a thing looks on such a day, or as a rule. The same look as usual is no look of its own. */
-export function setStyle(rules: readonly AccessoryRule[], id: AccessoryId, look?: Style, day?: EventId): AccessoryRule[] {
+export function setStyle(rules: readonly AccessoryRule[], id: AccessoryId, look?: Look, day?: TriggerId): AccessoryRule[] {
   return rules.map((rule) => {
     if (rule.id !== id) return rule
     const { style, styles, ...rest } = rule

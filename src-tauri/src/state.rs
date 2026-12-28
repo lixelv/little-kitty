@@ -1,13 +1,14 @@
 //! What the app knows: the settings and the system's events. The pages are told when something changes.
 use std::cell::Cell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Media, MediaTracker, Outage, PRIZES, Prize, ProgressStore, Sensors,
-    Signals, Stick,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, InputEvent, Media, MediaTracker, Orders, Outage, Outcome, PRIZES,
+    Prize, ProgressStore, Question, Sensors, Signals, Stick, TriggerId, TriggerView, app_things,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -32,7 +33,11 @@ const POLL: Duration = Duration::from_secs(1);
 pub struct AppState {
     config: Config,
     config_error: Option<String>,
-    events: Vec<Event>,
+    /// The ids of the triggers that are on.
+    events: Vec<TriggerId>,
+    triggers: Vec<TriggerView>,
+    /// What triggers have told the things.
+    orders: BTreeMap<String, Orders>,
     media: Media,
     clip: Clip,
     /// A screenshot is saved only after a few seconds.
@@ -63,7 +68,8 @@ struct Opened {
 /// What the sensors said last.
 #[derive(Default)]
 struct Seen {
-    events: Vec<Event>,
+    /// None until the system has been asked: a guess would look like news to the triggers.
+    facts: Option<Facts>,
     media: Media,
     buds: Buds,
     bluetooth: Bluetooth,
@@ -84,6 +90,12 @@ pub struct Core {
     /// The last screenshot, for as long as the cat holds it.
     shot: Mutex<Option<PathBuf>>,
     signals: Mutex<Signals>,
+    engine: Engine,
+    /// What the triggers said last; None until they have said anything.
+    outcome: Mutex<Option<Outcome>>,
+    answered: Condvar,
+    /// The things that the page has put on the cat.
+    worn: Mutex<BTreeSet<String>>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
@@ -96,7 +108,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore) -> Core {
+    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine) -> Core {
         Core {
             store: Mutex::new(store),
             progress: Mutex::new(progress),
@@ -105,6 +117,10 @@ impl Core {
             clip: Mutex::default(),
             shot: Mutex::default(),
             signals: Mutex::default(),
+            engine,
+            outcome: Mutex::default(),
+            answered: Condvar::new(),
+            worn: Mutex::default(),
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
@@ -127,12 +143,14 @@ impl Core {
             Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
         };
         let drive = lock(&self.signals).drive;
+        let Outcome { triggers, orders, .. } = lock(&self.outcome).clone().unwrap_or_default();
         let seen = lock(&self.seen);
         AppState {
             config,
             config_error,
-            // At once, not when the system is asked next.
-            events: seen.events.iter().copied().chain((drive.state != Stick::None).then_some(Event::Drive)).collect(),
+            events: triggers.iter().filter(|trigger| trigger.on).map(|trigger| trigger.id.clone()).collect(),
+            triggers,
+            orders,
             media: seen.media,
             clip: lock(&self.clip).clip(),
             shots_wait: seen.shots_wait,
@@ -148,6 +166,39 @@ impl Core {
             prizes: PRIZES,
         }
     }
+}
+
+/// How long a page waits for the triggers' first word: without it the cat would have nothing on.
+const FIRST: Duration = Duration::from_secs(2);
+
+/// For a page that has just opened.
+pub fn first(app: &AppHandle) -> AppState {
+    let core = app.state::<Core>();
+    drop(core.answered.wait_timeout_while(lock(&core.outcome), FIRST, |outcome| outcome.is_none()));
+    core.state()
+}
+
+/// The triggers have something new to say.
+pub fn answer(app: &AppHandle, outcome: Outcome) {
+    let core = app.state::<Core>();
+    *lock(&core.outcome) = Some(outcome);
+    core.answered.notify_all();
+    tell(app);
+}
+
+/// The page has dressed the cat.
+pub fn wears(app: &AppHandle, things: BTreeSet<String>) {
+    let core = app.state::<Core>();
+    *lock(&core.worn) = things;
+    ask(&core);
+}
+
+/// Asks the triggers how things are now. They answer on a thread of their own.
+fn ask(core: &Core) {
+    let Some(mut facts) = lock(&core.seen).facts.clone() else { return };
+    facts.drive = lock(&core.signals).drive.state != Stick::None;
+    facts.worn = lock(&core.worn).clone();
+    core.engine.see(Question { facts, off: core.config().triggers_off, things: app_things() });
 }
 
 /// Tells the pages, the window and the menu, if there is something new.
@@ -264,7 +315,9 @@ pub fn install(app: &AppHandle) {
 }
 
 pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
-    let saved = lock(&app.state::<Core>().store).save(config);
+    let core = app.state::<Core>();
+    let saved = lock(&core.store).save(config);
+    ask(&core);
     // Told after a failure too: it may have found the file broken.
     tell(app);
     saved
@@ -314,8 +367,10 @@ pub fn shot(app: &AppHandle) -> Option<PathBuf> {
 pub fn listen(app: &AppHandle) {
     let (app, shots) = (app.clone(), app.clone());
     SENSORS.start_signals(Arc::new(move |signal| {
-        let news = lock(&app.state::<Core>().signals).hear(signal);
+        let core = app.state::<Core>();
+        let news = lock(&core.signals).hear(signal);
         if news {
+            ask(&core);
             tell(&app);
         }
     }));
@@ -381,7 +436,6 @@ pub fn watch(app: AppHandle) {
             let config = core.config();
             let ignore = config.audio.ignore.clone();
             let apps = SENSORS.audio_apps();
-            let mut events = Vec::new();
             let player = if audio.asks(&apps, &ignore) {
                 SENSORS.player()
             } else {
@@ -391,25 +445,32 @@ pub fn watch(app: AppHandle) {
             let now = start.elapsed();
             let shows = audio.update(&apps, player.as_ref(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
             let media = audio.see(shows, now);
-            events.extend(media.events());
             let may_purr = config.may_purr(media, &apps);
             if !may_purr {
                 purr::set(&app, false);
             }
             let buds = SENSORS.airpods();
-            if buds.is_some() {
-                events.push(Event::AirpodsConnected);
-            }
-            if SENSORS.focus(config.accessories.iter().any(|rule| rule.when.iter().any(|id| *id == Event::Focus))) {
-                events.push(Event::Focus);
-            }
+            let can = |event| SENSORS.supported().contains(&event);
+            // Only while something is worn for it.
+            let wanted = {
+                let outcome = lock(&core.outcome);
+                config.accessories.iter().flat_map(|rule| &rule.when).any(|id| outcome.as_ref().is_some_and(|outcome| outcome.reads_focus.contains(id)))
+            };
+            let focus = SENSORS.focus(wanted);
             let online = lock(&core.signals).online;
-            if outage.see(online, now) {
-                events.push(Event::Offline);
-            }
+            let facts = Facts {
+                online: !outage.see(online, now),
+                media,
+                apps: SENSORS.apps(),
+                battery: SENSORS.battery(),
+                locked: SENSORS.locked(),
+                airpods: can(Event::AirpodsConnected).then_some(buds.is_some()),
+                focus: (wanted && can(Event::Focus)).then_some(focus),
+                ..Facts::default()
+            };
             let input_allowed = SENSORS.input_allowed();
             *lock(&core.seen) = Seen {
-                events,
+                facts: Some(facts),
                 media,
                 buds: buds.unwrap_or_default(),
                 bluetooth: SENSORS.bluetooth(),
@@ -418,6 +479,7 @@ pub fn watch(app: AppHandle) {
                 shots_wait: SENSORS.shots_wait(),
                 may_purr,
             };
+            ask(&core);
             if input_allowed && !listening {
                 let handle = app.clone();
                 let scrolled = Cell::new(None::<Instant>);

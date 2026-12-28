@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 
-use cat_core::{Apps, Battery, RunningApp};
+use cat_core::{Apps, Battery, Clock, RunningApp};
 use objc2::rc::autoreleasepool;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
@@ -33,6 +33,27 @@ fn text(info: &Info, key: &str) -> Option<String> {
 
 fn id(app: &NSRunningApplication) -> Option<String> {
     Some(app.bundleIdentifier()?.to_string())
+}
+
+pub fn now() -> Clock {
+    // SAFETY: both only fill what they are given, and a struct of zeros is a time like any other.
+    let now = unsafe {
+        let mut now: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut now);
+        now
+    };
+    let whole = |n: i32| u32::try_from(n).unwrap_or(0);
+    Clock {
+        year: now.tm_year + 1900,
+        month: whole(now.tm_mon + 1),
+        day: whole(now.tm_mday),
+        hour: whole(now.tm_hour),
+        minute: whole(now.tm_min),
+        second: whole(now.tm_sec),
+        // There Sunday is 0.
+        weekday: whole((now.tm_wday + 6) % 7 + 1),
+        uptime: 0.,
+    }
 }
 
 /// Those with an icon in the Dock.
@@ -110,6 +131,8 @@ mod tests {
     #[test]
     fn the_system_can_be_asked() {
         apps();
+        let now = now();
+        assert!(now.year > 2025 && (1..=12).contains(&now.month) && (1..=7).contains(&now.weekday) && now.hour < 24);
         assert!(installed().iter().any(|app| app.id == "com.apple.finder" || app.id.starts_with("com.apple.")));
         assert!(battery().is_none_or(|battery| (0. ..=1.).contains(&battery.level)));
     }

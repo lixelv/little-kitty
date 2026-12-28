@@ -1,9 +1,8 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from "react"
 import { flushSync } from "react-dom"
 
-import type { Style } from "../cat/things"
 import type { Skin } from "../cat/coats"
-import { asToday, drawnAs, fireIn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type EventId, type Opened, type PrizeId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type EventId, type Look, type Opened, type PrizeId, type TriggerId } from "../rules"
 import { move, setStyle, toggleEvent } from "./edit"
 import { EVENTS, looksOf, nameOf } from "./names"
 import { Preview } from "./preview"
@@ -17,7 +16,7 @@ interface Props {
   supported: EventId[]
   worn: AccessoryId[]
   /** The conditions that hold. */
-  active: ReadonlySet<EventId>
+  active: ReadonlySet<TriggerId>
   buds: Buds
   bluetooth: Bluetooth
   opened: Opened
@@ -40,7 +39,7 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
   /** The one whose conditions are shown. */
   const [open, setOpen] = useState<AccessoryId | null>(null)
   /** The day whose look is chosen; undefined is any other. */
-  const [day, setDay] = useState<EventId>()
+  const [day, setDay] = useState<TriggerId>()
   const shown = drag?.rules ?? rules
   const end = shown.findIndex((r) => r.id === "none")
   const sliding = useSliding(list, shown.map((r) => r.id).join())
@@ -87,7 +86,7 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
   const more = (rule: AccessoryRule) => {
     const looks = looksOf(rule.id)
     // One condition needs no look of its own, unless it has one already.
-    const days = ownDays(rule).filter((event) => supported.includes(event) && (rule.when.length > 1 || rule.styles?.[event] !== undefined))
+    const days = ownDays(rule).filter((event) => (isOwn(event) || supported.includes(event)) && (rule.when.length > 1 || rule.styles?.[event] !== undefined))
     const on = days.find((event) => event === day)
     const look = lookOn(rule, on, opened)
     return (
@@ -106,13 +105,13 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
             {[undefined, ...days].map((event) => (
               <label key={event ?? ""}>
                 <input type="radio" name={`day-${rule.id}`} checked={on === event} onChange={() => setDay(event)} />
-                {event ? EVENTS[event] : "Обычно"}
+                {event ? (isOwn(event) ? event : EVENTS[event]) : "Обычно"}
               </label>
             ))}
           </div>
         )}
         {looks.length > 0 && (
-          <Tiles<Style | "">
+          <Tiles<Look | "">
             label="Вид"
             name={`style-${rule.id}`}
             // A locked one, from an older version, is worn as the plain one.

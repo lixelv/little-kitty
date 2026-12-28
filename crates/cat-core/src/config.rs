@@ -1,8 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AudioApp, Event, Id, Look, Media, Playback, ThingId, TriggerId};
+use crate::ids::name;
+use crate::{AudioApp, Can, Event, Id, Look, Media, OwnId, Playback, ThingId, TriggerId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -177,6 +178,9 @@ pub struct Config {
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
     pub outfits: Vec<Outfit>,
+    /// The user's own triggers that are switched off.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub triggers_off: BTreeSet<OwnId>,
 }
 
 /// The approved list, the same one that the site shows.
@@ -207,6 +211,7 @@ impl Default for Config {
             audio: AudioConfig::default(),
             accessories: accessories(),
             outfits: Vec::new(),
+            triggers_off: BTreeSet::new(),
         }
     }
 }
@@ -224,6 +229,19 @@ impl AccessoryId {
             _ => &[],
         }
     }
+}
+
+/// What triggers can tell the app's own things.
+pub fn app_things() -> BTreeMap<String, Can> {
+    let can = |rule: AccessoryRule| {
+        let Id::App(id) = rule.id else { return None };
+        let looks = match id {
+            AccessoryId::Wifi => ["on", "off", "back"].map(str::to_owned).into(),
+            _ => id.styles().iter().map(name).collect(),
+        };
+        (id != AccessoryId::None).then(|| (name(id), Can { looks, ..Can::default() }))
+    };
+    accessories().into_iter().filter_map(can).collect()
 }
 
 impl Config {

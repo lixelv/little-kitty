@@ -16,7 +16,7 @@ mod state;
 mod tray;
 mod update;
 
-use cat_core::{ConfigStore, ProgressStore};
+use cat_core::{ConfigStore, Engine, ProgressStore, Sensors};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 fn main() {
@@ -30,6 +30,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::save_config,
+            commands::wears,
             commands::request_input,
             commands::request_bluetooth,
             commands::instant_shots,
@@ -60,7 +61,9 @@ fn main() {
         })
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
-            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json"))));
+            let handle = app.handle().clone();
+            let engine = Engine::start(folder.join("triggers"), state::SENSORS.supported(), || state::SENSORS.now(), move |outcome| state::answer(&handle, outcome));
+            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json")), engine));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");

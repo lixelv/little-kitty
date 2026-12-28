@@ -12,7 +12,7 @@ mod signals;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
+use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Clock, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 pub use clipboard::{drag_file, drag_out};
@@ -67,6 +67,10 @@ impl Sensors for WinSensors {
 
     fn airpods(&self) -> Option<Buds> {
         None
+    }
+
+    fn now(&self) -> Clock {
+        apps::now()
     }
 
     fn apps(&self) -> Apps {

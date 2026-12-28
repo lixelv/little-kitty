@@ -5,7 +5,7 @@ import { split, THINGS, isThing, OnHead, type Art } from "./things"
 /*
  * A neon Wi-Fi sign over the cat's head, a thing like any other. By default it is there when the network is not: it comes
  * down, goes out arc by arc and falls askew. A key makes it try again. When the network is back it stands up and lights up
- * green; then it goes away, or is blue again where it is always worn.
+ * green; then its trigger lets it go, or it is blue again where it is always worn.
  */
 
 /** Lit, not, green again; the dot is red then, bright or dim. */
@@ -92,16 +92,16 @@ export function createOffline() {
   let fallen = 0
 
   return {
-    /** `online` only tells a sign that is taken away because the network is back from one that is not wanted. */
-    view(view: CatView, now: number, online = true): CatView {
+    view(view: CatView, now: number): CatView {
       const passed = now - (last ?? now)
       last = now
       const off = view.wear.includes("wifi-off")
       const on = off || view.wear.includes("wifi")
       if (on && !has) came = now + MAKES_WAY_MS
       if (on && off && !dark) out = Math.max(now, came)
-      if (dark && (on ? !off : has && online)) back = now
-      dark = on ? off : dark && !online
+      if (dark && on && !off) back = now
+      // On its way out it stays as it was.
+      dark = on ? off : dark && up < HIGH
       has = on
       const [d, u] = [now - out, now - back]
       const goal = has ? (now >= came ? 0 : HIGH) : u >= LEAVE_MS ? HIGH : 0

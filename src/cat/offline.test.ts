@@ -5,14 +5,16 @@ import { frameOf, type Accessory, type CatView } from "./cat-art"
 import { COLS, ROWS } from "./grid"
 import { createOffline } from "./offline"
 
+/** As its trigger does it: when the network is back the sign is worn for a goodbye. */
+const GOODBYE = 1200
 /** `online` as the app tells it: a blink of the network is none. */
 function play(until: number, online: (t: number) => boolean, { always = false, wear = [] as Accessory[], rest = 600_000, more = (_: number): Partial<CatView> => ({}) } = {}) {
   const [brain, offline] = [createBrain(0, () => rest), createOffline()]
-  const sign = (t: number): Accessory[] => (online(t) ? (always ? ["wifi"] : []) : ["wifi-off"])
+  const sign = (t: number): Accessory[] => (online(t) ? (always || (t > 0 && !online(Math.max(0, t - GOODBYE))) ? ["wifi"] : []) : ["wifi-off"])
   const frames = new Map<number, CatView>()
   for (let t = 0; t <= until; t += 20) {
     if (t % 100 === 0) brain.tick(t)
-    frames.set(t, offline.view({ ...brain.view(t, [...wear, ...sign(t)], false), ...more(t) }, t, online(t)))
+    frames.set(t, offline.view({ ...brain.view(t, [...wear, ...sign(t)], false), ...more(t) }, t))
   }
   return { frames, at: (t: number) => frames.get(t)! }
 }
@@ -51,7 +53,7 @@ test("worn always it is blue, goes out with the network, and is blue again after
 test("nobody lights it green when it is only taken off", () => {
   const offline = createOffline()
   const bare = createBrain(0).view(0, [], false)
-  const lit = Array.from({ length: 300 }, (_, i) => offline.view({ ...bare, wear: i < 200 ? ["wifi-off"] : [] }, i * 20, false).offline)
+  const lit = Array.from({ length: 300 }, (_, i) => offline.view({ ...bare, wear: i < 200 ? ["wifi-off"] : [] }, i * 20).offline)
   expect(lit.some((view) => view?.lit.includes("back"))).toBe(false)
   expect(lit.at(-1)).toBeUndefined()
 })

@@ -1,7 +1,6 @@
 import { COLORS, skinOf, type Color } from "@app/cat/coats"
 import { viewOf } from "@app/cat/portrait"
-import type { Style } from "@app/cat/things"
-import { drawnAs, fireIn, type AccessoryId, type EventId, type Part } from "@app/rules"
+import { drawnAs, fireIn, type AccessoryId, type EventId, type Look, type Part } from "@app/rules"
 import { homeOf } from "@app/settings/edit"
 import { bareOf, looksOf, nameOf, PARTS } from "@app/settings/names"
 import { useState } from "react"
@@ -110,7 +109,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
               />
               {now && looks.length > 0 && (
                 <div className="border-l pl-4">
-                  <Tiles<Style | "">
+                  <Tiles<Look | "">
                     label="Вид"
                     of={nameOf(now).toLowerCase()}
                     name={`${part}-look`}

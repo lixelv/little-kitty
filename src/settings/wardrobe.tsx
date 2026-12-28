@@ -1,6 +1,6 @@
 import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
-import { asToday, drawnAs, fireIn, type AccessoryId, type AccessoryRule, type EventId, type Opened, type Part, type Prize, type PrizeId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type TriggerId } from "../rules"
 import { choose, chosen, homeOf } from "./edit"
 import { bareOf, BECAUSE, nameOf, PARTS } from "./names"
 import { Preview } from "./preview"
@@ -10,7 +10,7 @@ interface Props {
   rules: AccessoryRule[]
   /** What is on now, and the conditions that hold. */
   worn: AccessoryId[]
-  active: ReadonlySet<EventId>
+  active: ReadonlySet<TriggerId>
   prizes: readonly Prize[]
   opened: Opened
   comes: (id: PrizeId) => string
@@ -41,14 +41,14 @@ export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onC
             { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} at={viewOf(part)} /> },
             ...things.map((rule) => {
               const locked = !opened(rule.id as PrizeId)
-              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened, active.has("offline"))} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
+              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
             }),
           ]}
           onPick={(id) => onChange(choose(rules, part, id === "none" ? null : id))}
         />
         {now && now !== always && (
           <p className="hint now">
-            Сейчас здесь «{nameOf(now)}»{why && why !== "always" && `, потому что ${BECAUSE[why]}`}.
+            Сейчас здесь «{nameOf(now)}»{why && why !== "always" && !isOwn(why) && `, потому что ${BECAUSE[why]}`}.
           </p>
         )}
       </section>

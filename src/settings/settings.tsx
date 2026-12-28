@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
-import { activeEvents, asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId, type Size } from "../rules"
+import { asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId, type Size } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced } from "./advanced"
 import { setIgnored } from "./edit"
@@ -71,7 +71,7 @@ export function Settings() {
   const playing = playingApps.filter((id) => !config.audio.ignore.includes(id))
   const error = configError ?? failure
   const skin = skinOf(config.color, system)
-  const active = activeEvents(events, new Date())
+  const active = new Set(events)
   const on = worn(config.accessories, active, opened)
   const inWords = (id: PrizeId, brief?: boolean) => {
     const prize = prizes.find((prize) => prize.id === id)
@@ -175,7 +175,7 @@ export function Settings() {
   return (
     <main key={page} className={left.current ? "page home" : "home"}>
       {notices}
-      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened), on, buds, opened, active.has("offline"))} skin={skin} />
+      <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened, state.orders), on, buds, opened)} skin={skin} />
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />

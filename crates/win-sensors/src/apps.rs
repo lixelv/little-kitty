@@ -1,16 +1,33 @@
 //! Which apps are open, the battery and the lock.
 use std::collections::BTreeSet;
 
-use cat_core::{Apps, Battery, RunningApp};
+use cat_core::{Apps, Battery, Clock, RunningApp};
 use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::RemoteDesktop::{WTS_CURRENT_SESSION, WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx};
+use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GW_OWNER, GWL_EXSTYLE, GetForegroundWindow, GetWindow, GetWindowLongW, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible, WS_EX_TOOLWINDOW,
 };
 use windows::core::{BOOL, PWSTR};
 
 use crate::audio::name;
+
+pub fn now() -> Clock {
+    // SAFETY: only asks.
+    let now = unsafe { GetLocalTime() };
+    Clock {
+        year: now.wYear.into(),
+        month: now.wMonth.into(),
+        day: now.wDay.into(),
+        hour: now.wHour.into(),
+        minute: now.wMinute.into(),
+        second: now.wSecond.into(),
+        // There Sunday is 0.
+        weekday: u32::from((now.wDayOfWeek + 6) % 7 + 1),
+        uptime: 0.,
+    }
+}
 
 fn process(window: HWND) -> u32 {
     let mut process = 0;

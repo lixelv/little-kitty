@@ -1,12 +1,12 @@
 import { useState } from "react"
 
 import type { Color, Skin } from "../cat/coats"
-import { asToday, drawnAs, worn, type Config, type EventId, type Opened } from "../rules"
+import { asToday, drawnAs, worn, type Config, type Opened, type TriggerId } from "../rules"
 import { dropOutfit, isOn, MOST_OUTFITS, NAME_LENGTH, saveOutfit, wearOutfit } from "./edit"
 import { Preview } from "./preview"
 
 /** All that is worn and the cat's colour, under a name. */
-export function Outfits({ config, active, opened, skinOf, onChange }: { config: Config; active: ReadonlySet<EventId>; opened: Opened; skinOf: (color: Color) => Skin; onChange: (config: Config) => void }) {
+export function Outfits({ config, active, opened, skinOf, onChange }: { config: Config; active: ReadonlySet<TriggerId>; opened: Opened; skinOf: (color: Color) => Skin; onChange: (config: Config) => void }) {
   const [name, setName] = useState("")
   const known = config.outfits.some((outfit) => outfit.name === name.trim())
   const next = saveOutfit(config, name)

@@ -1,16 +1,24 @@
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use cat_core::{Config, Sensors};
 use serde_json::Value;
+use tauri::AppHandle;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, State};
 
-use crate::state::{self, AppState, Core, SENSORS};
+use crate::state::{self, AppState, SENSORS};
 use crate::{follow, palette, panel, tray, update};
 
+/// Off the main thread: at first it waits for the triggers.
+#[tauri::command(async)]
+pub fn get_state(app: AppHandle) -> AppState {
+    state::first(&app)
+}
+
+/// The things that are on the cat now, for the triggers.
 #[tauri::command]
-pub fn get_state(core: State<'_, Core>) -> AppState {
-    core.state()
+pub fn wears(app: AppHandle, things: BTreeSet<String>) {
+    state::wears(&app, things);
 }
 
 #[tauri::command]

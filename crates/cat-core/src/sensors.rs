@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Apps, Battery, ClipKind, RunningApp, Signal};
+use crate::{Apps, Battery, ClipKind, Clock, RunningApp, Signal};
 
 /// What an accessory can be worn at. `Always` and those of the calendar are the page's own; a system reports the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -186,6 +186,8 @@ pub trait Sensors: Send + Sync + 'static {
     fn focus(&self, _wanted: bool) -> bool {
         false
     }
+    /// The user's own time; `uptime` is not its business.
+    fn now(&self) -> Clock;
     /// The apps that are open, and the one in front.
     fn apps(&self) -> Apps;
     /// Those that can be opened, as far as the system tells.
