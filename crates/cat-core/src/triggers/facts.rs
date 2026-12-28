@@ -44,6 +44,7 @@ pub struct Battery {
 pub struct Facts {
     pub online: bool,
     pub media: Media,
+    /// Empty unless the trigger has a word about them: see `Question`.
     pub apps: Apps,
     pub battery: Option<Battery>,
     pub locked: Option<bool>,

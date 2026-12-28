@@ -568,7 +568,6 @@ pub fn watch(app: AppHandle) {
             let facts = Facts {
                 online: !outage.see(online, now),
                 media,
-                apps: SENSORS.apps(),
                 battery: SENSORS.battery(),
                 locked: SENSORS.locked(),
                 airpods: can(Event::AirpodsConnected).then_some(buds.is_some()),
