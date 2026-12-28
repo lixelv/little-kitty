@@ -7,7 +7,7 @@ use tauri::utils::config::BackgroundThrottlingPolicy;
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, Panel, PanelBuilder, PanelLevel, StyleMask, tauri_panel};
 
-use crate::{bubble, palette};
+use crate::palette;
 use crate::state::Core;
 
 pub const LABEL: &str = "cat";
@@ -68,12 +68,6 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64
 /// Out of sight until `show_at`. Only on the main thread.
 pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
     build(app, palette::LABEL, "palette.html", palette::SIZE, (0., 0.))?.hide();
-    Ok(())
-}
-
-/// The same; its page says how large it is.
-pub fn make_bubble(app: &AppHandle) -> tauri::Result<()> {
-    build(app, bubble::LABEL, "bubble.html", (240., 120.), (0., 0.))?.hide();
     Ok(())
 }
 

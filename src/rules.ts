@@ -95,31 +95,10 @@ export interface Clip {
   from: "start" | "copy" | "drop" | "shot"
 }
 
-/** The language that is typed, the same as `Layout` in cat-core: its code, and what it calls itself. Another `count` is another change, 0 is how it was at the start. */
-export interface Layout {
-  language: string
-  name: string
-  count: number
-}
-/** How loud the sound is, `level` from 0 to 1; null in the state when it cannot be changed. `count` as above. */
-export interface Volume {
-  level: number
-  muted: boolean
-  count: number
-}
 /** A USB stick or a card: "busy" while something is written. `pulled` counts those that were pulled out without asking. */
 export interface Drive {
   state: "none" | "in" | "busy"
   pulled: number
-}
-
-/** The only timer, the same as `TimerView` in cat-core: it changes once a minute. `left` is in minutes, a begun one is whole; `share` of the
- *  sand is still above; `rang`: the time is up, and nobody has pressed on the cat yet. */
-export interface Timer {
-  left: number
-  share: number
-  text: string | null
-  rang: boolean
 }
 
 export type Rarity = "common" | "rare" | "epic" | "legendary"
@@ -153,10 +132,7 @@ export interface AppState {
   clip: Clip
   /** The system saves a screenshot only after a few seconds, for it shows it in the corner. */
   shotsWait: boolean
-  layout: Layout | null
-  volume: Volume | null
   drive: Drive
-  timer: Timer | null
   buds: Buds
   bluetooth: Bluetooth
   /** The events this system can notice. */

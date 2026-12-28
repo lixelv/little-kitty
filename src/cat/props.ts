@@ -11,8 +11,6 @@ import type { Piece } from "./parcel"
 export type Pair = readonly [Place, Place]
 
 export interface Prop {
-  /** Goes before what was copied, too. */
-  readonly urgent?: boolean
   see(state: AppState, now: number): void
   /** Null: nothing to show. */
   view(view: CatView, now: number): PropView | null
@@ -57,11 +55,9 @@ export function createProps(order: readonly Prop[]) {
       const { parcel } = view
       const busy = !!view.hands || !!parcel?.pieces.some(({ front }) => front)
       let shown: PropView | null = null
-      let urgent = false
       if (!isAway(view)) for (const prop of order) {
-        if (busy && !prop.urgent) continue
+        if (busy) break
         shown = prop.view(view, now)
-        urgent = !!prop.urgent
         if (shown) break
       }
       let beside: ReturnType<NonNullable<Prop["beside"]>> = null
@@ -77,7 +73,7 @@ export function createProps(order: readonly Prop[]) {
         ...(shown && { hands: typing ? null : shown.hands }),
         ...(shown?.act && !view.act && { act: shown.act, eyes: "open" as const }),
         parcel: {
-          pieces: [...(shown && urgent ? [] : (parcel?.pieces ?? [])), ...(beside?.pieces ?? []), ...(shown?.pieces ?? [])],
+          pieces: [...(parcel?.pieces ?? []), ...(beside?.pieces ?? []), ...(shown?.pieces ?? [])],
           flash: parcel?.flash ?? false,
           moving: !!parcel?.moving || !!shown?.moving || !!beside?.moving,
         },

@@ -7,8 +7,8 @@ import { load } from "../bundle.mjs"
 
 const dir = mkdtempSync(path.join(tmpdir(), "cat-"))
 const src = path.resolve(import.meta.dirname, "../../src")
-writeFileSync(path.join(dir, "all.ts"), ["cat/cat-art", "cat/brain", "cat/motion", "cat/cinema", "cat/parcel", "cat/props", "cat/props/sign", "cat/props/volume", "cat/props/drive", "cat/props/timer", "cat/props/label", "cat/offline", "cat/emotions", "cat/sticker", "rules"].map((name) => `export * from ${JSON.stringify(path.join(src, name))}`).join("\n"))
-const { activeEvents, asToday, createBrain, createCinema, createDrive, createMotion, createOffline, createParcel, createProps, createSign, createTimer, createVolume, drawCat, drawnAs, EMOTIONS, lettered, stickerFrames, worn } = await load(path.join(dir, "all.ts"))
+writeFileSync(path.join(dir, "all.ts"), ["cat/cat-art", "cat/brain", "cat/motion", "cat/cinema", "cat/parcel", "cat/props", "cat/props/drive", "cat/offline", "cat/emotions", "cat/sticker", "rules"].map((name) => `export * from ${JSON.stringify(path.join(src, name))}`).join("\n"))
+const { activeEvents, asToday, createBrain, createCinema, createDrive, createMotion, createOffline, createParcel, createProps, drawCat, drawnAs, EMOTIONS, stickerFrames, worn } = await load(path.join(dir, "all.ts"))
 const RULES = JSON.parse(readFileSync(path.join(src, "accessories.json"), "utf8"))
 let seed = 11
 Math.random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647)
@@ -38,7 +38,7 @@ const cmd = (t, code) => typing([[t, "MetaLeft", 260, { meta: true }], [t + 60, 
 const words = (from, every, count, letters = "ASKDLJQPWOEI") => Array.from({ length: count }, (_, i) => [Math.round((from + i * every + ((i * 37) % 5) * 12) / 20) * 20, i % 6 === 5 ? "Space" : `Key${letters[(i * 7 + 3) % letters.length]}`])
 
 /** Nothing has happened on the computer yet. */
-const QUIET = { layout: { language: "en", name: "English", count: 0 }, volume: { level: 0.3, muted: false, count: 0 }, drive: { state: "none", pulled: 0 }, timer: null }
+const QUIET = { drive: { state: "none", pulled: 0 } }
 
 /**
  * One cat for the whole scene: a list of {cells, x, y}, a frame every 40 ms.
@@ -49,7 +49,7 @@ function live({ length, light = false, coat = null, events = [], wear = () => []
   const motion = createMotion()
   const cinema = createCinema(() => 0.12)
   const parcel = createParcel(true)
-  const props = createProps([createTimer(), createSign((label) => lettered(label) ?? []), createVolume(), createDrive()])
+  const props = createProps([createDrive()])
   const offline = createOffline()
   let state = QUIET
   if (news) props.see(state, 0)
@@ -332,20 +332,17 @@ function emotions() {
   })
 }
 
-/* ---------- What happens on the computer: the layout, the volume, no network, a timer ---------- */
+/* ---------- What happens on the computer: no network, a USB stick ---------- */
 function notices() {
-  const length = 4 * SWAY, tw = 24
-  const layout = (language, name, count) => ({ layout: { language, name, count } })
-  const loud = (level, count) => ({ volume: { level, muted: false, count } })
-  const glass = (share, left) => ({ timer: { left, share, text: null, rang: false } })
+  const length = 4 * SWAY, tw = 26
+  const hand = (t) => way(t, [[8200, [26, 8]], [9400, [19, 28]], [11_600, [19, 28]], [12_800, [27, 14]]])
   const tiles = [
-    { news: [[1500, layout("ru", "русский", 1)], [6000, layout("en", "English", 2)], [11_000, layout("el", "Ελληνικά", 3)], [15_500, layout("en", "English", 4)]] },
-    { news: [...[0.4, 0.5, 0.6, 0.7].map((level, i) => [2000 + i * 160, loud(level, i + 1)]), ...[0.6, 0.5, 0.4, 0.3].map((level, i) => [9000 + i * 160, loud(level, i + 5)])] },
     { news: [], dark: (t) => t >= 5000 && t < 17_000, events: typing(words(7000, 700, 9)) },
-    { news: [[600, glass(1, 5)], [4000, glass(0.75, 4)], [8000, glass(0.5, 3)], [12_000, glass(0.25, 1)], [16_500, { timer: null }]], events: typing(words(2000, 300, 40)) },
+    { news: [[1500, { drive: { state: "in", pulled: 0 } }], [15_500, { drive: { state: "none", pulled: 0 } }]] },
   ]
   return scene({
-    w: 4 * tw, h: 35, length, from: 2600, back: tiled(tiles, tw, (i) => (i % 2 ? DARK : LIGHT)),
+    w: 2 * tw, h: 35, length, from: 2600, back: tiled(tiles, tw, (i) => (i % 2 ? DARK : LIGHT)),
+    mice: (t) => { const [x, y] = hand(t); return t < 8200 || x + 2 >= tw - 1 ? [] : [[x + tw + 1, y + 3]] },
     cats: tiles.map((tile, i) => ({ x: i * tw + 1, y: 3, frames: live({ length, light: i % 2 === 1, look: [[0, 0]], ...tile }) })),
   })
 }
@@ -379,17 +376,6 @@ function life() {
 
 const SCENES = { "hero-dark": () => hero(true), "hero-light": () => hero(false), cats, film, clipboard, wardrobe, box, fire, desks, emotions, notices, life }
 const asked = process.argv.slice(2)
-/** A stick comes, is pressed on and goes. */
-function stick() {
-  const length = 3 * SWAY, tw = 28
-  const hand = (t) => way(t, [[7000, [26, 10]], [8200, [19, 28]], [11_000, [19, 28]], [12_200, [30, 16]]])
-  return scene({
-    w: 2 * tw, h: 35, length, from: 2600, back: tiled([0, 1], tw, (i) => (i % 2 ? DARK : LIGHT)),
-    mice: (t) => (t < 7000 || t > 12_200 ? [] : [0, 1].map((i) => { const [x, y] = hand(t); return x + 2 < tw - 1 ? [x + i * tw + 2, y + 2] : null })),
-    cats: [0, 1].map((i) => ({ x: i * tw + 2, y: 2, frames: live({ length, light: i % 2 === 1, look: [[0, 0]], news: [[1000, { drive: { state: "in", pulled: 0 } }], [13_000, { drive: { state: "none", pulled: 0 } }]] }) })),
-  })
-}
-if (asked.includes("stick")) SCENES.stick = stick
 for (const what of ["storm", "matrix", "offline"]) if (asked.includes(what)) SCENES[what] = () => pair(what)
 const out = {}
 for (const [name, make] of Object.entries(SCENES)) if (!asked.length || asked.includes(name)) {

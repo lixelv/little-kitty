@@ -5,7 +5,6 @@
 compile_error!("only macOS and Windows: another system needs its own Sensors and window");
 
 mod autostart;
-mod bubble;
 mod commands;
 #[cfg_attr(windows, path = "windows/follow.rs")]
 mod follow;
@@ -14,23 +13,19 @@ mod palette;
 mod panel;
 mod purr;
 mod state;
-mod timers;
 mod tray;
 mod update;
 
-use cat_core::{ConfigStore, ProgressStore, TimerStore};
+use cat_core::{ConfigStore, ProgressStore};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 fn main() {
-    if let Some(code) = timers::command(std::env::args_os()) {
-        std::process::exit(code);
-    }
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(tauri_nspanel::init());
     // Started once more: the icon by the clock may be hidden or unnoticed. macOS tells of it by `Reopen`.
     #[cfg(windows)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app, None)));
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| tray::open_settings(app)));
     let app = builder
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
@@ -48,9 +43,6 @@ fn main() {
             commands::grab,
             commands::give,
             commands::purr,
-            commands::set_timer,
-            commands::stop_timer,
-            commands::show_bubble,
             commands::open_palette,
             commands::palette_look,
             commands::show_palette,
@@ -68,8 +60,7 @@ fn main() {
         })
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
-            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json")), TimerStore::open(folder.join(timers::FILE))));
-            app.manage(bubble::Bubble::default());
+            app.manage(state::Core::new(ConfigStore::open(folder.join("config.json")), ProgressStore::open(folder.join("progress.json"))));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");
@@ -96,7 +87,7 @@ fn main() {
         #[cfg(windows)]
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
         #[cfg(target_os = "macos")]
-        RunEvent::Reopen { .. } => tray::open_settings(app, None),
+        RunEvent::Reopen { .. } => tray::open_settings(app),
         _ => {}
     });
 }

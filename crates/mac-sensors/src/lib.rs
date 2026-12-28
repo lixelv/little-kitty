@@ -8,13 +8,11 @@ mod clipboard;
 mod drives;
 mod focus;
 mod input;
-mod layout;
 mod network;
 mod player;
 mod purr;
 mod screen;
 mod shots;
-mod volume;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -112,8 +110,6 @@ impl Sensors for MacSensors {
     }
 
     fn start_signals(&self, tell: Tell) {
-        layout::start(tell.clone());
-        volume::start(tell.clone());
         network::start(tell.clone());
         drives::start(tell);
     }

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use cat_core::Config;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::{bubble, palette};
+use crate::palette;
 use crate::state::Core;
 
 pub const LABEL: &str = "cat";
@@ -52,11 +52,6 @@ fn make(app: &AppHandle, label: &'static str, page: &'static str, size: (f64, f6
 
 pub fn make_palette(app: &AppHandle) -> tauri::Result<()> {
     make(app, palette::LABEL, "palette.html", palette::SIZE)
-}
-
-/// Its page says how large it is; here it is the least that Windows makes.
-pub fn make_bubble(app: &AppHandle) -> tauri::Result<()> {
-    make(app, bubble::LABEL, "bubble.html", (40., 30.))
 }
 
 pub fn show_at(app: &AppHandle, label: &str, size: (f64, f64), place: (f64, f64)) {

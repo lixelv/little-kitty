@@ -6,8 +6,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Layout, Media, MediaTracker, Outage, PRIZES, Prize, ProgressStore, Sensors,
-    Signals, Stick, Timer, TimerStore, TimerView, Volume,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Event, InputEvent, Media, MediaTracker, Outage, PRIZES, Prize, ProgressStore, Sensors,
+    Signals, Stick,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, bubble, follow, palette, panel, purr, timers, tray};
+use crate::{autostart, follow, palette, panel, purr, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -37,10 +37,7 @@ pub struct AppState {
     clip: Clip,
     /// A screenshot is saved only after a few seconds.
     shots_wait: bool,
-    layout: Option<Layout>,
-    volume: Option<Volume>,
     drive: Drive,
-    pub timer: Option<TimerView>,
     buds: Buds,
     bluetooth: Bluetooth,
     supported: &'static [Event],
@@ -87,7 +84,6 @@ pub struct Core {
     /// The last screenshot, for as long as the cat holds it.
     shot: Mutex<Option<PathBuf>>,
     signals: Mutex<Signals>,
-    timer: Mutex<TimerStore>,
     update: Mutex<Option<Update>>,
     check: Mutex<Check>,
     told: Mutex<Option<AppState>>,
@@ -100,7 +96,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore, timer: TimerStore) -> Core {
+    pub fn new(store: ConfigStore, progress: ProgressStore) -> Core {
         Core {
             store: Mutex::new(store),
             progress: Mutex::new(progress),
@@ -109,7 +105,6 @@ impl Core {
             clip: Mutex::default(),
             shot: Mutex::default(),
             signals: Mutex::default(),
-            timer: Mutex::new(timer),
             update: Mutex::default(),
             check: Mutex::default(),
             told: Mutex::default(),
@@ -131,7 +126,7 @@ impl Core {
             let progress = store.progress();
             Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
         };
-        let Signals { layout, volume, drive, .. } = lock(&self.signals).clone();
+        let drive = lock(&self.signals).drive;
         let seen = lock(&self.seen);
         AppState {
             config,
@@ -141,10 +136,7 @@ impl Core {
             media: seen.media,
             clip: lock(&self.clip).clip(),
             shots_wait: seen.shots_wait,
-            layout,
-            volume,
             drive,
-            timer: lock(&self.timer).view(timers::now()),
             buds: seen.buds,
             bluetooth: seen.bluetooth,
             supported: SENSORS.supported(),
@@ -171,7 +163,6 @@ pub fn tell(app: &AppHandle) {
     drop(telling);
     let click_through = state.config.click_through;
     let worn = before.as_ref().map(|b| (b.config.color, b.config.accessories.clone(), b.config.outfits.clone()));
-    let said = before.as_ref().and_then(|b| b.timer.clone());
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
         let _ = autostart::set(state.config.autostart);
@@ -183,7 +174,7 @@ pub fn tell(app: &AppHandle) {
             let _ = app.run_on_main_thread(move || follow::resize(&handle));
         }
         if before.config.hidden != state.config.hidden {
-            for window in [panel::LABEL, palette::LABEL, bubble::LABEL].iter().filter_map(|label| app.get_webview_window(label)) {
+            for window in [panel::LABEL, palette::LABEL].iter().filter_map(|label| app.get_webview_window(label)) {
                 let _ = window.set_content_protected(state.config.hidden);
             }
         }
@@ -200,32 +191,11 @@ pub fn tell(app: &AppHandle) {
         let (handle, config) = (app.clone(), state.config.clone());
         let _ = app.run_on_main_thread(move || tray::show_outfits(&handle, &config));
     }
-    if said != state.timer {
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            // As it is by now.
-            let timer = handle.state::<Core>().state().timer;
-            tray::show_timer(&handle, timer.is_some());
-            bubble::say(&handle, timer.as_ref());
-        });
-    }
-}
-
-/// After so long the cat reminds, instead of what was set before.
-pub fn set_timer(app: &AppHandle, wait: Duration, text: Option<&str>) -> Result<(), String> {
-    lock(&app.state::<Core>().timer).set(Timer::new(timers::now(), wait, text))?;
-    tell(app);
-    Ok(())
 }
 
 /// The cat is petted, or not any more.
 pub fn purr(app: &AppHandle, on: bool) {
     purr::set(app, on && lock(&app.state::<Core>().seen).may_purr);
-}
-
-pub fn stop_timer(app: &AppHandle) {
-    lock(&app.state::<Core>().timer).stop();
-    tell(app);
 }
 
 /// Asks GitHub for a newer version. The pages see that it is being asked only when the user did it: without a network
@@ -408,7 +378,6 @@ pub fn watch(app: AppHandle) {
         loop {
             let core = app.state::<Core>();
             lock(&core.store).reload();
-            lock(&core.timer).reload();
             let config = core.config();
             let ignore = config.audio.ignore.clone();
             let apps = SENSORS.audio_apps();

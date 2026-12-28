@@ -16,9 +16,6 @@ import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
 import { createProps } from "./props"
 import { createDrive } from "./props/drive"
-import { createSign } from "./props/sign"
-import { createTimer } from "./props/timer"
-import { createVolume } from "./props/volume"
 import { appearanceOf, type Appearance } from "./sticker"
 
 const canvas = document.querySelector<HTMLCanvasElement>("#cat")!
@@ -29,8 +26,7 @@ const lightTheme = matchMedia("(prefers-color-scheme: light)")
 const motion = createMotion()
 const cinema = createCinema()
 const parcel = createParcel(navigator.userAgent.includes("Mac"))
-/** What comes first is seen first. */
-const props = createProps([createTimer(), createSign(), createVolume(), createDrive()])
+const props = createProps([createDrive()])
 const offline = createOffline()
 /** Points in a cell of the window: the user chooses its size. */
 const cell = () => innerWidth / COLS
@@ -143,7 +139,7 @@ setInterval(() => {
   const due = state?.prizes.find(({ id }) => id === state!.progress.due)
   felt++
   // While somebody chooses a face it does not sleep, and nothing new comes.
-  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open || !!state?.timer?.rang || !!midnight, palette.open || midnight ? undefined : due)
+  const prize = brain.tick(performance.now(), state?.media.playback === "playing" || palette.open || !!midnight, palette.open || midnight ? undefined : due)
   if (prize) void invoke("take_prize", { prize })
   draw()
 }, 100)
@@ -188,7 +184,6 @@ addEventListener("mouseup", (e) => {
 
 addEventListener("mousedown", (e) => {
   if (e.button !== 0) return
-  if (state?.timer?.rang) void invoke("stop_timer")
   if (palette.open) void invoke("close_palette")
   // What is on top is pressed on.
   const what = e.ctrlKey ? null : props.opens(...cellAt(e)) ? "stick" : parcel.at(...cellAt(e))

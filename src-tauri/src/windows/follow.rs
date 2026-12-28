@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
 
 use crate::panel::{self, LABEL};
-use crate::{bubble, palette, state};
+use crate::{palette, state};
 
 /// Where the window was left, in window.json: its top left corner.
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -56,14 +56,13 @@ pub fn mouse(app: &AppHandle) -> Option<(f64, f64)> {
     app.cursor_position().ok().map(|at| (at.x, at.y))
 }
 
-/// The cat, a place of this size in points beside it, and how many pixels there are in a point. `upper` is how much of the cat it stands beside,
-/// from the top.
-pub fn beside_cat(app: &AppHandle, size: (f64, f64), upper: f64) -> Option<(Rect, Rect, f64)> {
+/// The cat, a place of this size in points beside it, and how many pixels there are in a point.
+pub fn beside_cat(app: &AppHandle, size: (f64, f64)) -> Option<(Rect, Rect, f64)> {
     let window = app.get_webview_window(LABEL)?;
     let scale = window.scale_factor().ok()?;
     let cat = rect(window.outer_position().ok()?, window.outer_size().ok()?);
     let size = (size.0 * scale, size.1 * scale);
-    let (x, y) = beside(Rect { h: cat.h * upper, ..cat }, size, &screens(app, true));
+    let (x, y) = beside(cat, size, &screens(app, true));
     Some((cat, Rect { x, y, w: size.0, h: size.1 }, scale))
 }
 
@@ -129,7 +128,6 @@ impl Watch {
         }
 
         if before.is_some_and(|(_, was)| was != window) {
-            bubble::place(app);
             self.moved = Some(Instant::now());
         } else if self.moved.is_some_and(|at| at.elapsed() >= SETTLED) {
             self.moved = None;
