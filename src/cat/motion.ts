@@ -17,7 +17,7 @@ const LID_MS = 60
 const LOOK_MS = 45
 const TAIL_MS = 70
 /** The bucket of popcorn goes up and down by a cell, and the glasses to the forehead and back. */
-const BUCKET_MS = 45
+const BUCKET_MS = 30
 const GLASSES_MS = 60
 /** What it wears comes from this many cells above, and goes up there. */
 const HIGH = 12
@@ -38,7 +38,7 @@ export function createMotion() {
   const changed = { eyes: 0, look: 0, tail: 0, bucket: 0, glasses: 0 }
   const rest = pawPlaces(null).places
   const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0 }))
-  /** `up` is how high each was when it began to come or to go. */
+  /** `up` is how high each is drawn. */
   const worn = new Map<Accessory, { since: number; leaving: boolean; up: number }>()
   let hot = -Infinity
   let bucket = 0
@@ -101,16 +101,18 @@ export function createMotion() {
     // Whatever comes out of a box is where the view says.
     for (const what of view.wear) if (view.lift?.[what] !== undefined) worn.set(what, { since: -Infinity, leaving: false, up: view.lift[what] })
     for (const [what, it] of worn) {
-      if (!it.leaving && !view.wear.includes(what)) Object.assign(it, { leaving: true, since: now })
+      // Whichever way it turns, it goes on from where it is.
+      const share = Math.min(1, it.up / HIGH)
+      if (!it.leaving && !view.wear.includes(what)) Object.assign(it, { leaving: true, since: now - OFF_MS * Math.sqrt(share) })
+      else if (it.leaving && view.wear.includes(what)) Object.assign(it, { leaving: false, since: now - ON_MS * Math.sqrt(1 - share) })
       if (it.leaving && now - it.since >= OFF_MS) worn.delete(what)
     }
     // One thing makes room before another comes.
     if (![...worn.values()].some((it) => it.leaving)) for (const what of view.wear) if (!worn.has(what)) worn.set(what, { since: now, leaving: false, up: HIGH })
     for (const [what, it] of worn) {
       const p = Math.min(1, (now - it.since) / (it.leaving ? OFF_MS : ON_MS))
-      const up = view.lift?.[what] ?? Math.round(it.leaving ? it.up + (HIGH - it.up) * p * p : it.up * (1 - p * p))
-      if (up) lift[what] = up
-      if (!it.leaving && p === 1) it.up = up
+      it.up = view.lift?.[what] ?? Math.round(HIGH * (it.leaving ? p * p : 1 - p * p))
+      if (it.up) lift[what] = it.up
       moving ||= it.leaving || p < 1
     }
 
