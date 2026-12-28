@@ -123,6 +123,22 @@ export interface Trigger {
   said: string[]
 }
 
+/** The forms for triggers, the same as `Template` in cat-core. */
+export type Template =
+  | { kind: "app-open" | "app-closed" | "app-front"; app: string; title: string }
+  /** Minutes since midnight, and days from Monday, 1. */
+  | { kind: "time"; from: number; to: number; days: number[] }
+  | { kind: "dates"; from: YearDay; to: YearDay }
+  /** Not more than so many percent; null is charging or not. */
+  | { kind: "battery"; below: number; charging: boolean | null }
+  | { kind: "offline"; seconds: number }
+  | { kind: "media"; video: boolean; fullscreen: boolean }
+  | { kind: "locked" | "drive" }
+export interface YearDay {
+  month: number
+  day: number
+}
+
 /** What triggers have told a thing, the same as `Orders` in cat-core. */
 export interface Orders {
   look: string | null
@@ -169,8 +185,6 @@ export interface AppState {
   drive: Drive
   buds: Buds
   bluetooth: Bluetooth
-  /** The events this system can notice. */
-  supported: EventId[]
   inputAllowed: boolean
   /** Bundle ids of the apps that play now. */
   playingApps: string[]

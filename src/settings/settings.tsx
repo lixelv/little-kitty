@@ -2,15 +2,16 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
-import { asToday, drawnAs, openedBy, worn, type Check, type Config, type PrizeId, type Size } from "../rules"
+import { asToday, drawnAs, openedBy, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced } from "./advanced"
-import { setIgnored } from "./edit"
+import { setIgnored, toggleEvent } from "./edit"
 import { comes } from "./names"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
 import { Tiles } from "./tiles"
+import { TriggerPage, Triggers } from "./triggers"
 import { useAppState } from "./use-app-state"
 import { useLight } from "./use-light"
 import { Wardrobe } from "./wardrobe"
@@ -19,7 +20,17 @@ const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…
 
 const SIZES: Record<Size, string> = { small: "маленький", normal: "обычный", large: "большой" }
 
-type Page = "main" | "when" | "more"
+type Page = "main" | "when" | "triggers" | "trigger" | "more"
+
+/** The trigger whose page it is: null is a new one. */
+interface AtTrigger {
+  id: TriggerId | null
+  /** Its code to begin with. */
+  start?: string
+  from: "when" | "triggers"
+  /** The thing that gets the new one. */
+  wearer?: AccessoryId
+}
 
 /** A line that leads to another page. */
 const Link = ({ title, onGo, children }: { title: string; onGo: () => void; children: ReactNode }) => (
@@ -33,6 +44,9 @@ export function Settings() {
   const state = useAppState()
   const system = useLight()
   const [page, setPage] = useState<Page>("main")
+  const [at, setAt] = useState<AtTrigger>({ id: null, from: "triggers" })
+  /** Something there is not saved; "asked": and the user has been told so. */
+  const [draft, setDraft] = useState<boolean | "asked">(false)
   const [failure, setFailure] = useState<string | null>(null)
   /** What was just chosen: shown at once, until the app has it. */
   const [ahead, setAhead] = useState<Config | null>(null)
@@ -48,6 +62,11 @@ export function Settings() {
   const go = (to: Page) => {
     if (page === "main") left.current = scrollY
     setPage(to)
+    setDraft(false)
+  }
+  const goTrigger = (to: AtTrigger) => {
+    setAt(to)
+    go("trigger")
   }
 
   const prizes = state?.prizes
@@ -55,7 +74,7 @@ export function Settings() {
   const opened = useMemo(() => openedBy(progress ?? { all: true, open: [] }, prizes ?? []), [progress, prizes])
   if (!state || !prizes || !progress) return null
 
-  const { configError, events, buds, bluetooth, supported, inputAllowed, playingApps, update, check } = state
+  const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
   const config = ahead ?? state.config
   const run = (command: string, args?: Record<string, unknown>) =>
     invoke(command, args).then(
@@ -108,12 +127,57 @@ export function Settings() {
       )}
     </>
   )
-  const back = (title: string) => (
+  const back = (title: string, to: Page = "main") => (
     <header>
-      <button onClick={() => go("main")}>‹ Назад</button>
+      <button onClick={() => (draft === true ? setDraft("asked") : go(to))}>‹ Назад</button>
       <h1>{title}</h1>
     </header>
   )
+
+  if (page === "triggers")
+    return (
+      <main key={page} className="page">
+        {back("Триггеры")}
+        {notices}
+        <fieldset disabled={configError !== null}>
+          <Triggers triggers={state.triggers} config={config} onChange={save} onOpen={(id) => goTrigger({ id, from: "triggers" })} />
+        </fieldset>
+      </main>
+    )
+
+  if (page === "trigger") {
+    const { id, start, from, wearer } = at
+    const saved = (own: OwnId) => {
+      if (!wearer) return setAt({ id: own, from })
+      save({ accessories: toggleEvent(config.accessories, wearer, own) })
+      go("when")
+    }
+    return (
+      <main key={`${id} ${start}`} className="page">
+        {back(state.triggers.find((trigger) => trigger.id === id)?.name ?? "Новый триггер", from)}
+        {draft === "asked" && (
+          <section className="notice" role="alert">
+            <p>Изменения не сохранены.</p>
+            <button onClick={() => go(from)}>Выйти без них</button>
+          </section>
+        )}
+        {notices}
+        <TriggerPage
+          id={id}
+          start={start}
+          triggers={state.triggers}
+          rules={config.accessories}
+          onSaved={saved}
+          onDeleted={(own) => {
+            if (config.triggersOff?.includes(own)) save({ triggersOff: config.triggersOff.filter((other) => other !== own) })
+            go(from)
+          }}
+          onCopy={(start) => setAt({ id: null, start, from })}
+          onDraft={setDraft}
+        />
+      </main>
+    )
+  }
 
   if (page === "when")
     return (
@@ -122,10 +186,11 @@ export function Settings() {
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
-            <p className="hint">Чем выше в списке, тем важнее. Надевается то, у чего выполнено хотя бы одно условие и чьё место не занято. Нажми на вещь, чтобы выбрать условия и вид.</p>
+            <p className="hint">Чем выше в списке, тем важнее. Надевается то, у чего выполнено хотя бы одно условие и чьё место не занято. Нажми на вещь, чтобы выбрать триггеры и вид.</p>
             <AccessoryList
               rules={config.accessories}
-              supported={supported}
+              triggers={state.triggers}
+              first={at.wearer ?? null}
               worn={on}
               active={active}
               buds={buds}
@@ -135,6 +200,7 @@ export function Settings() {
               skin={skin}
               disabled={configError !== null}
               onChange={(accessories) => save({ accessories })}
+              onNew={(wearer) => goTrigger({ id: null, from: "when", wearer })}
               onBluetooth={() => void run("request_bluetooth")}
             />
           </section>
@@ -177,10 +243,13 @@ export function Settings() {
       {notices}
       <ProgressCard progress={progress} prizes={prizes} wear={drawnAs(asToday(config.accessories, active, opened, state.orders), on, buds, opened)} skin={skin} />
       <fieldset disabled={configError !== null}>
-        <Wardrobe rules={config.accessories} worn={on} active={active} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
+        <Wardrobe rules={config.accessories} worn={on} active={active} triggers={state.triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
         <Link title="Когда что надевать" onGo={() => go("when")}>
           Праздники, времена года, музыка, порядок и цвета вещей
+        </Link>
+        <Link title="Триггеры" onGo={() => go("triggers")}>
+          Открыто приложение, пришло время, села батарея: свои условия для вещей
         </Link>
         <section>
           <Tiles<Color>

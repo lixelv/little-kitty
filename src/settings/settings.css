@@ -566,3 +566,226 @@ footer {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Chips and a field in one box, and a list that lies over what is under it. */
+.combo {
+  position: relative;
+  margin: 6px 0;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.field:focus-within {
+  border-color: var(--muted);
+}
+
+.field input {
+  flex: 1;
+  min-width: 110px;
+  border: 0;
+  outline: 0;
+  padding: 2px 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 4px;
+  padding-left: 7px;
+  background: var(--line);
+  overflow-wrap: anywhere;
+}
+
+.chip button {
+  border: 0;
+  padding: 1px 7px;
+  background: none;
+  color: var(--muted);
+}
+
+.chip button:hover {
+  color: var(--text);
+}
+
+.gone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.combo ul {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 232px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px;
+  background: var(--card);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  color: var(--text);
+  overflow-y: auto;
+  list-style: none;
+  animation: appear 0.1s ease-out;
+}
+
+/* Not a card of the list around it. */
+.accessories .combo li {
+  margin: 0;
+  border: 0;
+  background: none;
+  transition: none;
+}
+
+.combo li,
+.accessories .combo li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 5px;
+  padding: 4px 8px 4px 4px;
+}
+
+.combo li.at {
+  background: var(--line);
+}
+
+.tick {
+  flex: none;
+  width: 14px;
+  text-align: center;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+section.column {
+  gap: 12px;
+}
+
+.fields {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 0;
+}
+
+.wrap {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+select,
+textarea,
+input[type="text"],
+input[type="search"],
+input[type="time"],
+input[type="number"] {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+.field input[type="text"] {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+}
+
+select {
+  appearance: none;
+  padding-right: 24px;
+  background: var(--card) linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 13px) 55% / 5px 5px no-repeat;
+}
+
+input[type="number"] {
+  width: 72px;
+}
+
+.code,
+.said {
+  font: 12px/1.5 ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+.code {
+  width: 100%;
+  min-height: 260px;
+  resize: vertical;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.said {
+  max-height: 120px;
+  margin: 0;
+  border-left: 2px solid var(--line);
+  padding-left: 8px;
+  color: var(--muted);
+  overflow: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.library {
+  margin: 8px 0;
+}
+
+.library div {
+  margin-bottom: 6px;
+}
+
+.library dd {
+  margin: 0;
+}
+
+/* The words take the whole line, and look like one. */
+.triggers .what {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.triggers .off .what {
+  color: var(--muted);
+}
+
+.triggers li {
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 4px 0;
+}
+
+.triggers .what .hint::first-letter {
+  text-transform: none;
+}

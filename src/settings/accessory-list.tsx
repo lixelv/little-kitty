@@ -1,10 +1,11 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react"
 import { flushSync } from "react-dom"
 
 import type { Skin } from "../cat/coats"
-import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type EventId, type Look, type Opened, type PrizeId, type TriggerId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type Look, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { move, setStyle, toggleEvent } from "./edit"
-import { EVENTS, looksOf, nameOf } from "./names"
+import { Combo } from "./combo"
+import { looksOf, nameOf } from "./names"
 import { Preview } from "./preview"
 import { Tiles } from "./tiles"
 import { useSliding } from "./use-sliding"
@@ -13,7 +14,9 @@ const WORN: Record<Buds, string> = { both: "надето", left: "надет л�
 
 interface Props {
   rules: AccessoryRule[]
-  supported: EventId[]
+  triggers: readonly Trigger[]
+  /** The line that is open at first: whoever comes back here finds it so. */
+  first: AccessoryId | null
   worn: AccessoryId[]
   /** The conditions that hold. */
   active: ReadonlySet<TriggerId>
@@ -26,18 +29,20 @@ interface Props {
   skin: Skin
   disabled: boolean
   onChange: (rules: AccessoryRule[]) => void
+  /** Makes a new trigger for this thing. */
+  onNew: (id: AccessoryId) => void
   /** Asks for Bluetooth, to see which AirPod is in an ear. */
   onBluetooth: () => void
 }
 
-export function AccessoryList({ rules, supported, worn, active, buds, bluetooth, opened, comes, skin, disabled, onChange, onBluetooth }: Props) {
+export function AccessoryList({ rules, triggers, first, worn, active, buds, bluetooth, opened, comes, skin, disabled, onChange, onNew, onBluetooth }: Props) {
   const list = useRef<HTMLOListElement>(null)
   /** While a line is dragged: which one, and the list as it would be. */
   const [drag, setDrag] = useState<{ id: AccessoryId; rules: AccessoryRule[] } | null>(null)
   /** The last one that was dropped lies over the others until it has slid home. */
   const [over, setOver] = useState<AccessoryId | null>(null)
   /** The one whose conditions are shown. */
-  const [open, setOpen] = useState<AccessoryId | null>(null)
+  const [open, setOpen] = useState<AccessoryId | null>(first)
   /** The day whose look is chosen; undefined is any other. */
   const [day, setDay] = useState<TriggerId>()
   const shown = drag?.rules ?? rules
@@ -45,6 +50,14 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
   const sliding = useSliding(list, shown.map((r) => r.id).join())
 
   const today = asToday(rules, active, opened)
+  const known = (id: TriggerId) => triggers.find((trigger) => trigger.id === id)
+  /** One of the app's that this system does not have is not shown at all, one of the user's own whose file is gone is. */
+  const picked = (rule: AccessoryRule) => rule.when.filter((id) => isOwn(id) || known(id))
+  const titleOf = (id: TriggerId) => known(id)?.name ?? id
+
+  useEffect(() => {
+    if (first) list.current?.querySelector("[aria-expanded=true]")?.scrollIntoView({ block: "center" })
+  }, [first])
 
   const show = (rule: AccessoryRule) => {
     setOpen(open === rule.id ? null : rule.id)
@@ -86,26 +99,26 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
   const more = (rule: AccessoryRule) => {
     const looks = looksOf(rule.id)
     // One condition needs no look of its own, unless it has one already.
-    const days = ownDays(rule).filter((event) => (isOwn(event) || supported.includes(event)) && (rule.when.length > 1 || rule.styles?.[event] !== undefined))
+    const days = ownDays(rule).filter((event) => picked(rule).includes(event) && (rule.when.length > 1 || rule.styles?.[event] !== undefined))
     const on = days.find((event) => event === day)
     const look = lookOn(rule, on, opened)
     return (
       <>
-        <div className="events">
-          {supported.map((event) => (
-            <label key={event}>
-              <input type="checkbox" checked={rule.when.includes(event)} onChange={() => onChange(toggleEvent(rules, rule.id, event))} />
-              {EVENTS[event]}
-            </label>
-          ))}
-        </div>
+        <Combo
+          label={`Когда надевать: ${nameOf(rule.id)}`}
+          placeholder="Добавить триггер"
+          choices={[...triggers].sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))).map(({ id, name }) => ({ id, name, mark: isOwn(id) ? "моё" : undefined }))}
+          picked={picked(rule).map((id) => ({ id, name: known(id) ? titleOf(id) : `${id}: нет такого триггера`, gone: !known(id) }))}
+          onToggle={(id) => onChange(toggleEvent(rules, rule.id, id))}
+          more={{ title: "+ Новый триггер", onPick: () => onNew(rule.id) }}
+        />
         {looks.length > 0 && days.length > 0 && (
           <div className="events days" role="radiogroup" aria-label="Когда нужен этот вид">
             <span className="hint">Когда:</span>
             {[undefined, ...days].map((event) => (
               <label key={event ?? ""}>
                 <input type="radio" name={`day-${rule.id}`} checked={on === event} onChange={() => setDay(event)} />
-                {event ? (isOwn(event) ? event : EVENTS[event]) : "Обычно"}
+                {event ? titleOf(event) : "Обычно"}
               </label>
             ))}
           </div>
@@ -162,15 +175,12 @@ export function AccessoryList({ rules, supported, worn, active, buds, bluetooth,
                     {worn.includes(rule.id) && <span className="worn">{fireIn(rule.id) ? "сейчас" : WORN[rule.id === "airpods" ? buds : "both"]}</span>}
                   </span>
                   <span className="hint">
-                    {supported
-                      .filter((event) => rule.when.includes(event))
-                      .map((event) => EVENTS[event])
-                      .join(", ") || (fireIn(rule.id) ? "Никогда" : "Не надевает")}
+                    {picked(rule).filter(known).map(titleOf).join(", ") || (fireIn(rule.id) ? "Никогда" : "Не надевает")}
                   </span>
                 </button>
               )}
               {!locked && rule.id !== "none" && open === rule.id && more(rule)}
-              {rule.id === "airpods" && !locked && bluetooth !== "allowed" && supported.includes("airpods-connected") && (
+              {rule.id === "airpods" && !locked && bluetooth !== "allowed" && known("airpods-connected") && (
                 <div className="ask">
                   <span className="hint">Чтобы надевать только тот наушник, который у тебя в ухе, котику нужен Bluetooth.</span>
                   <button onClick={onBluetooth}>Разрешить</button>

@@ -7,8 +7,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, InputEvent, Media, MediaTracker, Orders, Outage, Outcome, PRIZES,
-    Prize, ProgressStore, Question, Sensors, Signals, Stick, TriggerId, TriggerView, app_things,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, InputEvent, Media, MediaTracker, Orders, Outage, Outcome, OwnFiles,
+    PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, TriggerId, TriggerView, app_things,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -45,7 +45,6 @@ pub struct AppState {
     drive: Drive,
     buds: Buds,
     bluetooth: Bluetooth,
-    supported: &'static [Event],
     input_allowed: bool,
     playing_apps: Vec<String>,
     update: Option<Update>,
@@ -91,6 +90,8 @@ pub struct Core {
     shot: Mutex<Option<PathBuf>>,
     signals: Mutex<Signals>,
     engine: Engine,
+    /// The user's own.
+    pub triggers: OwnFiles,
     /// What the triggers said last; None until they have said anything.
     outcome: Mutex<Option<Outcome>>,
     answered: Condvar,
@@ -108,7 +109,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine) -> Core {
+    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles) -> Core {
         Core {
             store: Mutex::new(store),
             progress: Mutex::new(progress),
@@ -118,6 +119,7 @@ impl Core {
             shot: Mutex::default(),
             signals: Mutex::default(),
             engine,
+            triggers,
             outcome: Mutex::default(),
             answered: Condvar::new(),
             worn: Mutex::default(),
@@ -157,7 +159,6 @@ impl Core {
             drive,
             buds: seen.buds,
             bluetooth: seen.bluetooth,
-            supported: SENSORS.supported(),
             input_allowed: seen.input_allowed,
             playing_apps: seen.playing_apps.clone(),
             update: lock(&self.update).clone(),
@@ -194,7 +195,7 @@ pub fn wears(app: &AppHandle, things: BTreeSet<String>) {
 }
 
 /// Asks the triggers how things are now. They answer on a thread of their own.
-fn ask(core: &Core) {
+pub fn ask(core: &Core) {
     let Some(mut facts) = lock(&core.seen).facts.clone() else { return };
     facts.drive = lock(&core.signals).drive.state != Stick::None;
     facts.worn = lock(&core.worn).clone();

@@ -1,6 +1,6 @@
 import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
-import { asToday, drawnAs, fireIn, isOwn, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type TriggerId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { choose, chosen, homeOf } from "./edit"
 import { bareOf, BECAUSE, nameOf, PARTS } from "./names"
 import { Preview } from "./preview"
@@ -11,6 +11,7 @@ interface Props {
   /** What is on now, and the conditions that hold. */
   worn: AccessoryId[]
   active: ReadonlySet<TriggerId>
+  triggers: readonly Trigger[]
   prizes: readonly Prize[]
   opened: Opened
   comes: (id: PrizeId) => string
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** For each part of the body one thing that the cat always wears there, and how it burns. */
-export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onChange }: Props) {
+export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes, skin, onChange }: Props) {
   const ruleOf = (id: AccessoryId) => rules.find((rule) => rule.id === id)!
   const mine = rules.filter((rule) => rule.id === "none" || opened(rule.id))
   const today = asToday(rules, active, opened)
@@ -48,7 +49,7 @@ export function Wardrobe({ rules, worn, active, prizes, opened, comes, skin, onC
         />
         {now && now !== always && (
           <p className="hint now">
-            Сейчас здесь «{nameOf(now)}»{why && why !== "always" && !isOwn(why) && `, потому что ${BECAUSE[why]}`}.
+            Сейчас здесь «{nameOf(now)}»{why && why !== "always" && `, потому что ${isOwn(why) ? `включён триггер «${triggers.find(({ id }) => id === why)?.name ?? why}»` : BECAUSE[why]}`}.
           </p>
         )}
       </section>

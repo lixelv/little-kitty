@@ -1,16 +1,15 @@
 //! Runs all the triggers on a thread of its own: neither the cat nor the sensors ever wait for a script.
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use super::{Clock, DEFAULTS, Facts, MOST_TEXT, Order, Script};
-use crate::{Event, OwnId, TriggerId};
+use super::{Clock, DEFAULTS, Facts, Order, Script};
+use crate::own_files::Stamp;
+use crate::{Event, OwnFiles, OwnId, TriggerId};
 
 /// Of the user's own.
 pub const MOST_TRIGGERS: usize = 100;
@@ -69,10 +68,10 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `folder` is where the user's own are, `clock` tells the time without `uptime`, `tell` hears of whatever changes, on the engine's thread.
-    pub fn start(folder: PathBuf, supported: &'static [Event], clock: impl Fn() -> Clock + Send + 'static, tell: impl Fn(Outcome) + Send + 'static) -> Engine {
+    /// `files` are the user's own, `clock` tells the time without `uptime`, `tell` hears of whatever changes, on the engine's thread.
+    pub fn start(files: OwnFiles, supported: &'static [Event], clock: impl Fn() -> Clock + Send + 'static, tell: impl Fn(Outcome) + Send + 'static) -> Engine {
         let (ask, asked) = channel();
-        thread::spawn(move || Triggers::new(folder, supported).serve(&asked, &clock, &tell));
+        thread::spawn(move || Triggers::new(files, supported).serve(&asked, &clock, &tell));
         Engine { ask }
     }
 
@@ -81,9 +80,6 @@ impl Engine {
         let _ = self.ask.send(question);
     }
 }
-
-/// When a file was written, and how long it is.
-type Stamp = (Option<SystemTime>, u64);
 
 struct Line {
     id: TriggerId,
@@ -107,16 +103,16 @@ struct Told {
 }
 
 struct Triggers {
-    folder: PathBuf,
+    files: OwnFiles,
     lines: Vec<Line>,
     told: BTreeMap<String, Told>,
     played: u32,
 }
 
 impl Triggers {
-    fn new(folder: PathBuf, supported: &[Event]) -> Triggers {
+    fn new(files: OwnFiles, supported: &[Event]) -> Triggers {
         let line = |(event, text): &(Event, &str)| Line::new((*event).into(), (*text).to_owned(), (None, 0));
-        Triggers { folder, lines: DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect(), told: BTreeMap::new(), played: 0 }
+        Triggers { files, lines: DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect(), told: BTreeMap::new(), played: 0 }
     }
 
     fn serve(mut self, asked: &Receiver<Question>, clock: &dyn Fn() -> Clock, tell: &dyn Fn(Outcome)) {
@@ -172,8 +168,7 @@ impl Triggers {
 
     /// Whatever has changed there is read again.
     fn read_folder(&mut self) {
-        let mut files = own_files(&self.folder);
-        files.truncate(MOST_TRIGGERS);
+        let files = self.files.list();
         self.lines.retain(|line| match &line.id {
             TriggerId::App(_) => true,
             TriggerId::Own(id) => {
@@ -184,17 +179,12 @@ impl Triggers {
                 stays
             }
         });
-        for (id, stamp) in files {
-            let id = TriggerId::Own(id);
+        for (own, stamp) in files {
+            let id = TriggerId::Own(own.clone());
             if self.lines.iter().any(|line| line.id == id) {
                 continue;
             }
-            let text = if stamp.1 > MOST_TEXT as u64 {
-                Err("Файл больше 64 КБ.".to_owned())
-            } else {
-                fs::read_to_string(self.folder.join(format!("{id}.lua"))).map_err(|e| e.to_string())
-            };
-            let (text, error) = text.map_or_else(|error| (String::new(), Some(error)), |text| (text, None));
+            let (text, error) = self.files.read(&own).map_or_else(|error| (String::new(), Some(error)), |text| (text, None));
             let mut line = Line::new(id, text, stamp);
             line.error = error;
             // The app's own come first, then the user's by their names.
@@ -245,22 +235,6 @@ fn forget(told: &mut BTreeMap<String, Told>, id: &TriggerId) {
         told.look.retain(|(by, _)| by != id);
         told.fill.retain(|(by, _)| by != id);
     }
-}
-
-/// The user's files by their names; whatever else lies there is left alone.
-pub(crate) fn own_files(folder: &Path) -> Vec<(OwnId, Stamp)> {
-    let mut files: Vec<_> = fs::read_dir(folder)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let id = OwnId::try_from(entry.file_name().to_str()?.strip_suffix(".lua")?.to_owned()).ok()?;
-            let about = fs::metadata(entry.path()).ok().filter(fs::Metadata::is_file)?;
-            Some((id, (about.modified().ok(), about.len())))
-        })
-        .collect();
-    files.sort();
-    files
 }
 
 impl Line {
@@ -318,30 +292,19 @@ impl Line {
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicU32, Ordering};
 
+    use super::super::{MOST_TEXT, own_triggers};
     use super::*;
+    use crate::own_files::tests::Home;
 
-    struct Home(PathBuf);
-    impl Home {
-        fn new() -> Home {
-            static COUNT: AtomicU32 = AtomicU32::new(0);
-            let folder = std::env::temp_dir().join(format!("cat-triggers-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
-            fs::create_dir_all(&folder).unwrap();
-            Home(folder)
-        }
-        fn write(&self, id: &str, text: &str) {
-            fs::write(self.0.join(format!("{id}.lua")), text).unwrap();
-        }
-        fn triggers(&self) -> Triggers {
-            Triggers::new(self.0.clone(), &[Event::Always, Event::Offline])
-        }
+    fn write(home: &Home, id: &str, text: &str) {
+        home.write(&format!("{id}.lua"), text);
     }
-    impl Drop for Home {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
+
+    fn triggers(home: &Home) -> Triggers {
+        Triggers::new(own_triggers(home.0.clone()), &[Event::Always, Event::Offline])
     }
 
     fn at(uptime: f64) -> Clock {
@@ -366,32 +329,32 @@ mod tests {
     #[test]
     fn files_come_change_break_and_go() {
         let home = Home::new();
-        let mut triggers = home.triggers();
+        let mut triggers = triggers(&home);
         let ask = question();
         assert_eq!(on(&triggers.see(&ask, &at(0.))), ["always"]);
-        home.write("my-b", YES);
-        home.write("my-a", "trigger('Нет', function() return false end)");
-        home.write("Other name", "nonsense");
+        write(&home, "my-b", YES);
+        write(&home, "my-a", "trigger('Нет', function() return false end)");
+        write(&home, "Other name", "nonsense");
         let outcome = triggers.see(&ask, &at(1.));
         assert_eq!(on(&outcome), ["always", "my-b"]);
         assert_eq!(outcome.triggers.iter().map(|trigger| trigger.name.as_str()).collect::<Vec<_>>(), ["Всегда", "Нет сети", "Нет", "Да"]);
-        home.write("my-a", "trigger('Уже да', function() return true end) -- longer");
+        write(&home, "my-a", "trigger('Уже да', function() return true end) -- longer");
         assert_eq!(on(&triggers.see(&ask, &at(2.))), ["always", "my-a", "my-b"]);
-        home.write("my-a", "trigger('Уже да',");
+        write(&home, "my-a", "trigger('Уже да',");
         let outcome = triggers.see(&ask, &at(3.));
         assert_eq!(on(&outcome), ["always", "my-b"]);
         assert!(view(&outcome, "my-a").error.as_ref().unwrap().starts_with("Строка 1"));
         fs::remove_file(home.0.join("my-a.lua")).unwrap();
         assert_eq!(triggers.see(&ask, &at(4.)).triggers.len(), 3);
-        home.write("my-long", &"-".repeat(MOST_TEXT + 1));
+        write(&home, "my-long", &"-".repeat(MOST_TEXT + 1));
         assert!(view(&triggers.see(&ask, &at(5.)), "my-long").error.as_ref().unwrap().contains("64 КБ"));
     }
 
     #[test]
     fn switched_off_it_is_quiet_and_on_again_it_starts_anew() {
         let home = Home::new();
-        home.write("my-a", "local n = 0 cat.thing('my-lamp'):look('off') trigger('Раз', function() n = n + 1 if n > 2 then error('хватит') end return true end)");
-        let mut triggers = home.triggers();
+        write(&home, "my-a", "local n = 0 cat.thing('my-lamp'):look('off') trigger('Раз', function() n = n + 1 if n > 2 then error('хватит') end return true end)");
+        let mut triggers = triggers(&home);
         let ask = question();
         let off = Question { off: [OwnId::try_from("my-a".to_owned()).unwrap()].into(), ..question() };
         assert_eq!(triggers.see(&ask, &at(0.)).orders["my-lamp"].look.as_deref(), Some("off"));
@@ -410,10 +373,10 @@ mod tests {
     fn the_last_order_counts() {
         let home = Home::new();
         let when = |n: u32, order: &str| format!("local n = 0 trigger('t', function() n = n + 1 if n == {n} then cat.thing('my-lamp'){order} end end)");
-        home.write("my-a", &when(1, ":look('off')"));
-        home.write("my-b", &format!("{}\n", when(2, ":look('on')")));
-        home.write("my-c", &format!("{}\n\n", when(3, ":fill(0.5) cat.thing('my-lamp'):play('blink') cat.thing('bow'):look('red') cat.thing('hat'):look('red')")));
-        let mut triggers = home.triggers();
+        write(&home, "my-a", &when(1, ":look('off')"));
+        write(&home, "my-b", &format!("{}\n", when(2, ":look('on')")));
+        write(&home, "my-c", &format!("{}\n\n", when(3, ":fill(0.5) cat.thing('my-lamp'):play('blink') cat.thing('bow'):look('red') cat.thing('hat'):look('red')")));
+        let mut triggers = triggers(&home);
         let ask = question();
         let look = |outcome: &Outcome| outcome.orders["my-lamp"].look.clone();
         assert_eq!(look(&triggers.see(&ask, &at(0.))).as_deref(), Some("off"));
@@ -430,12 +393,12 @@ mod tests {
     #[test]
     fn it_answers_while_others_misbehave_and_wakes_for_what_waits() {
         let home = Home::new();
-        home.write("my-loop", "trigger('a', function() while true do end end)");
-        home.write("my-greedy", "trigger('b', function() local t = {} while true do t[#t + 1] = {} end end)");
-        home.write("my-late", "local late = false after(0.2, function() late = true end) trigger('c', function() return late end)");
+        write(&home, "my-loop", "trigger('a', function() while true do end end)");
+        write(&home, "my-greedy", "trigger('b', function() local t = {} while true do t[#t + 1] = {} end end)");
+        write(&home, "my-late", "local late = false after(0.2, function() late = true end) trigger('c', function() return late end)");
         let (told, heard) = channel();
         let tell = Arc::new(told);
-        let engine = Engine::start(home.0.clone(), &[Event::Always], || at(0.), move |outcome| tell.send(outcome).unwrap());
+        let engine = Engine::start(own_triggers(home.0.clone()), &[Event::Always], || at(0.), move |outcome| tell.send(outcome).unwrap());
         engine.see(question());
         let first = heard.recv_timeout(Duration::from_secs(20)).unwrap();
         assert!(on(&first).contains(&"always".to_owned()));
@@ -448,8 +411,8 @@ mod tests {
     #[test]
     fn whoever_reads_the_focus_is_known() {
         let home = Home::new();
-        home.write("my-a", "trigger('a', function() return system.focus end)");
-        home.write("my-b", YES);
-        assert_eq!(home.triggers().see(&question(), &at(0.)).reads_focus.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), ["my-a"]);
+        write(&home, "my-a", "trigger('a', function() return system.focus end)");
+        write(&home, "my-b", YES);
+        assert_eq!(triggers(&home).see(&question(), &at(0.)).reads_focus.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), ["my-a"]);
     }
 }

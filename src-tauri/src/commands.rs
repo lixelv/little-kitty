@@ -1,12 +1,13 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use cat_core::{Config, Sensors};
+use cat_core::{Clock, Config, DEFAULTS, Facts, OwnId, RunningApp, Script, Sensors, Template, TriggerId, template_of};
+use serde::Serialize;
 use serde_json::Value;
-use tauri::AppHandle;
 use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, State};
 
-use crate::state::{self, AppState, SENSORS};
+use crate::state::{self, AppState, Core, SENSORS};
 use crate::{follow, palette, panel, tray, update};
 
 /// Off the main thread: at first it waits for the triggers.
@@ -24,6 +25,58 @@ pub fn wears(app: AppHandle, things: BTreeSet<String>) {
 #[tauri::command]
 pub fn save_config(app: AppHandle, config: Config) -> Result<(), String> {
     state::save(&app, config)
+}
+
+/// A trigger's file, and the form that has written it.
+#[derive(Serialize)]
+pub struct TriggerFile {
+    text: String,
+    form: Option<(String, Template)>,
+}
+
+#[tauri::command]
+pub fn read_trigger(core: State<'_, Core>, id: TriggerId) -> Result<TriggerFile, String> {
+    let text = match &id {
+        TriggerId::Own(id) => core.triggers.read(id)?,
+        TriggerId::App(event) => DEFAULTS.iter().find(|(other, _)| other == event).map(|(_, text)| (*text).to_owned()).unwrap_or_default(),
+    };
+    Ok(TriggerFile { form: template_of(&text), text })
+}
+
+/// The script that a form makes.
+#[tauri::command]
+pub fn write_template(name: String, template: Template) -> Result<String, String> {
+    template.lua(&name)
+}
+
+/// Written over the one with this id, or a new one, named as the script calls itself. A script with a mistake is kept, too:
+/// the page shows what is wrong.
+#[tauri::command(async)]
+pub fn save_trigger(core: State<'_, Core>, id: Option<OwnId>, text: String) -> Result<OwnId, String> {
+    let name = Script::load(&text, &Facts::default(), &Clock::default()).map_or_else(|_| String::new(), |script| script.name().to_owned());
+    let id = core.triggers.write(id, &name, &text)?;
+    state::ask(&core);
+    Ok(id)
+}
+
+#[tauri::command]
+pub fn delete_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
+    core.triggers.delete(&id)?;
+    state::ask(&core);
+    Ok(())
+}
+
+/// What a trigger can wait for: the apps that are open and those that are installed.
+#[tauri::command(async)]
+pub fn known_apps() -> Vec<RunningApp> {
+    let mut apps = SENSORS.apps().running;
+    for app in SENSORS.installed() {
+        if !apps.iter().any(|other| other.id == app.id) {
+            apps.push(app);
+        }
+    }
+    apps.sort_by_key(|app| app.name.to_lowercase());
+    apps
 }
 
 /// macOS asks by itself only once, so the right page of its settings is opened as well.
