@@ -7,9 +7,16 @@ import { BUCKET_UP, eyesOf, GLASSES_UP, hasBucket, pawPlaces, standing, tailOf, 
 
 /** How often to draw while something is on its way. Otherwise the brain's ticks are enough. */
 export const FRAME_MS = 33
+/** When to draw again, in ms: the next frame while something moves, or sooner if something is over before it (`due`). Null: the ticks are enough. */
+export function nextDraw(moving: boolean, due: number, now: number): number | null {
+  const wait = Math.min(moving ? FRAME_MS : Infinity, Math.max(1, Math.ceil(due - now)))
+  return wait === Infinity ? null : wait
+}
 /** A paw is on its key by the second frame, and takes its time coming back. */
 const HIT_MS = 45
 const BACK_MS = 110
+/** Off a key it stays at least so long, or the next press of the same one would not be seen. A little less than a frame: a timer may be early. */
+const LIFT_MS = 25
 /** Two paws side by side share an outline. */
 const PAW_COLS = 3
 /** Each step of the lids, the eyes and the tail. */
@@ -35,9 +42,10 @@ export function createMotion() {
   let eyes: Eyes = "open"
   let look: Look = [0, 0]
   let tail: Tail = "still"
+  let struck: number | undefined
   const changed = { eyes: 0, look: 0, tail: 0, bucket: 0, glasses: 0 }
   const rest = pawPlaces(null).places
-  const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0 }))
+  const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0, free: 0 }))
   /** `up` is how high each is drawn. */
   const worn = new Map<Accessory, { since: number; leaving: boolean; up: number }>()
   let hot = -Infinity
@@ -78,9 +86,17 @@ export function createMotion() {
     moving ||= eyes !== lids || tail !== swish || !same(look, view.look)
 
     const stand = standing(view, bucketGoes > 0 && bucket === BUCKET_UP)
-    pawPlaces(view.press, view.second, stand).places.forEach((to, i) => {
+    const { places, keys: down } = pawPlaces(view.press, view.second, stand)
+    /** The paw that has just hit a key. */
+    const hits = view.struck === struck || view.press === null ? -1 : down.length > 1 ? down.findIndex(({ key }) => key === view.press) : same(places[0], stand[0]) ? 1 : 0
+    struck = view.struck
+    places.forEach((to, i) => {
       const paw = paws[i]
-      if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, stand[i]) && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS })
+      // Struck again where it is, or it comes off a key.
+      if (same(paw.to, to) ? i === hits && same(paw.at, to) : paw.at[1] > to[1]) paw.free = now + LIFT_MS
+      // One cell up or down takes no time.
+      if (!same(paw.to, to) && paw.at[0] === to[0] && Math.abs(paw.at[1] - to[1]) === 1) Object.assign(paw, { to, ms: 0 })
+      else if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, stand[i]) && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS })
       // The first frame already shows it on its way.
       const p = paw.ms ? Math.min(1, (now - paw.began + FRAME_MS / 2) / paw.ms) : 1
       const eased = 1 - (1 - p) ** 2
@@ -89,6 +105,10 @@ export function createMotion() {
       const keys = Math.min(paw.from[1], paw.to[1]) >= rest[i][1]
       paw.at = p === 1 ? paw.to : [x, !keys || paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
       moving ||= p < 1
+      if (p === 1 && now < paw.free && !same(to, stand[i])) {
+        paw.at = [to[0], to[1] - 1]
+        moving = true
+      }
     })
     // Two that set out at different moments could meet: the one on its way keeps clear of the other.
     const [a, b] = paws

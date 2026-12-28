@@ -212,6 +212,8 @@ export interface CatView {
   press: KeyPlace | null
   /** Another one, down at the same time. */
   second?: KeyPlace | null
+  /** When a key was last pressed: the same one may be pressed again. */
+  struck?: number
   ears: Ears
   wear: readonly Accessory[]
   /** The pictures of the user's own things (`own.ts`). */
@@ -300,12 +302,16 @@ export function standing(view: CatView, bucket = hasBucket(view)): readonly [Pla
   return [left, [x - hand, y - hand]]
 }
 
+/** The column of the cat's keyboard that a key is in. */
+const columnOf = (key: KeyPlace) => (typeof key === "string" ? BOTTOM[key] : 1 + 2 * Math.round(key * (KEYS - 1)))
+/** By itself such a key is the left paw's. */
+export const isLeft = (key: KeyPlace) => columnOf(key) < KEYS
+
 /** The paws where they belong with these keys down, else they `stand`; and the keys by their columns. */
 export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null, stand = RESTING) {
   // To hit a key the paw goes to it; of two paws the nearer one does.
   // Of two keys the left paw takes the left one, so on one half of the keyboard the other paw comes over, and they never cross.
-  const column = (key: KeyPlace) => (typeof key === "string" ? BOTTOM[key] : 1 + 2 * Math.round(key * (KEYS - 1)))
-  const keys = [press, second].filter((key) => key !== null).map((key) => ({ key, hit: column(key) })).sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key))
+  const keys = [press, second].filter((key) => key !== null).map((key) => ({ key, hit: columnOf(key) })).sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key))
   // There are fewer keys than letters: of two neighbours on one key the second goes to the next.
   if (keys.length === 2 && keys[0].hit === keys[1].hit && typeof keys[0].key === "number" && typeof keys[1].key === "number") {
     if (keys[1].hit + 2 < COLS_OF_BOARD) keys[1].hit += 2
@@ -328,7 +334,7 @@ export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null
   } else if (keys.length === 1) {
     const [{ key, hit }] = keys
     // Near the middle it stays on its own side, or it would lie on the paw that stands.
-    if (hit < KEYS) places[0] = [Math.min(hit, REST[0]), above(key)]
+    if (isLeft(key)) places[0] = [Math.min(hit, REST[0]), above(key)]
     else places[1] = [Math.max(hit - 1, REST[1]), above(key)]
   }
   return { places, keys }

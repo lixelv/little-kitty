@@ -2,7 +2,7 @@ import { createBrain, type InputEvent } from "@app/cat/brain"
 import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
 import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
-import { createMotion, FRAME_MS } from "@app/cat/motion"
+import { createMotion, nextDraw } from "@app/cat/motion"
 import { createOffline } from "@app/cat/offline"
 import { createParcel } from "@app/cat/parcel"
 import type { Clip, FireKind, Media, Prize } from "@app/rules"
@@ -75,11 +75,11 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
       const view = parcel ? parcel.view(bare, now) : bare
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
-      if (still) return paint(calm({ ...view, film: { paused, bite: null } }))
-      const drawn = motion(cinema(offline.view(view, now), paused, now), now)
+      const drawn = still ? { view: calm({ ...view, film: { paused, bite: null } }), moving: false } : motion(cinema(offline.view(view, now), paused, now), now)
       paint(drawn.view)
       clearTimeout(next)
-      if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)
+      const wait = nextDraw(drawn.moving, brain.due(now), now)
+      if (wait !== null) next = window.setTimeout(draw, wait)
     }
     input.current = (e) => {
       brain.input(e, performance.now())

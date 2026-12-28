@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 
 import { keyPlace } from "./cat-art"
-import { createHeldKeys } from "./held-keys"
+import { createHeldKeys, PRESS_MS } from "./held-keys"
 
 const key = (code: string, more: { meta?: boolean; repeat?: boolean } = {}) => ({ code, meta: false, repeat: false, ...more })
 
@@ -78,4 +78,33 @@ test("two keys at once are both shown, a chord let go at once too", () => {
   chord.down(key("ArrowUp"), 2000)
   chord.down(key("ArrowRight"), 2000)
   expect(chord.at(3000)).toEqual([1, 1])
+})
+
+test("a key let go leaves its paw to the next one, unless the other paw has that", () => {
+  const seen = (first: string, then: string, released: boolean) => {
+    const keys = createHeldKeys()
+    keys.down(key(first), 0)
+    if (released) keys.up(first)
+    keys.down(key(then), 100)
+    return keys.at(110)
+  }
+  expect(seen("KeyA", "KeyS", true)).toEqual([keyPlace("KeyS")])
+  expect(seen("KeyA", "KeyL", true)).toEqual([keyPlace("KeyL"), keyPlace("KeyA")])
+  // Held it is down with it.
+  expect(seen("KeyA", "KeyS", false)).toEqual([keyPlace("KeyS"), keyPlace("KeyA")])
+})
+
+test("it tells when a tap is over, and of a key that repeats nothing new", () => {
+  const keys = createHeldKeys()
+  expect(keys.due(0)).toBe(Infinity)
+  keys.down(key("KeyA"), 1000)
+  expect(keys.due(1010)).toBe(Infinity)
+  keys.up("KeyA")
+  expect(keys.due(1010)).toBe(1000 + PRESS_MS)
+  expect(keys.due(1000 + PRESS_MS)).toBe(Infinity)
+  keys.down(key("KeyA"), 2000)
+  keys.down(key("KeyA", { repeat: true }), 2500)
+  expect(keys.struck).toBe(2000)
+  keys.up("KeyA")
+  expect(keys.due(2600)).toBe(Infinity)
 })
