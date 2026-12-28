@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest"
 
+import gaze from "../../crates/cat-core/src/gaze.rs?raw"
 import { CatFire, COLS, createPainter, drawCat, keyPlace, LIES, lookAt, ROWS, type Accessory, type Act, type CatView, type Look } from "./cat-art"
 import { COATS, skinOf, type Coat } from "./coats"
 import { EMOTIONS, type EmotionId } from "./emotions"
@@ -51,6 +52,15 @@ test("the fire dies down when the flow ends", () => {
   fire.burning = false
   for (let tick = 30; tick < 80; tick++) drawn({ tick, fire })
   expect(fire.out).toBe(true)
+})
+
+// The app does not tell of a pointer that moves between them.
+test("the eyes turn at the borders that the app knows", () => {
+  const [turns, holds] = ["TURNS", "HOLDS"].map((name) => Number(new RegExp(`${name}: f64 = ([\\d_.]+);`).exec(gaze)![1].replaceAll("_", "")))
+  const at = (share: number) => [Math.sqrt(1 - share ** 2) * 500, share * 500] as const
+  for (const [border, was, before, after] of [[turns, undefined, 0, 1], [turns + holds, [1, 0], 0, 1], [turns - holds, [1, 1], 0, 1]] as const) {
+    expect([-1e-6, 1e-6].map((way) => lookAt(...at(border + way), was)[1])).toEqual([before, after])
+  }
 })
 
 test("a key goes down where it is on the keyboard", () => {
