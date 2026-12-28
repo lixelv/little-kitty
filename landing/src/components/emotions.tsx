@@ -39,7 +39,7 @@ function Emotion({ id, light }: { id: EmotionId; light: boolean }) {
       onPointerEnter={(e) => e.pointerType === "mouse" && setAlive(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && setAlive(false)}
       onClick={(e) => (e.nativeEvent as PointerEvent).pointerType !== "mouse" && setAlive(!alive)}
-      className="flex flex-col items-center gap-3 rounded-xl border p-4 transition-colors hover:border-foreground/40"
+      className="flex flex-col items-center gap-3 rounded-xl border px-1 py-4 text-center sm:px-4 transition-colors hover:border-foreground/40"
     >
       <canvas ref={canvas} width={COLS} height={ROWS} aria-hidden className="h-[124px] w-[88px] [image-rendering:pixelated]" />
       <span className="text-sm">{EMOTIONS[id].title}</span>
@@ -51,7 +51,7 @@ function Emotion({ id, light }: { id: EmotionId; light: boolean }) {
 export function Emotions() {
   const light = useMedia("(prefers-color-scheme: light)")
   return (
-    <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
       {ALL.map((id) => (
         <Emotion key={id} id={id} light={light} />
       ))}

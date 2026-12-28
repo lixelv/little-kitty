@@ -8,9 +8,9 @@ macro_rules! texts {
 }
 
 /// In the order in which they are shown.
-pub const DEFAULTS: [(Event, &str); 15] = texts! {
+pub const DEFAULTS: [(Event, &str); 16] = texts! {
     Always "always" NewYear "new-year" Spring "spring" Summer "summer" Autumn "autumn" Winter "winter" KnowledgeDay "knowledge-day" Halloween "halloween"
-    AudioPlaying "audio-playing" VideoPlaying "video-playing" VideoFullscreen "video-fullscreen" AirpodsConnected "airpods-connected" Focus "focus" Offline "offline" Drive "drive"
+    AudioPlaying "audio-playing" VideoPlaying "video-playing" VideoFullscreen "video-fullscreen" AirpodsConnected "airpods-connected" Focus "focus" Offline "offline" Drive "drive" Screenshot "screenshot"
 };
 
 #[cfg(test)]
@@ -57,8 +57,8 @@ mod tests {
 
     #[test]
     fn the_rest_follow_their_facts() {
-        let all = Facts { drive: true, online: false, airpods: Some(true), focus: Some(true), ..Facts::default() };
-        assert_eq!(on(&all, &day("2027-07-07")), [Event::Always, Event::Summer, Event::AirpodsConnected, Event::Focus, Event::Offline, Event::Drive]);
+        let all = Facts { drive: true, online: false, airpods: Some(true), focus: Some(true), screenshot: Some(true), ..Facts::default() };
+        assert_eq!(on(&all, &day("2027-07-07")), [Event::Always, Event::Summer, Event::AirpodsConnected, Event::Focus, Event::Offline, Event::Drive, Event::Screenshot]);
         assert_eq!(on(&Facts::default(), &day("2027-07-07")), [Event::Always, Event::Summer]);
     }
 

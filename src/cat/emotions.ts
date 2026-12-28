@@ -6,7 +6,7 @@ import type { Art, Dye } from "./things"
  * stay the cat's own, as they are at that moment. The places are those of a cat that sits; the face goes with the head.
  */
 
-export type EmotionId = "joy" | "laugh" | "love" | "sad" | "cry" | "anger" | "wow" | "mind" | "cool" | "what" | "wink" | "like"
+export type EmotionId = "joy" | "laugh" | "love" | "sad" | "cry" | "anger" | "wow" | "mind" | "cool" | "what" | "wink" | "like" | "hug" | "tea" | "party"
 
 /** A picture in the letters of `cat-art.ts`; "-" is the pen the face is drawn with. */
 export interface Sketch {
@@ -34,6 +34,10 @@ export interface Feeling {
   flushed?: boolean
   /** The left paw is not on the keyboard but up. */
   thumb?: { x: number; y: number }
+  /** Before the chest, and the paws lie over it. */
+  holds?: Sketch
+  /** Where the front paws are, the left one first: the lower left cell of each. */
+  paws?: readonly [readonly [number, number], readonly [number, number]]
   /** What comes out of the head, under a hat, and how far it throws the hat. */
   cloud?: { art: Sketch; throws: number }
   /** In front of everything. */
@@ -68,6 +72,15 @@ const cheeks: Sketch[] = [{ art: ["rr"], x: 4, y: 17, dye: BLUSH }, { art: ["rr"
 const wide = (dye: Dye): Sketch[] => [5, 9].map((x) => ({ art: ["www", "wdw", "www"], x, y: 14, dye }))
 const STARE: Dye = { w: ["#ffffff", "#99ceff"], d: both("#171717") }
 const gasp: Sketch = { art: [".d.", "dRd", ".d."], x: 7, y: 18, dye: { d: both("#171717"), R: both("#da2f35") } }
+
+/** Closed and at peace. */
+const shut: Sketch[] = [5, 9].map((x) => ({ art: ["-.-", ".-."], x, y: 15 }))
+const LOVE: Dye = { o: ["#7d1a1e", "#a8203a"], r: both("#f75f8f"), l: both("#ffb8d2") }
+const BIG_HEART = [".oo...oo.", "orro.orro", "olrrorrro", "orrrrrrro", ".orrrrro.", "..orrro..", "...ooo..."]
+const HUGGED = [".oo...oo.", "olrroorro", "orrrrrrro", ".orrrrro.", "..orrro..", "...ooo..."]
+const CHINA: Dye = { o: ["#171717", "#454545"], w: ["#ededed", "#ffffff"], g: both("#c9c9c9"), t: both("#a35829"), r: both("#f75f8f") }
+const MUG = ["ooooooooo", "ottttttto", "owwwwwwgo", "owwrwrwgo", "owwrrrwgo", "owwwrwwgo", ".ooooooo."]
+const PAPERS: readonly Dye[] = ["#f75f8f", "#f5d90a", "#3291ff", "#62c073", "#ff990a"].map((color) => ({ a: both(color) }))
 
 /** The same for the same numbers, 0 to 1. */
 const chance = (n: number) => {
@@ -248,6 +261,58 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
         thumb: { x: 0, y: 17 - up },
         over: t % 8 > 2 && t % 8 < 6 ? dots("!", [[0, 14], [2, 12], [5, 14]], MARK) : [],
       }
+    },
+  },
+  hug: {
+    title: "Обнимаю",
+    still: 6,
+    at: (t) => {
+      // It looks at you, then presses the heart to itself.
+      const tight = t >= 12 && t < 21
+      const hearts = [0, 12].flatMap((late, i): Sketch[] => {
+        const p = round(t, 24, late)
+        return p < 0.7 ? [{ art: SMALL_HEART, x: i ? 16 : 0, y: Math.round(11 - p * 9) }] : []
+      })
+      return {
+        tail: "curl",
+        low: tight ? 1 : 0,
+        eyes: tight ? shut : [...dots("2", [[6, 15], [6, 16]]), ...dots("4", [[10, 15], [10, 16]])],
+        mouth: [smile, ...cheeks],
+        holds: { art: tight ? HUGGED : BIG_HEART, x: 4, y: tight ? 21 : 20, dye: LOVE },
+        paws: tight ? [[4, 25], [11, 25]] : [[3, 25], [12, 25]],
+        over: hearts,
+      }
+    },
+  },
+  tea: {
+    title: "Чай",
+    at: (t) => {
+      const sips = t >= 15 && t < 21
+      const up = sips ? 1 : 0
+      const steam = [0, 6].map((late, i): Sketch => {
+        const k = Math.floor(((t + late) % 12) / 2)
+        return { art: k % 2 ? ["w.", ".w", "w."] : [".w", "w.", ".w"], x: i ? 17 : 0, y: 16 - k, dye: MARK }
+      })
+      return {
+        tail: t % 12 < 6 ? "curl" : "right",
+        eyes: sips ? shut : happy,
+        mouth: [smile, ...cheeks],
+        holds: { art: MUG, x: 4, y: 20 - up, dye: CHINA },
+        paws: [[3, 25 - up], [12, 25 - up]],
+        over: sips ? [] : steam,
+      }
+    },
+  },
+  party: {
+    title: "Ура",
+    at: (t) => {
+      const up = [0, 1, 2, 2, 1, 0][t % 8] ?? 0
+      // Not over the face, and as much of it at any moment.
+      const confetti = Array.from({ length: 22 }, (_, i): Sketch => {
+        const x = (i * 9 + ((t + i * 5) % 12 < 6 ? 0 : 1)) % 22
+        return { art: ["aa", "a"].slice((t + i) % 4 < 2 ? 0 : 1, (t + i) % 4 < 2 ? 1 : 2), x: Math.min(20, x), y: (Math.floor(chance(i) * 24) + t) % 24, dye: PAPERS[i % PAPERS.length] }
+      }).filter(({ x, y }) => y < 8 || x < 1 || x > 17)
+      return { tail: "up", air: up, eyes: happy, mouth: [{ art: ["ddddd", ".ppp."], x: 6, y: 18, dye: MOUTH }, ...cheeks], paws: [[1, 18], [14, 18]], over: confetti }
     },
   },
 }

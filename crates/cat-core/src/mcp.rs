@@ -381,6 +381,7 @@ fn rehearse(text: &str, can: &BTreeMap<String, Can>) -> Result<(String, Vec<Stri
         drive: true,
         airpods: Some(true),
         focus: Some(true),
+        screenshot: Some(true),
         ..Facts::default()
     };
     let mut script = Script::load(text, &calm, &clock(0))?;

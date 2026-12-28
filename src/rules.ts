@@ -4,7 +4,7 @@ import type { DeskId } from "./cat/desks"
 import type { OwnThings } from "./cat/own"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
 
-export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive"
+export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive" | "screenshot"
 /** A trigger or a thing that the user has made: the name of its file. */
 export type OwnId = `my-${string}`
 export const isOwn = (id: string): id is OwnId => id.startsWith("my-")
@@ -244,7 +244,7 @@ export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<Trigge
 }
 
 /** The fewer days an event has, the more its look counts. */
-const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "airpods-connected", "offline", "drive", "video-fullscreen", "video-playing", "focus", "audio-playing", ...SEASONS]
+const RAREST: readonly EventId[] = ["knowledge-day", "halloween", "new-year", "screenshot", "airpods-connected", "offline", "drive", "video-fullscreen", "video-playing", "focus", "audio-playing", ...SEASONS]
 
 /** The conditions of a thing that may have a look of their own, the one that counts first: the user's own go before the app's. */
 export const ownDays = ({ when }: AccessoryRule): TriggerId[] => [...when.filter(isOwn), ...RAREST.filter((event) => when.includes(event))]

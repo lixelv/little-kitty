@@ -31,6 +31,8 @@ pub enum Event {
     Offline,
     /// A USB stick or a card is in.
     Drive,
+    /// The screen was photographed a moment ago.
+    Screenshot,
 }
 
 /// Which AirPods are in the ears; both also when nobody knows.

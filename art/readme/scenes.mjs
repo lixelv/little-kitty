@@ -323,11 +323,11 @@ function emotions() {
   const tw = 24, th = 35, length = 2400
   const all = Object.keys(EMOTIONS)
   return scene({
-    w: 6 * tw, h: 2 * th, length, from: 1400,
-    back: ({ box }) => all.forEach((_, i) => box((i % 6) * tw, Math.floor(i / 6) * th, tw, th, (i + Math.floor(i / 6)) % 2 ? DARK : LIGHT)),
+    w: 5 * tw, h: 3 * th, length, from: 1400,
+    back: ({ box }) => all.forEach((_, i) => box((i % 5) * tw, Math.floor(i / 5) * th, tw, th, (i + Math.floor(i / 5)) % 2 ? DARK : LIGHT)),
     cats: all.map((id, i) => {
-      const round = stickerFrames({ wear: [], light: (i + Math.floor(i / 6)) % 2 === 1, coat: null, kind: null }, id).map((cells) => cells.flatMap((c, at) => (c ? [[at % 22, Math.floor(at / 22), c]] : [])))
-      return { x: (i % 6) * tw + 1, y: Math.floor(i / 6) * th + 3, frames: Array.from({ length: length / FRAME }, (_, n) => ({ cells: round[Math.floor((n * FRAME) / 100)], x: 0, y: 0 })) }
+      const round = stickerFrames({ wear: [], light: (i + Math.floor(i / 5)) % 2 === 1, coat: null, kind: null }, id).map((cells) => cells.flatMap((c, at) => (c ? [[at % 22, Math.floor(at / 22), c]] : [])))
+      return { x: (i % 5) * tw + 1, y: Math.floor(i / 5) * th + 3, frames: Array.from({ length: length / FRAME }, (_, n) => ({ cells: round[Math.floor((n * FRAME) / 100)], x: 0, y: 0 })) }
     }),
   })
 }

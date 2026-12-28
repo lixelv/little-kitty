@@ -14,7 +14,7 @@ use crate::{follow, panel};
 
 pub const LABEL: &str = "palette";
 /// As in `palette.css`.
-pub const SIZE: (f64, f64) = (312., 366.);
+pub const SIZE: (f64, f64) = (387., 366.);
 
 struct Open {
     area: Rect,

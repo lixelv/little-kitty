@@ -15,9 +15,9 @@ const differs = (a: Cells, b: Cells) => a.filter((c, i) => c !== b[i]).length
 const EVERYTHING: Accessory[] = ["airpod-left", "airpod-right", "mittens", ...Object.keys(HEADPHONES).map((style) => `headphones-${style}` as Styled), ...(Object.keys(THINGS) as ThingId[])]
 const LOOKS: Partial<CatView>[] = [{}, { light: true }, ...(Object.keys(COATS) as Coat[]).map((coat) => ({ coat }))]
 
-test("there are twelve, each with a name of its own", () => {
-  expect(IDS).toHaveLength(12)
-  expect(new Set(IDS.map((id) => EMOTIONS[id].title)).size).toBe(12)
+test("they fill the rows of five in the palette, each with a name of its own", () => {
+  expect(IDS.length % 5).toBe(0)
+  expect(new Set(IDS.map((id) => EMOTIONS[id].title)).size).toBe(IDS.length)
 })
 
 test("each is seen on every cat, and none looks like another", () => {

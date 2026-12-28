@@ -46,6 +46,7 @@ impl Sensors for MacSensors {
             Event::Focus,
             Event::Offline,
             Event::Drive,
+            Event::Screenshot,
         ]
     }
 

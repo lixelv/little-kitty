@@ -1,10 +1,10 @@
-// The twelve emotions as the app draws them, on cats that differ: node render.mjs
+// The emotions as the app draws them, on cats that differ: node render.mjs
 import { writeFileSync } from "node:fs"
 import path from "node:path"
 import { load } from "../bundle.mjs"
 
 const { EMOTIONS, encodeGif, stickerFrames } = await load(path.join(import.meta.dirname, "all.ts"))
-const [COLS, ROWS, GAP, ACROSS] = [22, 31, 2, 6]
+const [COLS, ROWS, GAP, ACROSS] = [22, 31, 2, 5]
 const LOOKS = {
   black: { wear: ["santa-hat", "mittens-red", "scarf"], light: false, coat: null, kind: null },
   burning: { wear: ["headphones-mono"], light: false, coat: null, kind: "red" },

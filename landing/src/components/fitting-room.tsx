@@ -26,6 +26,7 @@ const EVENTS: { id: EventId; name: string }[] = [
   { id: "focus", name: "«Не беспокоить»" },
   { id: "offline", name: "Нет сети" },
   { id: "drive", name: "Вставлена флешка" },
+  { id: "screenshot", name: "Сделан снимок экрана" },
   { id: "airpods-connected", name: "Подключены AirPods" },
 ]
 

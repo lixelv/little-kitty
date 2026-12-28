@@ -706,7 +706,8 @@ function cellsOf(view: CatView) {
   front()
   if (depth >= SETTLE + 9 || falling || act?.kind === "carry") return { cells, tints, eyes, tips, crown, top, behind }
   if (felt) {
-    const places = standing(view)
+    if (felt.holds) sketch(felt.holds)
+    const places = felt.paws ?? standing(view)
     for (const i of [1, 0]) if (i || !felt.thumb) paw(i, places[i][0], places[i][1] - air)
     if (felt.thumb) {
       const { x, y } = felt.thumb

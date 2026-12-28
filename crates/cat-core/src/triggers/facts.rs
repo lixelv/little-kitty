@@ -50,13 +50,26 @@ pub struct Facts {
     pub drive: bool,
     pub airpods: Option<bool>,
     pub focus: Option<bool>,
+    /// One has just been made. Only that: neither the picture nor its name.
+    pub screenshot: Option<bool>,
     /// The things that are on the cat.
     pub worn: BTreeSet<String>,
 }
 
 impl Default for Facts {
     fn default() -> Self {
-        Facts { online: true, media: Media::default(), apps: Apps::default(), battery: None, locked: None, drive: false, airpods: None, focus: None, worn: BTreeSet::new() }
+        Facts {
+            online: true,
+            media: Media::default(),
+            apps: Apps::default(),
+            battery: None,
+            locked: None,
+            drive: false,
+            airpods: None,
+            focus: None,
+            screenshot: None,
+            worn: BTreeSet::new(),
+        }
     }
 }
 

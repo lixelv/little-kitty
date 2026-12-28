@@ -238,7 +238,7 @@ const LIBRARY: readonly (readonly [code: string, what: string])[] = [
   ["system.media", "playback: \"none\", \"playing\" или \"paused\"; medium: \"sound\" или \"video\"; fullscreen"],
   ["system.apps.running(id), system.apps.front", "открыто ли приложение и какое впереди"],
   ["system.battery", "level от 0 до 1 и charging; без батареи nil"],
-  ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus", "true, false или nil, если неизвестно"],
+  ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false или nil, если неизвестно"],
   ["on(событие, функция)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
   ["after(секунды, функция)", "один раз, позже"],
   ["cat.thing(id):look(вид)", "меняет вид вещи; look(nil) возвращает обычный"],

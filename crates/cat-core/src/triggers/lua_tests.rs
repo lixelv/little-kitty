@@ -53,6 +53,7 @@ fn it_reads_all_the_facts() {
         drive: true,
         airpods: Some(true),
         focus: Some(false),
+        screenshot: Some(true),
         worn: ["bow".to_owned()].into(),
     };
     for yes in [

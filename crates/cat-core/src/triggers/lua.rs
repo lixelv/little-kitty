@@ -374,6 +374,7 @@ fn tell(lua: &Lua, shared: &Ours, clock: &Clock) -> mlua::Result<()> {
     system.set("drive", of(vec![("present", Value::Boolean(facts.drive))])?)?;
     system.set("airpods", of(vec![("connected", maybe(facts.airpods))])?)?;
     system.set("focus", maybe(facts.focus))?;
+    system.set("screenshot", maybe(facts.screenshot))?;
     globals.set("system", system)
 }
 

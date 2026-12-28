@@ -1,4 +1,4 @@
-/* The window is 312 by 366, see `palette.rs`. The pointer is told by the app, so there is no :hover here. */
+/* The window is 387 by 366, see `palette.rs`. The pointer is told by the app, so there is no :hover here. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#fafafa, #171717);
@@ -34,7 +34,7 @@ body {
 
 main {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 

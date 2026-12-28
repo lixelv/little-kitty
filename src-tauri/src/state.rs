@@ -29,6 +29,8 @@ pub const SENSORS: MacSensors = MacSensors;
 #[cfg(windows)]
 pub const SENSORS: WinSensors = WinSensors;
 const POLL: Duration = Duration::from_secs(1);
+/// For so long a screenshot is news to the triggers.
+const SHOT: Duration = Duration::from_secs(10);
 
 /// The same as `AppState` in src/rules.ts.
 #[derive(Clone, PartialEq, Serialize)]
@@ -104,6 +106,8 @@ pub struct Core {
     /// The last screenshot, for as long as the cat holds it.
     shot: Mutex<Option<PathBuf>>,
     shots_denied: AtomicBool,
+    /// When the last one was made.
+    shot_at: Mutex<Option<Instant>>,
     signals: Mutex<Signals>,
     engine: Engine,
     /// The user's own.
@@ -137,6 +141,7 @@ impl Core {
             clip: Mutex::default(),
             shot: Mutex::default(),
             shots_denied: AtomicBool::default(),
+            shot_at: Mutex::default(),
             signals: Mutex::default(),
             engine,
             triggers,
@@ -226,6 +231,7 @@ pub fn wears(app: &AppHandle, things: BTreeSet<String>) {
 pub fn ask(core: &Core) {
     let Some(mut facts) = lock(&core.seen).facts.clone() else { return };
     facts.drive = lock(&core.signals).drive.state != Stick::None;
+    facts.screenshot = SENSORS.supported().contains(&Event::Screenshot).then(|| lock(&core.shot_at).is_some_and(|at| at.elapsed() < SHOT));
     facts.worn = lock(&core.worn).clone();
     let mut things = app_things();
     things.extend(lock(&core.things).things().iter().map(|(id, thing)| (id.to_string(), thing.can())));
@@ -463,7 +469,9 @@ pub fn watch_shots(app: AppHandle) {
         let mut looks_in = None;
         loop {
             let core = app.state::<Core>();
-            if core.config().clipboard {
+            let config = core.config();
+            // Without the clipboard only for whatever is worn for it: macOS asks the user for the folder.
+            if config.clipboard || config.accessories.iter().any(|rule| rule.when.contains(&Event::Screenshot.into())) {
                 let folder = SENSORS.shots_folder();
                 let denied = folder.is_none();
                 if folder.is_some() && folder != looks_in {
@@ -472,6 +480,8 @@ pub fn watch_shots(app: AppHandle) {
                     let _ = app.run_on_main_thread(move || {
                         SENSORS.start_shots(Box::new(move |file| {
                             let core = shots.state::<Core>();
+                            *lock(&core.shot_at) = Some(Instant::now());
+                            ask(&core);
                             if lock(&core.clip).shot() {
                                 *lock(&core.shot) = Some(file);
                                 tell(&shots);
