@@ -1,5 +1,5 @@
 import { fireIn, type FireKind, type Prize, type PrizeId } from "../rules"
-import { CatFire, depthOf, hangsAfter, HEART_TICKS, HIGH, LAND, LIES, lookAt, lowOf, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
+import { CatFire, depthOf, HEART_TICKS, HIGH, LAND, LIES, lookAt, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
 import { ablaze, asWorn, lasting, unwrap } from "./gift"
 import { CAUGHT } from "./gift-art"
 import { createHeldKeys } from "./held-keys"
@@ -71,10 +71,8 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   /** What it does in passing, and when that began. */
   let doing: "wake" | "land" | "pet" | "unwrap" | null = null
   let did = start
-  /** How deep in sleep it was when woken or taken, in ticks, */
+  /** How deep in sleep it was when woken or taken, in ticks. */
   let from = 0
-  /** and if it was not asleep, how much lower than sitting its head was when taken. */
-  let low = 0
   /** At the start it falls on the keyboard from above. */
   let high = false
   let heart = -Infinity
@@ -105,7 +103,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   const depth = (now: number) => (state === "rest" ? Math.min(LIES, (now - began) / 100) : 0)
   const act = (now: number): Act | null => {
     // The window's place comes once in a while: the tail goes evenly from one swing to the next.
-    if (carry) return { kind: "carry", t: (now - carry.began) / 100, swing: carry.before + (carry.swing - carry.before) * Math.min(1, (now - ticked) / 100), from, low }
+    if (carry) return { kind: "carry", t: (now - carry.began) / 100, swing: carry.before + (carry.swing - carry.before) * Math.min(1, (now - ticked) / 100), from }
     const t = lasts(now)
     if (doing === "land") return { kind: "land", t, high }
     if (doing === "wake") return { kind: "startle", t, from }
@@ -202,15 +200,11 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       seen = now
       if (x === null) {
         if (carry) {
-          const taken = act(now)!
-          const deep = depthOf({ act: taken })
+          // Taken from its sleep and let go before it hangs, it only gets up.
+          const deep = depthOf({ act: act(now) })
           carry = null
-          // Before it hangs it has nowhere to fall from: it only gets up.
-          if (taken.kind !== "carry" || taken.t >= hangsAfter(taken)) begin("land", now)
-          else {
-            begin(wakeTicks(deep) > 0 ? "wake" : null, now)
-            from = deep
-          }
+          begin(wakeTicks(deep) > 0 ? "wake" : "land", now)
+          from = deep
           touched = now
         }
       } else {
@@ -223,9 +217,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
     /** The user has just taken it, where the window is will be told later. */
     grab(now: number) {
       if (!carry) {
-        const was = { act: act(now), state, since: depth(now) }
-        low = lowOf(was)
-        from = depthOf(was)
+        from = depthOf({ act: act(now), state, since: depth(now) })
         clicks = [-Infinity, -Infinity]
       }
       seen = now
@@ -291,7 +283,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       // The button that carries it does not hold its ear; a hand folds the ear it is on.
       const ears: Ears = carry ? [false, false] : doingNow?.kind === "pet" ? [hand.on && hand.x < -2, hand.on && hand.x > 2] : [folded(0, now), folded(1, now)]
       const flies = (now - heart) / 100
-      const view: CatView = { act: doingNow, state: flares(now) ? "flow" : heat, tick, since: (now - began) / 100, look, press, second, struck: keys.struck, ears, wear, light, fire, kind: burnt, heart: flies < HEART_TICKS ? flies : null }
+      const view: CatView = { act: doingNow, state: flares(now) ? "flow" : heat, tick, since: (now - began) / 100, look, press, second, struck: keys.struck(now), ears, wear, light, fire, kind: burnt, heart: flies < HEART_TICKS ? flies : null }
       if (!news) return view
       if (doing === "unwrap") return unwrap(view, { ...news.prize, t: now - did })
       return { ...view, wear: [...wear, ...asWorn(news.prize.id)] }

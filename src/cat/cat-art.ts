@@ -124,7 +124,7 @@ export type Act =
   | { kind: "yawn"; t: number }
   /** Woken; `from` is for how many ticks it had been lying down. */
   | { kind: "startle"; t: number; from?: number }
-  /** `from` as above: it may be taken asleep. Else `low` is how much lower than sitting its head was, below zero it was in the air. */
+  /** `from` as above: it may be taken asleep. Else `low` is how much lower than sitting its head was (`motion.ts`). */
   | { kind: "carry"; t: number; swing: number; from?: number; low?: number }
   /** `high`: not from the hand but from above the window, as the app starts; then t begins below zero. */
   | { kind: "land"; t: number; high?: boolean }
@@ -219,8 +219,8 @@ export interface CatView {
   press: KeyPlace | null
   /** Another one, down at the same time. */
   second?: KeyPlace | null
-  /** When a key was last pressed: the same one may be pressed again. */
-  struck?: number
+  /** When each of these two was pressed: by that they are known, for two letters may have one place, and one may be pressed again. */
+  struck?: readonly number[]
   ears: Ears
   wear: readonly Accessory[]
   /** The pictures of the user's own things (`own.ts`). */
@@ -237,8 +237,10 @@ export interface CatView {
   paws?: readonly [left: Place, right: Place]
   eyes?: Eyes
   tail?: Tail
-  /** How much lower than sitting its head is, while it sits. */
+  /** How much lower than sitting its head is, below zero it is higher. */
   low?: number
+  /** Of two keys one is up: the other keeps its paw. */
+  kept?: Hit | null
   /** How far above its place a thing is, while it is put on or taken off. */
   lift?: Partial<Record<Accessory, number>>
   /** Ticks since it was hot: the last smoke is still rising. */
@@ -288,6 +290,8 @@ export function keyPlace(code: string): KeyPlace | null {
   return code === "Space" ? "space" : null
 }
 
+/** Two paws side by side share an outline. */
+export const PAW_COLS = 3
 /** Where the paws stand, a cell higher than on a key. */
 const REST = [LEFT + 4, LEFT + 7] as const
 const RESTING: readonly [Place, Place] = [[REST[0], DESK - 1], [REST[1], DESK - 1]]
@@ -316,11 +320,28 @@ const columnOf = (key: KeyPlace) => (typeof key === "string" ? BOTTOM[key] : 1 +
 /** By itself such a key is the left paw's. */
 export const isLeft = (key: KeyPlace) => columnOf(key) < KEYS
 
-/** The paws where they belong with these keys down, else they `stand`; and the keys by their columns. */
-export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null, stand = RESTING) {
+/** A key by its column, and the paw that has it: 0 is the left one. */
+export interface Hit {
+  key: KeyPlace
+  /** 0 for `press`, 1 for `second`. */
+  n: number
+  hit: number
+  paw: 0 | 1
+  at: Place
+}
+/** The paws where they belong with these keys down, else they `stand`; and the keys. What is `kept` is the only key and does not change its paw. */
+export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null, stand = RESTING, kept: Hit | null = null): { places: [Place, Place]; keys: Hit[] } {
+  if (kept) {
+    // The other one stands, but not where this one is.
+    const { paw, at } = kept
+    const [[left, y], [right, z]] = stand
+    return { places: paw ? [[Math.min(left, at[0] - PAW_COLS), y], at] : [at, [Math.max(right, at[0] + PAW_COLS), z]], keys: [kept] }
+  }
   // To hit a key the paw goes to it; of two paws the nearer one does.
   // Of two keys the left paw takes the left one, so on one half of the keyboard the other paw comes over, and they never cross.
-  const keys = [press, second].filter((key) => key !== null).map((key) => ({ key, hit: columnOf(key) })).sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key))
+  const keys = [press, second].flatMap((key, n) => (key === null ? [] : [{ key, n, hit: columnOf(key) }]))
+  // If both have one place, the paw of that side stays on the first one.
+  keys.sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key) || (isLeft(a.key) ? b.n - a.n : a.n - b.n))
   // There are fewer keys than letters: of two neighbours on one key the second goes to the next.
   if (keys.length === 2 && keys[0].hit === keys[1].hit && typeof keys[0].key === "number" && typeof keys[1].key === "number") {
     if (keys[1].hit + 2 < COLS_OF_BOARD) keys[1].hit += 2
@@ -346,7 +367,10 @@ export function pawPlaces(press: KeyPlace | null, second: KeyPlace | null = null
     if (isLeft(key)) places[0] = [Math.min(hit, REST[0]), above(key)]
     else places[1] = [Math.max(hit - 1, REST[1]), above(key)]
   }
-  return { places, keys }
+  return { places, keys: keys.map((it, i) => {
+    const paw = keys.length > 1 ? (i as 0 | 1) : isLeft(it.key) ? 0 : 1
+    return { ...it, paw, at: places[paw] }
+  }) }
 }
 
 /** The left paw with its thumb up. */
@@ -382,10 +406,6 @@ export function lowOf(view: Pick<CatView, "act" | "state" | "since">): number {
     case "land":
       if (act.t >= 1) return at(SQUASH, act.t)
       return act.high ? 1 - ABOVE + Math.round(fallen((act.t + HIGH) / (1 + HIGH))) : act.t < 0.65 ? 0 : 1
-    case "carry": {
-      const low = (act.from ?? 0) >= SETTLE ? 0 : (act.low ?? 0)
-      return low ? at([[0, low], [Math.min(3, Math.abs(low)) * ROW, 0]], act.t) : 0
-    }
     case "pet":
       // It reaches up for the next stroke; the ears fold under the hand.
       return act.touch ? 0 : -1
@@ -535,12 +555,13 @@ function cellsOf(view: CatView) {
   const falling = act?.kind === "land" && act.t < 1
   /** In the air: how much higher than it sits. */
   let air = 0
-  const low = lowOf(view)
+  const low = view.low ?? lowOf(view)
   if (act?.kind === "carry" && hangs) {
     top += low
     dangle(at([[0, 3], [1.2, 0]], hung), act.swing)
   } else if (falling && !act.high && act.t < 0.35) {
     // It draws its legs up.
+    top += low
     dangle(at([[0, 1], [0.35, 3]], act.t), 0)
   } else if (falling) {
     top += low
@@ -571,12 +592,11 @@ function cellsOf(view: CatView) {
     air = felt.air ?? 0
     top -= air
     sit(felt.low ?? 0)
-  } else if (act?.kind === "startle") {
-    air = Math.max(0, -low)
-    top -= air
-    sit(Math.max(0, low))
   } else {
-    sit(view.low ?? low)
+    // Only a cat that reaches up or yawns gets longer, any other one is in the air.
+    if (low < (act?.kind === "pet" || act?.kind === "yawn" ? -1 : 0)) air = -low
+    top -= air
+    sit(low + air)
   }
   const crown = top + nod
 
@@ -763,7 +783,7 @@ function cellsOf(view: CatView) {
     for (const [i, [x, y]] of (view.paws ?? standing(view)).entries()) paw(i, x, y - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0))
     return { cells, tints, eyes, tips, crown, top, behind }
   }
-  const { places, keys } = pawPlaces(press, second, standing(view))
+  const { places, keys } = pawPlaces(press, second, standing(view), view.kept)
   // One that stands comes first: one that has left its place lies over it.
   const order = places[0][1] < desk ? [0, 1] : [1, 0]
   for (const i of order) paw(i, ...(view.paws ?? places)[i])

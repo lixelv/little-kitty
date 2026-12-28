@@ -1,4 +1,4 @@
-import { BUCKET_UP, eyesOf, GLASSES_UP, hasBucket, lowOf, pawPlaces, standing, tailOf, type Accessory, type CatView, type Eyes, type Look, type Place, type Tail } from "./cat-art"
+import { BUCKET_UP, eyesOf, GLASSES_UP, hangsAfter, hasBucket, lowOf, PAW_COLS, pawPlaces, standing, tailOf, type Accessory, type Act, type CatView, type Eyes, type Hit, type Look, type Place, type Tail } from "./cat-art"
 
 /*
  * Between two poses. The brain says where things belong at once; here they get there: a paw
@@ -17,8 +17,6 @@ const HIT_MS = 45
 const BACK_MS = 110
 /** Off a key it stays at least so long, or the next press of the same one would not be seen. A little less than a frame: a timer may be early. */
 const LIFT_MS = 25
-/** Two paws side by side share an outline. */
-const PAW_COLS = 3
 /** Each step of the lids, the eyes and the tail. */
 const LID_MS = 60
 const LOOK_MS = 45
@@ -26,7 +24,7 @@ const TAIL_MS = 70
 /** The bucket of popcorn goes up and down by a cell, and the glasses to the forehead and back. */
 const BUCKET_MS = 30
 const GLASSES_MS = 60
-/** The head of a cat that nods, or is woken from that: a row in each frame. */
+/** The head goes a row in each frame, whatever moves it. */
 const LOW_MS = 30
 /** What it wears comes from this many cells above, and goes up there. */
 const HIGH = 12
@@ -45,7 +43,13 @@ export function createMotion() {
   let look: Look = [0, 0]
   let tail: Tail = "still"
   let low = 0
-  let struck: number | undefined
+  /** In a hand: how low the head was when it was taken, and if it hangs already. */
+  let taken: number | null = null
+  let hung = true
+  /** When the last key was pressed. */
+  let struck = -Infinity
+  /** The keys that are down, with their paws. */
+  let down: (Hit & { since?: number })[] = []
   const changed = { eyes: 0, look: 0, tail: 0, low: 0, bucket: 0, glasses: 0 }
   const rest = pawPlaces(null).places
   const paws = rest.map((at) => ({ from: at, at, to: at, began: 0, ms: 0, free: 0 }))
@@ -62,7 +66,18 @@ export function createMotion() {
     move()
   }
 
-  return (view: CatView, now: number): { view: CatView; moving: boolean } => {
+  return (given: CatView, now: number): { view: CatView; moving: boolean } => {
+    let view = given
+    if (view.act?.kind === "carry") {
+      taken ??= low
+      view = { ...view, act: { ...view.act, low: taken } }
+      hung = view.act!.t >= hangsAfter(view.act as Extract<Act, { kind: "carry" }>)
+    } else {
+      taken = null
+      // Let go before it hangs, it has nowhere to fall from.
+      if (view.act?.kind !== "land") hung = true
+      else if (!hung) view = { ...view, act: null }
+    }
     const { act, state } = view
     let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "carry" || !!view.gift || !!view.parcel?.moving
 
@@ -84,8 +99,8 @@ export function createMotion() {
     if (eyes !== lids) step("eyes", LID_MS, now, () => (eyes = eyes !== "half" && lids !== "half" && closed(eyes) !== closed(lids) ? "half" : lids))
     if (tail !== swish) step("tail", TAIL_MS, now, () => (tail = toward(tail, swish)))
     if (!same(look, view.look)) step("look", LOOK_MS, now, () => (look = [look[0] + Math.sign(view.look[0] - look[0]), look[1] + Math.sign(view.look[1] - look[1])]))
-    // What it does by itself goes row by row already.
-    if (act && act.kind !== "pet" && act.kind !== "yawn") low = lower
+    // Only the first fall is faster.
+    if (act?.kind === "land" && act.high) low = lower
     if (low !== lower) step("low", LOW_MS, now, () => (low += Math.sign(lower - low)))
     // With the keyboard gone it cannot stay.
     if (bucket !== bucketGoes) step("bucket", act?.kind === "carry" ? BUCKET_MS / 3 : BUCKET_MS, now, () => (bucket += Math.sign(bucketGoes - bucket)))
@@ -94,26 +109,30 @@ export function createMotion() {
     moving ||= low !== lower || eyes !== lids || tail !== swish || !same(look, view.look)
 
     const stand = standing(view, bucketGoes > 0 && bucket === BUCKET_UP)
-    const { places, keys: down } = pawPlaces(view.press, view.second, stand)
-    /** The paw that has just hit a key. */
-    const hits = view.struck === struck || view.press === null ? -1 : down.length > 1 ? down.findIndex(({ key }) => key === view.press) : same(places[0], stand[0]) ? 1 : 0
-    struck = view.struck
+    // A key that is held keeps its paw until another one is pressed: then they may have to change, not to cross.
+    const since = view.struck?.[0] ?? -Infinity
+    const again = since > struck
+    const kept = (!again && view.press !== null && (view.second ?? null) === null && down.find((it) => it.since === since)) || null
+    const { places, keys } = pawPlaces(view.press, view.second, stand, kept)
+    struck = Math.max(struck, since)
+    down = keys.map((it) => ({ ...it, n: 0, since: view.struck?.[it.n] }))
     places.forEach((to, i) => {
       const paw = paws[i]
+      const key = keys.find((it) => it.paw === i)
       // Struck again where it is, or it comes off a key.
-      if (same(paw.to, to) ? i === hits && same(paw.at, to) : paw.at[1] > to[1]) paw.free = now + LIFT_MS
+      if (same(paw.to, to) ? again && key?.n === 0 && same(paw.at, to) : paw.at[1] > to[1]) paw.free = now + LIFT_MS
       // One cell up or down takes no time.
       if (!same(paw.to, to) && paw.at[0] === to[0] && Math.abs(paw.at[1] - to[1]) === 1) Object.assign(paw, { to, ms: 0 })
-      else if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: same(to, stand[i]) && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS })
+      else if (!same(paw.to, to)) Object.assign(paw, { from: paw.at, to, began: now, ms: !key && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS })
       // The first frame already shows it on its way.
       const p = paw.ms ? Math.min(1, (now - paw.began + FRAME_MS / 2) / paw.ms) : 1
       const eased = 1 - (1 - p) ** 2
       const [x, y] = [0, 1].map((axis) => Math.round(paw.from[axis] + (paw.to[axis] - paw.from[axis]) * eased))
       // From key to key it is lifted, not dragged.
-      const keys = Math.min(paw.from[1], paw.to[1]) >= rest[i][1]
-      paw.at = p === 1 ? paw.to : [x, !keys || paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
+      const lifted = Math.min(paw.from[1], paw.to[1]) >= rest[i][1]
+      paw.at = p === 1 ? paw.to : [x, !lifted || paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))]
       moving ||= p < 1
-      if (p === 1 && now < paw.free && !same(to, stand[i])) {
+      if (p === 1 && now < paw.free && key) {
         paw.at = [to[0], to[1] - 1]
         moving = true
       }
@@ -145,6 +164,6 @@ export function createMotion() {
     }
 
     if (state === "warm" || state === "flow") hot = now
-    return { view: { ...view, eyes, tail, look, low, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, film: { paused: false, bite: null, ...view.film, bucket, up: glasses }, cooled: (now - hot) / 100 }, moving }
+    return { view: { ...view, eyes, tail, look, low, kept, paws: [paws[0].at, paws[1].at], wear: [...worn.keys()], lift, film: { paused: false, bite: null, ...view.film, bucket, up: glasses }, cooled: (now - hot) / 100 }, moving }
   }
 }
