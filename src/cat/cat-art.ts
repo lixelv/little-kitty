@@ -821,14 +821,36 @@ export function drawCat(ctx: CanvasRenderingContext2D, view: CatView) {
   paint(ctx, frameOf(view))
 }
 
-/** Draws frame after frame, but not the same one twice: any painting wakes WebKit's whole pipeline. */
+/** Each colour as four bytes, red first, in one number: all of them are opaque, `#rrggbb`. */
+const BYTES = new Map<string, number>()
+function bytesOf(color: string): number {
+  let bytes = BYTES.get(color)
+  if (bytes === undefined) {
+    const rgb = parseInt(color.slice(1), 16)
+    // Turned round: the lowest byte lies first.
+    bytes = ((0xff << 24) | ((rgb & 0xff) << 16) | (rgb & 0xff00) | (rgb >> 16)) >>> 0
+    BYTES.set(color, bytes)
+  }
+  return bytes
+}
+
+/**
+ * Draws frame after frame, but not the same one twice: any painting wakes WebKit's whole pipeline.
+ * The canvas is the cat's alone, a pixel a cell: the frame goes there as one picture, which costs less than hundreds of cells.
+ */
 export function createPainter(ctx: CanvasRenderingContext2D) {
+  const picture = ctx.createImageData(COLS, ROWS)
+  const pixels = new Uint32Array(picture.data.buffer)
   let last: Cells = []
   return (view: CatView) => {
     const upright = frameOf(view)
     const frame = view.flipped ? turned(upright) : upright
     if (last.length && frame.every((color, at) => color === last[at])) return
     last = frame
-    paint(ctx, frame)
+    for (let at = 0; at < pixels.length; at++) {
+      const color = frame[at]
+      pixels[at] = color ? bytesOf(color) : 0
+    }
+    ctx.putImageData(picture, 0, 0)
   }
 }
