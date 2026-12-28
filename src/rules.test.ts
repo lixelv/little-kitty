@@ -1,5 +1,6 @@
 import { expect, test } from "vitest"
 
+import dates from "../crates/cat-core/src/triggers/dates.json"
 import list from "./accessories.json"
 import { activeEvents, asToday, drawnAs, fireOf, openedBy, worn, SEASONS, type AccessoryRule, type EventId, type Prize, type Progress } from "./rules"
 
@@ -26,6 +27,11 @@ test("the hat's first and last days", () => {
 test("every day is in one season", () => {
   const season = (day: string) => [...activeEvents([], new Date(`${day}T12:00`))].filter((event) => SEASONS.includes(event))
   expect(["2027-02-28", "2027-03-01", "2027-05-31", "2027-06-01", "2027-08-31", "2027-09-01", "2027-11-30", "2027-12-01"].map(season)).toEqual([["winter"], ["spring"], ["spring"], ["summer"], ["summer"], ["autumn"], ["autumn"], ["winter"]])
+})
+
+// The app itself goes by its Lua triggers, and they are tested with the same table.
+test("the calendar is the one of the app", () => {
+  for (const [day, on] of dates as [string, string[]][]) expect([...activeEvents([], new Date(`${day}T12:00`))].sort(), day).toEqual(["always", ...on].sort())
 })
 
 test("nothing under `none` is worn, and the crown is once it is above", () => {
