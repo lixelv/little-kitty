@@ -514,8 +514,9 @@ function cellsOf(view: CatView) {
   let hang: (hook: Hook, x: number, y: number, floor?: number) => void = () => {}
   /** Which paw has its mitten: they are put on one after the other. */
   const mittens = [0, 1].map((i) => mitten !== undefined && mitten.up <= (i ? 0 : 6))
-  /** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. */
-  const paw = (i: number, x: number, y: number) => {
+  /** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. `up`: not on the keyboard, whose edge is else the outline below it. */
+  const paw = (i: number, x: number, y: number, up = false) => {
+    if (up) stamp([mittens[i] ? ".xx." : ".oo."], x - 1, y + 1, mittens[i] ? wool : undefined)
     if (mittens[i]) stamp(MITTEN, x - 1, y - 2, wool)
     else fur(PAW, x - 1, y - 2, [], coat?.paw)
     hang(PAW_HOOKS[i], x - 1, y - 2)
@@ -770,7 +771,10 @@ function cellsOf(view: CatView) {
   if (felt) {
     if (felt.holds) sketch(felt.holds)
     const places = felt.paws ?? standing(view)
-    for (const i of [1, 0]) if (i || !felt.thumb) paw(i, places[i][0], places[i][1] - air)
+    for (const i of [1, 0]) if (i || !felt.thumb) {
+      const y = places[i][1] - air
+      paw(i, places[i][0], y, y + 1 < desk)
+    }
     if (felt.thumb) {
       const { x, y } = felt.thumb
       const bare: Dye = coat ? { x: [coat.o, coat.o], u: [coat.paw[0], coat.paw[0]], v: [coat.paw[1], coat.paw[1]] } : { u: ["#ffffff", "#454545"], v: ["#c9c9c9", "#2e2e2e"] }

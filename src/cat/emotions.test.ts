@@ -4,7 +4,7 @@ import type { Accessory, CatView } from "./cat-art"
 import { CatFire, frameOf } from "./cat-art"
 import { COATS, type Coat } from "./coats"
 import { EMOTIONS, EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
-import { COLS, ROWS, type Cells } from "./grid"
+import { COLS, DESK, ROWS, type Cells } from "./grid"
 import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
 
 const IDS = Object.keys(EMOTIONS) as EmotionId[]
@@ -46,6 +46,21 @@ test("whatever it wears stays on it", () => {
     // A bud is three cells, and an ear may lie over one. The dark glasses pass over it on their way, no longer.
     const hidden = seen.filter((cells) => cells < (what.startsWith("airpod") ? 2 : 5))
     expect(hidden.length, `${what}, ${id}`).toBeLessThanOrEqual(id === "cool" ? 5 : 0)
+  }
+})
+
+test("a paw off the keyboard has an outline below it too", () => {
+  // Bare on the black cat, then in a mitten: both outlines are black there.
+  for (const wear of [[], ["mittens"]] as Accessory[][]) for (const id of IDS) for (const t of ticks) {
+    const { paws, air = 0, over = [] } = EMOTIONS[id].at(t)
+    // Confetti may fly before it.
+    const flies = (x: number, y: number) => over.some((part) => (part.art[y - part.y]?.[x - part.x] ?? ".") !== ".")
+    for (const [x, y] of paws ?? []) {
+      const below = y - air + 1
+      if (below >= DESK) continue
+      const cells = felt(id, t, { wear })
+      for (const at of [x, x + 1]) if (!flies(at, below)) expect(cells[below * COLS + at], `${id} at ${t}: ${at}`).toBe("#000000")
+    }
   }
 })
 
