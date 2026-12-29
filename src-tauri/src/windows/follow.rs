@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cat_core::{Rect, beside, resized, visible_place};
+use cat_core::{Gaze, Rect, beside, resized, visible_place};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize};
 
@@ -89,6 +89,7 @@ struct Watch {
     /// The pointer is on the cat or not far from it.
     near: bool,
     grabs: u32,
+    gaze: Gaze,
 }
 
 impl Watch {
@@ -101,19 +102,16 @@ impl Watch {
         palette::see(app, mouse, win_sensors::any_button());
 
         let before = self.seen.replace((mouse, window));
-        self.near = window.near(mouse);
+        let was_near = std::mem::replace(&mut self.near, window.near(mouse));
         let grabs = GRABS.load(Ordering::Relaxed);
         let grabbed = std::mem::replace(&mut self.grabs, grabs) != grabs;
         let was_carried = self.carried;
         self.carried = win_sensors::left_button() && (was_carried || grabbed || before.is_some_and(|(_, was)| was.w == window.w && (was.x, was.y) != (window.x, window.y)));
-        if before != Some((mouse, window)) || self.carried != was_carried || grabbed {
+        let must = self.near || was_near || self.carried || was_carried || grabbed;
+        let (dx, dy) = (mouse.0 - window.x - window.w * 0.39, mouse.1 - window.y - window.h * 0.5);
+        if (before != Some((mouse, window)) || self.carried != was_carried || grabbed) && self.gaze.moved(dx, dy, must, Instant::now()) {
             let scale = cat.scale_factor()?;
-            let pointer = Pointer {
-                dx: (mouse.0 - window.x - window.w * 0.39) / scale,
-                dy: (mouse.1 - window.y - window.h * 0.5) / scale,
-                carried: self.carried.then_some(window.x / scale),
-                grabs,
-            };
+            let pointer = Pointer { dx: dx / scale, dy: dy / scale, carried: self.carried.then_some(window.x / scale), grabs };
             let _ = app.emit_to(LABEL, "pointer", pointer);
         }
 
@@ -145,7 +143,7 @@ const CLOSE: Duration = Duration::from_millis(33);
 const SETTLED: Duration = Duration::from_millis(500);
 
 pub fn watch(app: AppHandle, file: PathBuf) {
-    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None, carried: false, near: false, grabs: 0 }));
+    let watch = Arc::new(Mutex::new(Watch { file, seen: None, screens: Vec::new(), moved: None, carried: false, near: false, grabs: 0, gaze: Gaze::default() }));
     thread::spawn(move || {
         // When the clipboard was last looked at. That is not done oftener: what it says is believed when it says it twice,
         // and a password's mark may come last.

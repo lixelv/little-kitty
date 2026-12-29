@@ -100,7 +100,8 @@ fn main() {
             let folder = app.path().app_data_dir()?;
             let handle = app.handle().clone();
             let triggers = own_triggers(folder.join("triggers"));
-            let engine = Engine::start(triggers.clone(), state::SENSORS.supported(), || state::SENSORS.now(), move |outcome| state::answer(&handle, outcome));
+            let engine =
+                Engine::start(triggers.clone(), state::SENSORS.supported(), || state::SENSORS.now(), || state::SENSORS.apps(), move |outcome| state::answer(&handle, outcome));
             app.manage(state::Core::new(
                 ConfigStore::open(folder.join("config.json")),
                 ProgressStore::open(folder.join("progress.json")),

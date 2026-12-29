@@ -10,7 +10,7 @@ import { skinOf } from "./coats"
 import { COLS, createPainter, ROWS } from "./cat-art"
 import { EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
 import { atMidnight, midnightAt } from "./midnight"
-import { createMotion, FRAME_MS } from "./motion"
+import { createMotion, nextDraw } from "./motion"
 import { createOwn } from "./own"
 import { createOffline } from "./offline"
 import { createParcel } from "./parcel"
@@ -95,9 +95,11 @@ function draw() {
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
   if ((view.act?.kind === "pet") !== purrs) void invoke("purr", { on: (purrs = !purrs) })
   clearTimeout(next)
-  if (moving || midnight?.kind === "fireworks") next = setTimeout(draw, FRAME_MS)
+  const goesOn = moving || midnight?.kind === "fireworks"
+  const wait = nextDraw(goesOn, brain.due(now), now)
+  if (wait !== null) next = setTimeout(draw, wait)
   // Not in the middle of anything.
-  else if (!held && !view.act) upside = isAprilFools(today())
+  if (!goesOn && !held && !view.act) upside = isAprilFools(today())
 }
 
 await Promise.all([

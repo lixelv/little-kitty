@@ -7,12 +7,14 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use super::{Clock, DEFAULTS, Facts, Order, Script};
+use super::{Apps, Clock, DEFAULTS, Facts, Order, Script};
 use crate::own_files::Stamp;
 use crate::{Event, OwnFiles, OwnId, TriggerId};
 
 /// Of the user's own.
 pub const MOST_TRIGGERS: usize = 100;
+/// So many seconds the list of apps holds: a script that is woken more often does not have it made again.
+const HOLDS: f64 = 0.5;
 
 /// What a thing can be told to do.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -25,6 +27,7 @@ pub struct Can {
 /// All that the triggers are asked with.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Question {
+    /// Without `apps`: the engine asks for them itself, if a trigger wants them.
     pub facts: Facts,
     /// Those of the user's own that are switched off.
     pub off: BTreeSet<OwnId>,
@@ -68,10 +71,17 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `files` are the user's own, `clock` tells the time without `uptime`, `tell` hears of whatever changes, on the engine's thread.
-    pub fn start(files: OwnFiles, supported: &'static [Event], clock: impl Fn() -> Clock + Send + 'static, tell: impl Fn(Outcome) + Send + 'static) -> Engine {
+    /// `files` are the user's own, `clock` tells the time without `uptime`, `apps` which apps are open: a list that is not cheap.
+    /// `tell` hears of whatever changes, on the engine's thread.
+    pub fn start(
+        files: OwnFiles,
+        supported: &'static [Event],
+        clock: impl Fn() -> Clock + Send + 'static,
+        apps: impl Fn() -> Apps + Send + 'static,
+        tell: impl Fn(Outcome) + Send + 'static,
+    ) -> Engine {
         let (ask, asked) = channel();
-        thread::spawn(move || Triggers::new(files, supported).serve(&asked, &clock, &tell));
+        thread::spawn(move || Triggers::new(files, supported, Box::new(apps)).serve(&asked, &clock, &tell));
         Engine { ask }
     }
 
@@ -107,12 +117,16 @@ struct Triggers {
     lines: Vec<Line>,
     told: BTreeMap<String, Told>,
     played: u32,
+    ask_apps: Box<dyn Fn() -> Apps>,
+    /// Those that are open, and when that was. None while no trigger wants to know.
+    apps: Option<(f64, Apps)>,
 }
 
 impl Triggers {
-    fn new(files: OwnFiles, supported: &[Event]) -> Triggers {
+    fn new(files: OwnFiles, supported: &[Event], ask_apps: Box<dyn Fn() -> Apps>) -> Triggers {
         let line = |(event, text): &(Event, &str)| Line::new((*event).into(), (*text).to_owned(), (None, 0));
-        Triggers { files, lines: DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect(), told: BTreeMap::new(), played: 0 }
+        let lines = DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect();
+        Triggers { files, lines, told: BTreeMap::new(), played: 0, ask_apps, apps: None }
     }
 
     fn serve(mut self, asked: &Receiver<Question>, clock: &dyn Fn() -> Clock, tell: &dyn Fn(Outcome)) {
@@ -144,15 +158,22 @@ impl Triggers {
 
     fn see(&mut self, question: &Question, clock: &Clock) -> Outcome {
         self.read_folder();
-        for i in 0..self.lines.len() {
-            let line = &mut self.lines[i];
+        for line in &mut self.lines {
             let enabled = !matches!(&line.id, TriggerId::Own(id) if question.off.contains(id));
             // Switched on again it begins anew, whatever was wrong with it.
             if enabled != line.enabled {
                 line.stop(None);
                 line.enabled = enabled;
             }
-            let orders = line.see(&question.facts, clock);
+        }
+        // Before any of them runs: a new one must not take a list that nobody has made for one without apps.
+        let mut facts = question.facts.clone();
+        if let Some(apps) = self.open_apps(clock.uptime) {
+            facts.apps = apps;
+        }
+        for i in 0..self.lines.len() {
+            let line = &mut self.lines[i];
+            let orders = line.see(&facts, clock);
             let id = line.id.clone();
             if line.script.is_none() {
                 self.forget(&id);
@@ -164,6 +185,16 @@ impl Triggers {
             }
         }
         self.outcome()
+    }
+
+    /// None if no trigger asks: making the list costs more than all the rest that is asked in a second.
+    fn open_apps(&mut self, now: f64) -> Option<Apps> {
+        if !self.lines.iter().any(Line::wants_apps) {
+            self.apps = None;
+        } else if self.apps.as_ref().is_none_or(|(at, _)| now - at >= HOLDS) {
+            self.apps = Some((now, (self.ask_apps)()));
+        }
+        self.apps.as_ref().map(|(_, apps)| apps.clone())
     }
 
     /// Whatever has changed there is read again.
@@ -242,6 +273,11 @@ impl Line {
         Line { name: id.to_string(), id, text, stamp, enabled: true, script: None, on: false, error: None }
     }
 
+    /// It runs and has a word about apps in it: `system.apps`, `on("app.opened", …)`.
+    fn wants_apps(&self) -> bool {
+        self.enabled && self.error.is_none() && self.text.contains("app")
+    }
+
     fn stop(&mut self, error: Option<String>) {
         (self.script, self.on, self.error) = (None, false, error);
     }
@@ -292,10 +328,12 @@ impl Line {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::{Cell, RefCell};
     use std::fs;
+    use std::rc::Rc;
     use std::sync::Arc;
 
-    use super::super::{MOST_TEXT, own_triggers};
+    use super::super::{MOST_TEXT, RunningApp, Template, own_triggers};
     use super::*;
     use crate::own_files::tests::Home;
 
@@ -304,7 +342,7 @@ mod tests {
     }
 
     fn triggers(home: &Home) -> Triggers {
-        Triggers::new(own_triggers(home.0.clone()), &[Event::Always, Event::Offline])
+        Triggers::new(own_triggers(home.0.clone()), &[Event::Always, Event::Offline], Box::new(Apps::default))
     }
 
     fn at(uptime: f64) -> Clock {
@@ -398,7 +436,7 @@ mod tests {
         write(&home, "my-late", "local late = false after(0.2, function() late = true end) trigger('c', function() return late end)");
         let (told, heard) = channel();
         let tell = Arc::new(told);
-        let engine = Engine::start(own_triggers(home.0.clone()), &[Event::Always], || at(0.), move |outcome| tell.send(outcome).unwrap());
+        let engine = Engine::start(own_triggers(home.0.clone()), &[Event::Always], || at(0.), Apps::default, move |outcome| tell.send(outcome).unwrap());
         engine.see(question());
         let first = heard.recv_timeout(Duration::from_secs(20)).unwrap();
         assert!(on(&first).contains(&"always".to_owned()));
@@ -414,5 +452,79 @@ mod tests {
         write(&home, "my-a", "trigger('a', function() return system.focus end)");
         write(&home, "my-b", YES);
         assert_eq!(triggers(&home).see(&question(), &at(0.)).reads_focus.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), ["my-a"]);
+    }
+
+    /// Triggers on a computer where these apps are open, and how many times that was asked.
+    fn with_apps(home: &Home, ids: &[&str]) -> (Triggers, Rc<RefCell<Apps>>, Rc<Cell<u32>>) {
+        let open = Rc::new(RefCell::new(running(ids)));
+        let asked = Rc::new(Cell::new(0));
+        let (apps, count) = (open.clone(), asked.clone());
+        let ask = move || {
+            count.set(count.get() + 1);
+            apps.borrow().clone()
+        };
+        (Triggers::new(own_triggers(home.0.clone()), &DEFAULTS.map(|(event, _)| event), Box::new(ask)), open, asked)
+    }
+
+    fn running(ids: &[&str]) -> Apps {
+        Apps { running: ids.iter().map(|id| RunningApp { id: (*id).to_owned(), name: (*id).to_owned() }).collect(), front: ids.first().map(|id| (*id).to_owned()) }
+    }
+
+    #[test]
+    fn the_apps_are_asked_for_only_when_a_trigger_wants_them() {
+        let home = Home::new();
+        let (mut triggers, _, asked) = with_apps(&home, &["music"]);
+        let ask = question();
+        // Nothing of the app's own, nor a form about something else.
+        write(&home, "my-a", &Template::Time { from: 0, to: 60, days: vec![1] }.lua("Ночь").unwrap());
+        triggers.see(&ask, &at(0.));
+        assert_eq!(asked.get(), 0);
+        let off = |id: &str| Question { off: [OwnId::try_from(id.to_owned()).unwrap()].into(), ..question() };
+        write(&home, "my-b", &Template::AppOpen { app: "music".to_owned(), title: "Музыка".to_owned() }.lua("Музыка").unwrap());
+        triggers.see(&off("my-b"), &at(1.));
+        assert_eq!(asked.get(), 0);
+        // The first time it runs it already knows.
+        assert!(on(&triggers.see(&ask, &at(2.))).contains(&"my-b".to_owned()));
+        assert_eq!(asked.get(), 1);
+        // Woken early it takes the same list, a second later a new one.
+        triggers.see(&ask, &at(2.1));
+        assert_eq!(asked.get(), 1);
+        triggers.see(&ask, &at(3.));
+        assert_eq!(asked.get(), 2);
+        triggers.see(&off("my-b"), &at(4.));
+        // One that turns out broken asks only that once.
+        write(&home, "my-b", "trigger('app',");
+        triggers.see(&ask, &at(5.));
+        triggers.see(&ask, &at(6.));
+        assert_eq!(asked.get(), 3);
+    }
+
+    #[test]
+    fn no_app_seems_opened_or_closed_when_a_trigger_comes_or_goes() {
+        let home = Home::new();
+        let (mut triggers, open, _) = with_apps(&home, &["music", "mail"]);
+        let ask = question();
+        let hears = "for _, what in ipairs({ 'app.opened', 'app.closed' }) do on(what, function(id) print(what, id) end) end trigger('Слышит', function() return system.apps.front == 'music' end)";
+        triggers.see(&ask, &at(0.));
+        write(&home, "my-a", hears);
+        for t in [1., 2.] {
+            let outcome = triggers.see(&ask, &at(t));
+            assert!(view(&outcome, "my-a").on && view(&outcome, "my-a").said.is_empty());
+        }
+        // Another one comes, then the first is changed on the disk: nor then.
+        write(&home, "my-b", hears);
+        triggers.see(&ask, &at(3.));
+        write(&home, "my-a", &format!("{hears} -- longer"));
+        let outcome = triggers.see(&ask, &at(4.));
+        assert!(["my-a", "my-b"].iter().all(|id| view(&outcome, id).said.is_empty()));
+        *open.borrow_mut() = running(&["music", "notes"]);
+        let outcome = triggers.see(&ask, &at(5.));
+        assert_eq!(view(&outcome, "my-a").said, ["app.opened notes", "app.closed mail"]);
+        // Both are switched off, much happens meanwhile, and they begin anew.
+        let off = Question { off: ["my-a", "my-b"].map(|id| OwnId::try_from(id.to_owned()).unwrap()).into(), ..question() };
+        triggers.see(&off, &at(6.));
+        *open.borrow_mut() = running(&["music"]);
+        let outcome = triggers.see(&ask, &at(7.));
+        assert!(view(&outcome, "my-a").on && view(&outcome, "my-a").said.is_empty());
     }
 }

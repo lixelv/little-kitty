@@ -1,5 +1,5 @@
 import { fireIn, type FireKind, type Prize, type PrizeId } from "../rules"
-import { CatFire, GET_UP, HEART_TICKS, HIGH, LAND, LIES, lookAt, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
+import { CatFire, depthOf, HEART_TICKS, HIGH, LAND, LIES, lookAt, wakeTicks, type Act, type Accessory, type CatState, type CatView, type Ears, type Look } from "./cat-art"
 import { ablaze, asWorn, lasting, unwrap } from "./gift"
 import { CAUGHT } from "./gift-art"
 import { createHeldKeys } from "./held-keys"
@@ -39,6 +39,8 @@ const SOOTHES = 5
 /** In ticks of petting: the first heart, and then every so many. */
 const HEART = 24
 const HEARTS = 28
+/** A click folds the ear this long, however short it was. */
+const EAR_MS = 100
 /** The paws stay over the keys this long. */
 const TYPING_MS = 900
 /** Something new comes when nobody has typed for so long, and stays on for a while. */
@@ -59,6 +61,8 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
   let seen = start
   let typed = -Infinity
   let buttons = 0
+  /** When each ear was pressed. */
+  let clicks: readonly [left: number, right: number] = [-Infinity, -Infinity]
   let look: Look = [0, 0]
   let fire: CatFire | null = null
   /** What it burns with; without anything it does not. What it burnt with last is still going out. */
@@ -107,6 +111,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
     const yawn = (now - seen - rest() + YAWN_MS) / 100
     return state === "idle" && yawn >= 0 ? { kind: "yawn", t: yawn } : null
   }
+  const folded = (i: 0 | 1, now: number) => (buttons & (1 << i)) !== 0 || now - clicks[i] < EAR_MS
   /** The fire that has come and is tried on; while it is in the box, nobody knows. */
   const newFire = (now: number) => (news && (news.until !== null || now - did >= CAUGHT) ? fireIn(news.prize.id) : null)
   /** It has just been given another fire and shows it. */
@@ -161,6 +166,8 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       } else if (e.kind === "key-up") keys.up(e.code)
       else if (e.kind === "buttons") {
         seen = now
+        // The button that carries it is not a click.
+        if (!carry) clicks = [e.held & ~buttons & 1 ? now : clicks[0], e.held & ~buttons & 2 ? now : clicks[1]]
         buttons = e.held
       } else if (e.kind === "scroll") {
         // Elsewhere it is none of the cat's business: it does not even wake.
@@ -170,6 +177,7 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       } else {
         keys.clear()
         buttons = 0
+        clicks = [-Infinity, -Infinity]
       }
       settle(now)
     },
@@ -192,10 +200,13 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       seen = now
       if (x === null) {
         if (carry) {
-          begin("land", now)
+          // Taken from its sleep and let go before it hangs, it only gets up.
+          const deep = depthOf({ act: act(now) })
+          carry = null
+          begin(wakeTicks(deep) > 0 ? "wake" : "land", now)
+          from = deep
           touched = now
         }
-        carry = null
       } else {
         this.grab(now)
         carry!.x = x
@@ -205,7 +216,10 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
     },
     /** The user has just taken it, where the window is will be told later. */
     grab(now: number) {
-      if (!carry) from = doing === "wake" ? Math.max(0, from - lasts(now) * GET_UP) : depth(now)
+      if (!carry) {
+        from = depthOf({ act: act(now), state, since: depth(now) })
+        clicks = [-Infinity, -Infinity]
+      }
       seen = now
       carry ??= { x: null, was: null, began: now, swing: 0, before: 0, speed: 0 }
       begin(null, now)
@@ -254,6 +268,11 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       shown = null
       return told
     },
+    /** When something is to be seen no longer, and nothing else tells of it: a tap is over, or a click. */
+    due(now: number): number {
+      const ears = clicks.map((at, i) => (now - at < EAR_MS && !(buttons & (1 << i)) ? at + EAR_MS : Infinity))
+      return Math.min(keys.due(now), ...ears)
+    },
     /** `kind` is how it burns when one types fast; with null it does not. */
     view(now: number, wear: readonly Accessory[], light: boolean, kind: FireKind | null = "red"): CatView {
       fuel = newFire(now) ?? kind
@@ -262,9 +281,9 @@ export function createBrain(start: number, rest: () => number = () => DAY_MS) {
       const doingNow = act(now)
       const [press = null, second = null] = keys.at(now)
       // The button that carries it does not hold its ear; a hand folds the ear it is on.
-      const ears: Ears = carry ? [false, false] : doingNow?.kind === "pet" ? [hand.on && hand.x < -2, hand.on && hand.x > 2] : [(buttons & 1) !== 0, (buttons & 2) !== 0]
+      const ears: Ears = carry ? [false, false] : doingNow?.kind === "pet" ? [hand.on && hand.x < -2, hand.on && hand.x > 2] : [folded(0, now), folded(1, now)]
       const flies = (now - heart) / 100
-      const view: CatView = { act: doingNow, state: flares(now) ? "flow" : heat, tick, since: (now - began) / 100, look, press, second, ears, wear, light, fire, kind: burnt, heart: flies < HEART_TICKS ? flies : null }
+      const view: CatView = { act: doingNow, state: flares(now) ? "flow" : heat, tick, since: (now - began) / 100, look, press, second, struck: keys.struck(now), ears, wear, light, fire, kind: burnt, heart: flies < HEART_TICKS ? flies : null }
       if (!news) return view
       if (doing === "unwrap") return unwrap(view, { ...news.prize, t: now - did })
       return { ...view, wear: [...wear, ...asWorn(news.prize.id)] }

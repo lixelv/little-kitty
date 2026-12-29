@@ -1,8 +1,8 @@
 import { createBrain, type InputEvent } from "@app/cat/brain"
-import { COLS, createPainter, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
+import { COLS, createPainter, LIES, ROWS, type Accessory, type CatView } from "@app/cat/cat-art"
 import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
-import { createMotion, FRAME_MS } from "@app/cat/motion"
+import { createMotion, nextDraw } from "@app/cat/motion"
 import { createOffline } from "@app/cat/offline"
 import { createParcel } from "@app/cat/parcel"
 import type { Clip, FireKind, Media, Prize } from "@app/rules"
@@ -20,7 +20,7 @@ const BOARD_COLS = 17
 /** The width of the app's window: distances are counted as there. */
 const APP_WIDTH = 88
 /** Nothing sways, blinks or burns; the paws, the ears and the eyes still answer. */
-const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, gift: undefined, lift: undefined, since: 1000 })
+const calm = (view: CatView): CatView => ({ ...view, tick: 10, state: view.state === "rest" ? "rest" : "idle", fire: null, heart: null, act: null, gift: undefined, lift: undefined, since: LIES + 10 })
 
 /** So long it types by itself, a key so often: enough to burn. */
 const RUSH_MS = 3000
@@ -75,11 +75,11 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
       const view = parcel ? parcel.view(bare, now) : bare
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
-      if (still) return paint(calm({ ...view, film: { paused, bite: null } }))
-      const drawn = motion(cinema(offline.view(view, now), paused, now), now)
+      const drawn = still ? { view: calm({ ...view, film: { paused, bite: null } }), moving: false } : motion(cinema(offline.view(view, now), paused, now), now)
       paint(drawn.view)
       clearTimeout(next)
-      if (drawn.moving) next = window.setTimeout(draw, FRAME_MS)
+      const wait = nextDraw(drawn.moving, brain.due(now), now)
+      if (wait !== null) next = window.setTimeout(draw, wait)
     }
     input.current = (e) => {
       brain.input(e, performance.now())

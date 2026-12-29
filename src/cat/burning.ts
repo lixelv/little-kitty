@@ -30,7 +30,7 @@ export interface Scene {
 }
 
 export interface Effect {
-  /** The picture with the effect. */
+  /** The picture with the effect. Between two ticks nothing in it changes by itself, and the same scene gives the same picture. */
   frame(scene: Scene): Cells
   /** Nothing is left of it. */
   readonly out: boolean
@@ -59,11 +59,16 @@ export const embersOf = (kind: FireKind, light: boolean): readonly string[] | nu
 /** So many times faster one kind goes out when another waits. */
 const GIVES_WAY = 4
 
+const same = (a: Scene, b: Scene) =>
+  a.crown === b.crown && a.burning === b.burning && a.warm === b.warm && a.haste === b.haste && a.raw.every((c, at) => c === b.raw[at]) && a.colors.every((c, at) => c === b.colors[at])
+
 /** The cat burns, from the first spark to the last one, whatever kind of fire it is. */
 export class CatFire {
   private effect: Effect | null = null
   private of = ""
   private ticked = -1
+  /** What was drawn last, and over what. */
+  private last: { scene: Scene; picture: Cells } | null = null
   burning = true
   warm = false
   haste = 1
@@ -79,11 +84,15 @@ export class CatFire {
     if (!this.effect || (this.of !== wanted && this.effect.out)) {
       this.effect = begin(kind, light)
       this.of = wanted
+      this.last = null
     }
     const step = cat.tick !== this.ticked
     this.ticked = cat.tick
     const { burning, warm, haste } = this
-    if (this.of !== wanted) return this.effect.frame({ ...cat, step, burning: false, warm: false, haste: burning || warm ? GIVES_WAY : haste })
-    return this.effect.frame({ ...cat, step, burning, warm, haste })
+    const rule = this.of === wanted ? { burning, warm, haste } : { burning: false, warm: false, haste: burning || warm ? GIVES_WAY : haste }
+    const scene = { ...cat, step, ...rule }
+    if (step || !this.last || !same(scene, this.last.scene)) this.last = { scene, picture: this.effect.frame(scene) }
+    // A copy: more is drawn over it.
+    return [...this.last.picture]
   }
 }

@@ -1,7 +1,11 @@
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 
+import gaze from "../../crates/cat-core/src/gaze.rs?raw"
 import { CatFire, COLS, createPainter, drawCat, keyPlace, LIES, lookAt, ROWS, type Accessory, type Act, type CatView, type Look } from "./cat-art"
 import { COATS, skinOf, type Coat } from "./coats"
+import { EMOTIONS, type EmotionId } from "./emotions"
+import { DESK } from "./grid"
+import type { OwnFrame } from "./own"
 import { HEADPHONES, MITTENS, split, THINGS, type Styled, type Thing, type ThingId, type Variants } from "./things"
 
 /** What is drawn, as "x,y" -> colour. */
@@ -25,6 +29,7 @@ const CLEAR = EVERYTHING.filter((what) => what !== "popcorn")
 /** The same shapes in other colours, each with the plain one. */
 const DYED = [["mittens", MITTENS.variants] as const, ...(Object.entries(THINGS) as [ThingId, Thing][]).map(([id, thing]) => [id, thing.variants] as const)]
   .flatMap(([id, variants]: readonly ["mittens" | ThingId, Variants]) => Object.keys(variants).map((style) => [id, `${id}-${style}` as Styled] as const))
+const FIRES = ["red", "blue", "snow", "ice", "storm", "matrix"] as const
 const count = (cells: Map<string, string>, color: string) => [...cells.values()].filter((c) => c === color).length
 
 test("awake its eyes are open, asleep they are shut, and the keyboard is always there", () => {
@@ -48,6 +53,15 @@ test("the fire dies down when the flow ends", () => {
   fire.burning = false
   for (let tick = 30; tick < 80; tick++) drawn({ tick, fire })
   expect(fire.out).toBe(true)
+})
+
+// The app does not tell of a pointer that moves between them.
+test("the eyes turn at the borders that the app knows", () => {
+  const [turns, holds] = ["TURNS", "HOLDS"].map((name) => Number(new RegExp(`${name}: f64 = ([\\d_.]+);`).exec(gaze)![1].replaceAll("_", "")))
+  const at = (share: number) => [Math.sqrt(1 - share ** 2) * 500, share * 500] as const
+  for (const [border, was, before, after] of [[turns, undefined, 0, 1], [turns + holds, [1, 0], 0, 1], [turns - holds, [1, 1], 0, 1]] as const) {
+    expect([-1e-6, 1e-6].map((way) => lookAt(...at(border + way), was)[1])).toEqual([before, after])
+  }
 })
 
 test("a key goes down where it is on the keyboard", () => {
@@ -161,7 +175,7 @@ test("every accessory stays on the canvas in every state", () => {
 // In peace nothing else makes WebKit work, and the cat must cost almost nothing.
 test("a frame like the one before is not painted again", () => {
   let painted = 0
-  const paint = createPainter({ fillStyle: "", clearRect: () => painted++, fillRect() {} } as unknown as CanvasRenderingContext2D)
+  const paint = createPainter({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: () => painted++ } as unknown as CanvasRenderingContext2D)
   const still: CatView = { state: "idle", tick: 4, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null }
   for (const tick of [4, 5, 6, 7]) paint({ ...still, tick })
   expect(painted).toBe(1)
@@ -170,6 +184,51 @@ test("a frame like the one before is not painted again", () => {
   expect(painted).toBe(2)
   paint({ ...still, tick: 8, look: [1, 0] })
   expect(painted).toBe(3)
+})
+
+test("a painted frame has the very pixels that are drawn cell by cell", () => {
+  let made = 0
+  let pixels: Uint8ClampedArray | null = null
+  const paint = createPainter({
+    createImageData: (w: number, h: number) => (made++, { data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: ({ data }: ImageData, x: number, y: number) => {
+      expect([x, y, data.length]).toEqual([0, 0, COLS * ROWS * 4])
+      pixels = data
+    },
+  } as unknown as CanvasRenderingContext2D)
+  const still: CatView = { state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null }
+  const own = { pieces: [{ on: "head" as const, x: 0, y: -3, art: ["ab"] }], dye: { a: ["#F5D90A", "#0070f3"], b: ["#000000", "#ffffff"] } satisfies OwnFrame["dye"] }
+  const views: Partial<CatView>[] = [
+    ...EVERYTHING.map((what) => ({ wear: [what] })),
+    ...DYED.map(([, what]) => ({ wear: [what] })),
+    ...(Object.keys(COATS) as Coat[]).flatMap((coat) => (["idle", "rest"] as const).map((state) => ({ coat, state }))),
+    ...FIRES.flatMap((kind) => (["warm", "flow"] as const).map((state) => ({ kind, state }))),
+    ...(Object.keys(EMOTIONS) as EmotionId[]).map((id) => ({ emotion: { id, t: 6 } })),
+    { wear: ["my-hat"], own: { "my-hat": own } },
+    { press: 0.3, heart: 5 },
+  ]
+  for (const view of views) for (const light of [false, true]) {
+    const fires = [0, 1].map(() => (view.state === "flow" || view.state === "warm" ? Object.assign(new CatFire(), { burning: view.state === "flow", warm: view.state === "warm" }) : null))
+    for (let tick = 5; tick < (fires[0] ? 25 : 6); tick++) {
+      // Both fires are to be the same one.
+      const twin = (fire: CatFire | null, show: (view: CatView) => void) => {
+        let seed = tick
+        const random = vi.spyOn(Math, "random").mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
+        show({ ...still, ...view, light, tick, fire })
+        random.mockRestore()
+      }
+      let cells = new Map<string, string>()
+      twin(fires[0], (view) => (cells = drawn(view)))
+      twin(fires[1], paint)
+      for (let at = 0; at < COLS * ROWS; at++) {
+        const color = cells.get(`${at % COLS},${Math.floor(at / COLS)}`)
+        if (color) expect(color).toMatch(/^#[0-9a-f]{6}$/i)
+        const painted = [...pixels!.subarray(at * 4, at * 4 + 4)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+        if (painted !== (color ? `${color.slice(1).toLowerCase()}ff` : "00000000")) expect.fail(`${JSON.stringify(view)} at ${at}: ${color}, painted ${painted}`)
+      }
+    }
+  }
+  expect(made).toBe(1)
 })
 
 // Otherwise a white bud grows into the eye when the cat looks aside.
@@ -221,8 +280,8 @@ test("it lies down bit by bit, and asleep nothing moves but the letters", () => 
   const rest = (since: number) => drawn({ state: "rest", since, tick: 0 })
   const crown = (since: number) => Math.min(...[...rest(since)].filter(([, c]) => c === "#000000").map(([at]) => Number(at.split(",")[1])))
   for (let since = 12; since <= LIES; since++) expect(crown(since) - crown(since - 1)).toBeLessThanOrEqual(1)
-  // Without the letters z.
-  const cat = (since: number) => new Map([...rest(since)].filter(([, c]) => c !== "#8f8f8f"))
+  // Without the letters z, bright and dim; the keyboard has the dim one's colour.
+  const cat = (since: number) => new Map([...rest(since)].filter(([at, c]) => c !== "#8f8f8f" && (c !== "#454545" || Number(at.split(",")[1]) >= DESK)))
   for (let since = LIES; since < LIES + 100; since++) expect(cat(since)).toEqual(cat(LIES))
 })
 

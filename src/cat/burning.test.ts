@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 
 import type { FireKind, Prize } from "../rules"
 import { createBrain } from "./brain"
@@ -300,4 +300,49 @@ test("it is not out while anything of it is left", () => {
     expect(frame({ kind, state: "idle", tick: tick - 1, fire }), `${kind} ${run}`).toEqual(frame({ kind, state: "idle", tick: tick - 1 }))
     expect(tick).toBeLessThan(200)
   }
+})
+
+/** The same chances for both of two fires, that they may be compared. */
+function chances(seed: number, run: () => void) {
+  const random = vi.spyOn(Math, "random").mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647)
+  run()
+  random.mockRestore()
+}
+
+// The paws move between ticks, the fire does not: it is drawn anew only when what it lies on has changed.
+test("between ticks the fire follows the cat, whatever was drawn before", () => {
+  const looks: Partial<CatView>[] = [{}, { press: 0.3 }, { press: 0.3 }, { wear: ["crown"] }, { coat: "ginger" }, { act: { kind: "pet", t: 3, touch: true } }, { state: "warm" }, {}]
+  for (const kind of KINDS) for (const light of [false, true]) {
+    const [often, once] = [new CatFire(), new CatFire()]
+    for (let tick = 0; tick < 70; tick++) {
+      // It is told of the end in the middle of a tick, as the brain tells it, and petted a little later.
+      const tell = (late: boolean) => {
+        for (const fire of [often, once]) Object.assign(fire, { burning: tick < (late ? 40 : 41), warm: tick === 50 && late, haste: tick > 55 && late ? 5 : 1 })
+      }
+      const view = { kind, light, tick }
+      tell(false)
+      for (const fire of [often, once]) chances(tick + 1, () => frame({ ...view, fire }))
+      tell(true)
+      for (const [i, look] of looks.entries()) {
+        const seen = frame({ ...view, ...look, fire: often })
+        // Hearts and boxes are drawn over it: they do not stay.
+        frame({ ...view, ...look, fire: often, heart: 5 })
+        expect(frame({ ...view, ...look, fire: often }), `${kind} ${light} ${tick} ${i}`).toEqual(seen)
+        if (i === tick % looks.length) expect(frame({ ...view, ...look, fire: once }), `${kind} ${light} ${tick} ${i}`).toEqual(seen)
+      }
+    }
+  }
+})
+
+test("over the same cat it is not computed twice in a tick", () => {
+  const fire = new CatFire()
+  for (let tick = 0; tick < 30; tick++) frame({ tick, fire })
+  const hypot = vi.spyOn(Math, "hypot")
+  const work = (view: Partial<CatView>) => {
+    hypot.mockClear()
+    frame({ tick: 30, fire, ...view })
+    return hypot.mock.calls.length > 0
+  }
+  expect([{}, {}, { look: [1, 0] as const }, { look: [1, 0] as const }, {}, { tick: 31 }].map(work)).toEqual([true, false, true, false, true, true])
+  hypot.mockRestore()
 })
