@@ -1,199 +1,201 @@
 # LittleKitty
 
-Котик из `polycode` как приложение для macOS и Windows на Tauri 2: всегда поверх окон, печатает вместе с пользователем и сам переодевается.
+The cat of `polycode` as an app for macOS and Windows, on Tauri 2: always on top of the windows, types along with the user and changes clothes by itself.
 
-**Статус (2026-12-29):** выпущена 0.6.2: триггер «Сделан снимок экрана», новые эмоции, плавнее движения, меньше нагрузка, удобнее редактор вещей. До неё 0.6.1 (снимки экрана с рабочего стола) и 0.6.0: свои триггеры (формой или на Lua), свои вещи с редактором, файлы `.kitty`, MCP для Claude Code. Табличка раскладки, полоска громкости, таймер и напоминания убраны по просьбе пользователя, не возвращать. Спека и план: `docs/superpowers/plans/2026-12-28-0.6.0.md`, одобрены заранее. Приложение собирается, подписывается и запускается на Mac пользователя (macOS 27.0.1): окно, перетаскивание, звук и правка `config.json` проверены. Не проверено всё, что требует разрешения на ввод или рук пользователя. На Windows проверено только, что приложение запускается (шаг `starts` в сборке). Дальше: раздел «Что осталось сделать на Mac». Рисунков флешки, времён года, маски и клавиатур пользователь ещё не одобрял (значок Wi‑Fi он выбрал 2026-12-28).
+**Status (2026-12-29):** 0.6.2 is out: the trigger "Screenshot taken", new emotions, smoother moves, less load, a handier editor. Before it came 0.6.1 (screenshots from the desktop) and 0.6.0: triggers of one's own (by a form or in Lua), things of one's own with an editor, `.kitty` files, MCP for Claude Code. 0.6.3 is prepared on the branch `0.6.3` and not released: the app and the site in English and Russian, and the whole repository in English. The sign with the keyboard layout, the volume bar, the timer and the reminders were taken out at the user's request; do not bring them back. Spec and plan: `docs/superpowers/plans/2026-12-28-0.6.0.md`, approved in advance. The app builds, is signed and runs on the user's Mac (macOS 27.0.1): the window, dragging, sound and edits of `config.json` are checked. Not checked is all that needs the input permission or the user's hands. On Windows only that the app starts is checked (the step `starts` of the build). Next: the section "What is left to do on the Mac". The user has not yet approved the drawings of the USB stick, the seasons, the mask and the keyboards (they chose the Wi‑Fi sign on 2026-12-28).
 
-Пометка «(моё)» означает решение агента, которое пользователь отдельно не обсуждал.
+"(mine)" marks a decision of the agent that the user did not discuss separately.
 
-Приложение называется LittleKitty (имя дал пользователь 2026-12-23), до этого было Desktop Cat. Папка, крейт, сертификат и идентификатор `com.lixelv.desktop-cat` остались прежними: к идентификатору и сертификату привязаны настройки и разрешение на ввод, менять их нельзя.
+The app is called LittleKitty (the user named it on 2026-12-23); before that it was Desktop Cat. The folder, the crate, the certificate and the identifier `com.lixelv.desktop-cat` stayed as they were: the settings and the input permission are tied to the identifier and the certificate, so they must not change.
 
-## Правила работы
+## Rules of work
 
-- Общаться по-русски, интерфейс тоже на русском.
-- Никогда не указывать авторство или участие Claude: ни в коммитах (никаких `Co-Authored-By`), ни в коде, ни в описаниях.
-- Ничего не пушить и не публиковать без просьбы.
-- Описание проекта живёт в этом файле, его поддерживать. Других `.md` не создавать, кроме плана в `docs/superpowers/plans/` и `README.md` (его пользователь попросил 2026-12-27). README рассказывает о проекте на GitHub: меняется приложение, меняется и он.
-- Одобренный рисунок котика и аксессуаров без просьбы не менять.
-- Нажатия не выводить ни в файл, ни в журнал, даже при отладке. `probe` показывает только их количество. Счётчик клавиш и слов из 0.2.0 пользователь попросил вырезать полностью (2026-12-25), не возвращать.
+- Talk to the user in Russian. Everything in the repository is in English: code, comments, documents, commits, releases (the user's request, 2026-12-29). Russian is only in the translations and where the app has to understand it: tests keep a list of those files, see "Two languages".
+- Never mention Claude as an author or a helper: not in commits (no `Co-Authored-By`), not in code, not in descriptions.
+- Push and publish nothing without being asked.
+- The description of the project lives in this file; keep it current. Create no other `.md` except a plan in `docs/superpowers/plans/` and `README.md` (the user asked for it on 2026-12-27). The README presents the project on GitHub: when the app changes, so does the README.
+- Do not change the approved drawing of the cat and its accessories without being asked.
+- Never write key presses to a file or a log, not even for debugging. `probe` shows only how many there were. The counter of keys and words from 0.2.0 was cut out completely at the user's request (2026-12-25); do not bring it back.
 
-## Что осталось сделать на Mac
+## What is left to do on the Mac
 
-Нужны Node 20.19+ (или 22.12+), Rust 1.92+ (требует Tauri 2.13) и Xcode Command Line Tools (`xcode-select --install`), macOS 14.2 или новее.
+Needed: Node 20.19+ (or 22.12+), Rust 1.92+ (Tauri 2.13 requires it) and the Xcode Command Line Tools (`xcode-select --install`), macOS 14.2 or newer.
 
-Проверено 2026-12-23:
+Checked on 2026-12-23:
 
-- `probe`: музыка в Safari видна как `com.apple.WebKit.GPU plays` без `listens`, перехват клавиш включается. `com.apple.CoreSpeech listens` висит постоянно, это не помеха: звука он не играет.
-- Окно: прозрачный фон, слой 499 (раньше 1000), фокус остаётся у прежнего окна, приложение типа `UIElement` (без иконки в Dock). Место сохраняется и переживает перезапуск.
-- Музыка надевает наушники `max`, с Safari в `audio.ignore` вместо них шапка, AirPods и шапка надеваются вместе.
-- Правка `config.json` видна через секунду с небольшим, файл с ошибкой котика не меняет и не перезаписывается.
-- Нагрузка в покое, спящий котик в наушниках, вместе с WebKit: было 4,3 % одного ядра, стало 2,0–2,4 %, потому что одинаковый кадр больше не рисуется (`createPainter`). У 0.4.0 сразу после запуска около 1 % у приложения и 0,5 % у страницы. Холст без видеоускорения (`willReadFrequently`) ничего не дал.
-- «Мониторинг ввода» пережил пересборку и переименование: перехват клавиш включается сразу, потому что идентификатор и сертификат те же.
-- Кино и буфер, 2026-12-27, в пробной сборке: фильм на весь экран надел очки с попкорном, музыка наушники; скопированный файл появился в лапках и спрятался, курсор его достал. Перетаскивание проверено настоящими событиями мыши: текст и два файла на котика, два файла и стикер из лапок, отпущенное над котиком возвращается в лапки и буфер не меняет.
-- Сертификат `desktop-cat` лежит в связке «Вход», доверенным не отмечен, для `codesign` этого хватает.
+- `probe`: music in Safari is seen as `com.apple.WebKit.GPU plays` without `listens`, the key tap turns on. `com.apple.CoreSpeech listens` is always there and does not matter: it plays no sound.
+- The window: transparent background, layer 499 (it was 1000), the focus stays with the window that had it, the app is of the type `UIElement` (no icon in the Dock). The place is saved and survives a restart.
+- Music puts on the `max` headphones; with Safari in `audio.ignore` the hat is worn instead; AirPods and the hat are worn together.
+- An edit of `config.json` is seen after a little more than a second; a file with a mistake does not change the cat and is not overwritten.
+- Load at rest, a sleeping cat in headphones, together with WebKit: it was 4.3 % of one core and became 2.0–2.4 %, because an equal frame is no longer drawn (`createPainter`). 0.4.0 right after the start takes about 1 % in the app and 0.5 % in the page. A canvas without video acceleration (`willReadFrequently`) gained nothing.
+- Input Monitoring survived a rebuild and the renaming: the key tap turns on at once, because the identifier and the certificate are the same.
+- Films and the clipboard, 2026-12-27, in a trial build: a full-screen film put on the glasses with popcorn, music the headphones; a copied file appeared in the paws and was hidden, the pointer brought it out. Dragging is checked with real mouse events: text and two files onto the cat, two files and a note out of the paws; what is let go over the cat returns to the paws and does not change the clipboard.
+- The certificate `desktop-cat` is in the Login keychain and is not marked as trusted; that is enough for `codesign`.
 
-Осталось, нужен пользователь:
+Left, the user is needed:
 
-1. **Датчики.** `cargo run -p mac-sensors --example probe`: пауза на YouTube (`Paused` через 3 с), Chrome и Spotify, звонок (`plays listens`), уведомление, AirPods. AirPods Pro 2 пользователя видны как `2024 4c` (проверено 2026-12-25). Если звонок не виден по процессам, вернуться к пользователю с вариантами, а не менять поведение молча.
-2. **Один AirPod.** В настройках в строке AirPods нажать «Разрешить», разрешить Bluetooth и вынуть один наушник: значок должен смениться на «надет левый» или «надет правый», а котик снять тот же. Без разрешения рисуются оба. Если AirPods не слышно, пока они играют, вернуться к пользователю.
-3. **Окно.** Котик виден над полноэкранным Safari и на всех рабочих столах. Если нет, вернуться к пользователю.
-4. **Живой котик.** Печать в другом приложении двигает лапы. Зажать клавишу и перейти в поле пароля: лапа поднимается не позже чем через секунду. Попробовать системные сочетания вроде Ctrl+стрелка: если macOS забирает отпускание себе, лапа залипнет. YouTube надевает наушники через 2–3 с, звонок и уведомление нет. AirPods надеваются без музыки. Перетаскивание между экранами с разной плотностью. Отключить внешний экран: котик возвращается на видимый.
-5. **Коробка, горение и настройки.** Настоящая коробка с новой вещью, все четыре вида горения от печати, плитки на главной, секрет в «Дополнительно»: в приложении не пробовали, только на странице с подставными данными.
-6. **Меню и настройки.** Правый клик по котику открывает палитру эмоций, в ней кнопка «Меню» (само меню и настройки при повторном запуске проверены, настоящий клик нет). Три пункта меню работают, галочка «Пропускать клики» совпадает с настройками. Перетаскивание строк (вверх и вниз), условия, цвет и исключения сохраняются.
-7. **Кино и буфер.** Фильм на весь экран в Safari и Chrome надевает очки и попкорн, музыка наушники. Скопировать файл, несколько файлов и текст, навести курсор на лапки котика, вытащить из лапок в Finder и в поле ввода, бросить файл и выделенный текст на котика. Cmd+V несколько раз подряд.
-8. **Эмоции.** Вытащить стикер в Finder и в Telegram (должен прийти прозрачным стикером, а не файлом), закрыть нажатием в стороне и Escape, открыть у каждого края экрана, с огнём и шапкой.
-9. **Новое в 0.5.0.** Выключить сеть больше чем на 5 с, вставить настоящую флешку и нажать на неё, снять экран и вытащить снимок, включить «Не беспокоить», погладить в тишине, под музыку и на звонке (не перетянет ли Mac к себе AirPods с телефона), набор из меню, `?now=` для полуночи и 1 апреля.
-10. **Новое в 0.6.0.** Триггер «Открыто приложение» формой и свой на Lua, нарисовать вещь мышью, сохранить файл `.kitty`, открыть его двойным нажатием и бросить на окно настроек, подключить Claude Code командой из «Дополнительно» и попросить нарисовать вещь.
-11. Пройти «Готово, когда» внизу, записать сюда, что узнали, и обновить статус.
+1. **Sensors.** `cargo run -p mac-sensors --example probe`: a pause on YouTube (`Paused` after 3 s), Chrome and Spotify, a call (`plays listens`), a notification, AirPods. The user's AirPods Pro 2 are seen as `2024 4c` (checked on 2026-12-25). If a call cannot be told by the processes, go back to the user with options, do not change the behaviour silently.
+2. **One AirPod.** In the settings press "Allow" in the AirPods row, allow Bluetooth and take one out: the badge has to change to "left one on" or "right one on", and the cat has to take off the same one. Without the permission both are drawn. If AirPods are not heard while they play, go back to the user.
+3. **The window.** The cat is seen over a full-screen Safari and on all desktops. If not, go back to the user.
+4. **The live cat.** Typing in another app moves the paws. Hold a key and go to a password field: the paw goes up within a second. Try system shortcuts such as Ctrl+arrow: if macOS keeps the release for itself, the paw sticks. YouTube puts on the headphones in 2–3 s, a call and a notification do not. AirPods are worn without music. Dragging between screens of different density. Unplug an external screen: the cat comes back to a visible one.
+5. **The box, burning and the settings.** A real box with a new thing, all four ways of burning from typing, the tiles of the main page, the secret in "Advanced": not tried in the app, only on a page with made-up data.
+6. **The menu and the settings.** A right click on the cat opens the palette of emotions, with the button "Menu" in it (the menu itself and the settings on a second start are checked, a real click is not). The items of the menu work, the check mark at "Let clicks through" agrees with the settings. Dragging rows (up and down), conditions, colour and exceptions are saved.
+7. **Films and the clipboard.** A full-screen film in Safari and Chrome puts on the glasses and popcorn, music the headphones. Copy a file, several files and text, point at the cat's paws, drag out of the paws into Finder and into a text field, drop a file and selected text on the cat. Cmd+V several times in a row.
+8. **Emotions.** Drag a sticker into Finder and into Telegram (it has to come as a transparent sticker, not as a file), close with a click elsewhere and with Escape, open at every edge of the screen, with fire and a hat.
+9. **New in 0.5.0.** Turn off the network for more than 5 s, plug in a real USB stick and click it, take a screenshot and drag it out, turn on Do Not Disturb, pet the cat in silence, with music and in a call (does the Mac not pull the AirPods away from the phone), an outfit from the menu, `?now=` for midnight and April 1.
+10. **New in 0.6.0.** The trigger "An app is open" by the form and one's own in Lua, draw a thing with the mouse, save a `.kitty` file, open it with a double click and drop it on the settings window, connect Claude Code with the command from "Advanced" and ask it to draw a thing.
+11. **New in 0.6.3.** Choose each language in the menu and in the settings: the menu, the settings, the palette and a sticker's name change at once. Input Monitoring has to survive the update from 0.6.2 by "Update". The permission prompts are in the language of macOS.
+12. Go through "Done when" at the bottom, write here what was learned, and update the status.
 
-### Исправлено в 0.5.0, руками не проверено
+### Fixed in 0.5.0, not checked by hand
 
-- Cmd, Shift, Ctrl и Alt: нажата или отпущена, видно по битам левой и правой клавиши в событии, а не по памяти. Проверить: зажать Cmd, уйти в поле пароля, отпустить, вернуться и нажать ещё раз.
-- «Мониторинг ввода» отозвали и вернули без перезапуска: перехват создаётся заново (`stop_input`).
-- Иконка в Dock при запуске: режим без иконки ставится до `run`, а не в `setup`.
+- Cmd, Shift, Ctrl and Alt: whether one is down is told by the bits of the left and the right key in the event, not from memory. To check: hold Cmd, go to a password field, let go, come back and press again.
+- Input Monitoring taken away and given back without a restart: the tap is made anew (`stop_input`).
+- An icon in the Dock at the start: the mode without an icon is set before `run`, not in `setup`.
 
-## Версии
+## Versions
 
-Открытый репозиторий: https://github.com/lixelv/little-kitty, основная ветка `main`. Лицензии нет, её пользователь не выбирал.
+The open repository: https://github.com/lixelv/little-kitty, main branch `main`. There is no licence, the user has not chosen one.
 
-- Сборка обеих систем: `.github/workflows/build.yml`, по тегу `v*` или вручную, файлы лежат в результатах запуска. По тегу он же публикует выпуск, текст берёт из сообщения тега (`git tag -a`). Для настоящей подписи macOS нужны секреты `MAC_CERTIFICATE` (`.p12` с сертификатом `desktop-cat` в base64) и `MAC_CERTIFICATE_PASSWORD`. Без них результат называется `macos-adhoc`: подпись временная, и у тех, кто обновится, пропадёт «Мониторинг ввода». Такой файл не выпускать.
-- Номер версии стоит в трёх местах, менять вместе: `package.json`, `src-tauri/tauri.conf.json`, `Cargo.toml` (`workspace.package`). После этого `npm install --package-lock-only` и `cargo check`, чтобы обновились оба lock-файла.
-- Версия это тег `v0.1.0` на `main` и выпуск на GitHub с тем же именем (моё).
-- **Машина для Mac в GitHub Actions всегда `macos-26`, та же, что в glasschat. Менять её нельзя** (просьба пользователя, 2026-12-27). GitHub иногда не даёт её за 15 минут, и сборка падает, не начавшись: так было с `xcode-27` и 2026-12-27 с `macos-26`. Тогда запустить упавшую часть ещё раз (`gh run rerun --failed`), а не менять машину. **Собирает и публикует всё только GitHub Actions** (просьба пользователя, 2026-12-29), файлы со своего Mac в выпуск не класть. **Сертификат выпусков с 0.6.2 это `8166be76…` из секретов GitHub** (решение пользователя, 2026-12-29), секреты не менять; сценарий сверяет его и с другим ничего не публикует. Выпуски с 0.3.0 по 0.6.1 собраны на Mac пользователя и подписаны другим сертификатом с тем же именем `desktop-cat`, `6f43705f…`, он и сейчас лежит в связке на этом Mac. Поэтому с них на 0.6.2 «Обновить» откажет: её один раз ставят вручную и заново разрешают «Мониторинг ввода». Своя сборка на этом Mac подписана старым сертификатом: поверх выпуска её не ставить, разрешение снова пропадёт.
-- Сначала тег и выпуск, потом `main`: от `main` обновляется сайт, а его кнопки ведут на последний выпуск.
-- Коммиты и теги отправлять с адресом `133605174+lixelv@users.noreply.github.com`: в настройках git стоит личная почта, а репозиторий открытый (моё).
-- Файлы в выпуске всегда называются `LittleKitty.dmg` и `LittleKitty-setup.exe`, без номера: тогда ссылка вида `https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg` ведёт на последнюю версию и лендинг не нужно менять (моё).
+- Both systems are built by `.github/workflows/build.yml`, for a tag `v*` or by hand; the files are among the results of the run. For a tag it also publishes the release and takes the text from the message of the tag (`git tag -a`). A real macOS signature needs the secrets `MAC_CERTIFICATE` (the `.p12` with the certificate `desktop-cat` in base64) and `MAC_CERTIFICATE_PASSWORD`. Without them the result is called `macos-adhoc`: the signature is ad hoc, and whoever updates loses Input Monitoring. Do not release such a file.
+- The version stands in three places, change them together: `package.json`, `src-tauri/tauri.conf.json`, `Cargo.toml` (`workspace.package`). Then `npm install --package-lock-only` and `cargo check`, so that both lock files follow.
+- A version is a tag `v0.1.0` on `main` and a release on GitHub with the same name (mine).
+- **The Mac machine in GitHub Actions is always `macos-26`, the same as in glasschat. It must not be changed** (the user's request, 2026-12-27). Sometimes GitHub gives none within 15 minutes, and the build fails before it starts: so it was with `xcode-27` and on 2026-12-27 with `macos-26`. Then run the failed part again (`gh run rerun --failed`), do not change the machine. **Only GitHub Actions builds and publishes** (the user's request, 2026-12-29); do not put files from one's own Mac into a release. **The certificate of the releases from 0.6.2 on is `8166be76…` from GitHub's secrets** (the user's decision, 2026-12-29); do not change the secrets; the workflow compares it and publishes nothing with another one. The releases from 0.3.0 to 0.6.1 were built on the user's Mac and signed with another certificate of the same name `desktop-cat`, `6f43705f…`, which is still in the keychain of this Mac. So "Update" from them to 0.6.2 refuses: it is installed by hand once, and Input Monitoring is allowed anew. A build made on this Mac is signed with the old certificate: do not install it over a release, the permission would be lost again.
+- First the tag and the release, then `main`: the site is updated from `main`, and its buttons lead to the last release.
+- Send commits and tags with the address `133605174+lixelv@users.noreply.github.com`: the git settings have a private mail, and the repository is open (mine).
+- The files of a release are always called `LittleKitty.dmg` and `LittleKitty-setup.exe`, without a number: then a link such as `https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg` leads to the last version, and the site need not change (mine).
 
-## Зачем
+## Why
 
-Пользователю очень понравился котик в polycode, и он хочет видеть его всё время, а не только в редакторе. Приложение для себя и для удовольствия.
+The user liked the cat in polycode very much and wants to see it all the time, not only in the editor. The app is for themselves and for pleasure.
 
-Провал, даже если всё технически работает: котик мешает работать, грузит процессор, дёргается от каждого уведомления или вызывает сомнения, куда уходят нажатия.
+It is a failure, even if all works technically, when the cat is in the way of work, loads the processor, twitches at every notification or makes one wonder where the key presses go.
 
-## Что делаем
+## What we make
 
-### Котик и окно
+### The cat and the window
 
-- Рисунок и поведение берутся из `polycode/frontend/src/lib/fun` (`cat-art.ts`, `held-keys.ts`, `pet.ts`): лапы бьют по клавишам, взгляд идёт за курсором, кнопки мыши прижимают ушки, от быстрой печати котик загорается, через минуту без ввода засыпает. Код копируется, общего пакета с polycode нет (моё).
-- Окно прозрачное, без рамки, поверх всех окон, на всех рабочих столах и над полноэкранными приложениями. Фокус не забирает, иконки в Dock нет.
-- Котика можно перетащить, место запоминается. Если экран отключили, он возвращается на видимый (моё).
-- Меню у часов: «Настройки», «Набор», «Пропускать клики», «Выход». То же меню открывает кнопка «Меню» в палитре эмоций, а повторный запуск приложения открывает настройки (моё): значок у часов легко не заметить, а других входов не было, и пользователь не смог попасть в настройки. Без «Пропускать клики» прямоугольник окна ловит клики целиком, вместе с прозрачными местами.
-- Цвет: по теме системы, всегда чёрный или всегда белый, либо один из пяти скинов (ниже). Шерсть чёрного котика тёмно-серая, `#2e2e2e` с тенью `#1f1f1f`: пользователь попросил серее и выбрал этот вариант из трёх. Есть ли `#2e2e2e` в палитре сайта, не проверено.
-- **Скины** (просьба пользователя, одобрены 2026-12-27): рыжий, трёхцветный, сиамский, регдолл и британская шиншилла, доступны сразу. `src/cat/coats.ts`: краски и карты пятен, пятна ездят вместе с головой и видны во всех позах. Буквы в клетках остаются прежними, по ним горение узнаёт мех. Клавиатура и контрастные вещи у цветного котика идут за темой системы. Их цвета есть и вне палитры сайта (моё).
-- Радость и испуг из polycode не используются.
-- **Лапки** это отдельные спрайты (`PAW` в `cat-art.ts`), к телу не привязаны: пользователь выбрал их из пяти вариантов (`art/alive/paw-variants/1.gif`), тянущиеся лапы ему не понравились. В покое и между нажатиями лапка стоит на пиксель выше, чем на клавише, на клавишу переезжает целиком. Пробел нажимается как верхний ряд, на Ctrl, Alt и Cmd лапка опускается на нижний. Выше не поднимать, иначе лапки парят над клавиатурой. Лапки рисуются последними, поверх любой вещи и в любой позе (просьба пользователя); это проверяет тест.
-- **Две клавиши сразу** (просьба пользователя): две последние из зажатых, каждая под своей лапкой. Левая лапка берёт левую клавишу, правая правую, поэтому на одной половине клавиатуры вторая переходит через середину, и лапки не перекрещиваются. У котика 8 клавиш на ряд, и если две соседние попали на одну, вторая берёт следующую (моё). Пока клавишу держат, её лапка не меняется, пока не нажмут другую. Повторное нажатие той же клавиши видно: лапка на кадр поднимается (автоповтор нет). Короткое нажатие держится ровно 130 мс, короткий клик показывает ушко 100 мс (моё).
-- **Плавность** (просьба пользователя: «чтобы все анимации были плавными и приятными»). Двигаемся по клетке за раз, резких смен позы быть не должно, чем бы котика ни прервали: это проверяет `motion.test.ts`. `brain.ts` говорит, что должно быть, `motion.ts` ведёт туда: лапка доезжает до клавиши к следующему кадру (33 мс) и возвращается мягче, веки проходят через полуприкрытые, хвост и взгляд через соседние положения. Высотой головы владеет `motion.ts`: не больше ряда за кадр, кто бы её ни двигал, кроме падения при запуске. Вещь, которую передумали надевать или снимать, поворачивает с того места, где она сейчас. Пока что-то движется, рисуем каждые 33 мс, в покое каждые 100, иначе вырастет нагрузка; ещё раз рисуем, когда кончается короткое нажатие (`nextDraw`, `brain.due`). Всю цепочку страницы покадрово проверяет `cadence.test.ts`.
-- **Вещи** надеваются сверху и улетают туда же, AirPods приходят с боков, варежки по одной; сначала снимается старое, потом надевается новое (моё).
-- **При запуске** котик падает на клавиатуру сверху (моё).
-- **Поглаживание**: поводить курсором по голове туда-сюда (от 20 клеток пути, просто пройти мимо не считается). Котик жмурится, ушко под рукой прижимается, лапки мнут клавиатуру, иногда вылетает сердечко. Печать и клик прерывают. Горящего котика тоже можно гладить, и он гаснет в 5 раз быстрее (просьба пользователя, `SOOTHES` в `brain.ts`). Пользователь зовёт это мурлыканьем. С 0.5.0 его слышно (просьба пользователя, по умолчанию включено, `purr` в `config.json`): молчит, пока что-то играет и пока кто-то слушает микрофон (моё). Играет Rust, а не страница, иначе помощник WebKit выглядел бы музыкой; сам себя котик тоже не считает. Звук синтезирован в `art/purr/purr.py`. То же самое от прокрутки колесом или двумя пальцами, если курсор на котике, и ещё 0,7 с после неё. Прокрутка в других местах не делает ничего, даже не будит (просьба пользователя); система сообщает только, что прокрутка была, не чаще раза в 100 мс.
-- **Сон**: зевает, клюёт носом, плавно ложится. Во сне не двигается ничего, кроме букв z: ни голова, ни лапка, ни хвост, ни спина (просьба пользователя). Когда будят, только встаёт и подпрыгивает; если не успел лечь, просто встаёт. Пока что-то играет, музыка или видео, не засыпает, а спящего звук будит (просьба пользователя, разбудить решено мной). После музыки до сна снова полная минута.
-- Потягивания больше нет: пользователь попросил убрать 2026-12-27, не возвращать. Лишней мимики тоже не добавлять: котик никого не провожает взглядом, не щурится, не улыбается, не машет и не чешется.
-- **Засыпает** через 60 с без ввода днём и через 30 с ночью. С 21:00 до 22:00 и с 7:00 до 8:00 время меняется линейно (просьба пользователя), `restAfter` в `brain.ts`. На лендинге всегда 60 с.
-- **Перенос**: пока окно тащат, котик висит за загривок, клавиатуры нет. Туловище и лапы неподвижны, качается только хвост (просьба пользователя). Повисает от самого нажатия, а не когда окно сдвинулось: страница сообщает о нажатии командой `grab`. Из глубокого сна сначала поднимается по ряду за кадр и повисает примерно через 0,2 с, просто клик его только будит (моё). Отпустили: кадр падения с раскинутыми лапами, приседает и выпрямляется. Что окно тащат, и что его отпустили, говорит Rust (`carried` в событии `pointer`), разрешение на ввод не нужно. `grabs` там это номер нажатия, чтобы страница не приняла старый ответ за новый.
-- **Горение** (просьба пользователя): от быстрой печати красное или синее пламя, снег, лёд, гроза или матрица, это такие же аксессуары с условиями (просьба пользователя, 2026-12-26), часть `fire`: `fire-red`, `fire-blue`, `fire-snow`, `fire-ice`, `fire-storm`, `fire-matrix`. По умолчанию зимой снег, в остальное время красное пламя (просьба пользователя). Если не подходит ни одно, котик не горит совсем (моё): вид передаётся в `brain.view`, `null` значит «ничего». Рисунки пользователь выбрал по GIF, готовые в `art/rewards/burning.gif`. Каждый вид это свой файл с одним `Effect` из `burning.ts`. Он закрывает только воздух, контур, а холодные виды ещё мех и глаза; нос, лапки, клавиатуру и вещи не трогает, это проверяет `burning.test.ts`. Время эффекта идёт по тикам в 100 мс: кадры между ними его не ускоряют. Один вид сменяет другой, только когда прежний погас, а новый из коробки виден не раньше, чем котик его поймал. У снега и льда нет искр, дыма и огненных глаз. Гроза (`storm.ts`): туча вверху окна, дождь и фиолетовые молнии. Бьют по одной, но раз в 2–3 тика, а видна каждая 7 тиков, поэтому на экране их две-три (просьба пользователя, 2026-12-28); туча светится только там, откуда ударило, иначе мигала бы вся (моё). Матрица (`matrix.ts`): код падает позади в два слоя, у котика зеленеют только глаза, контур и мех не меняются (просьба пользователя). Цвета пламени и льда есть и вне палитры сайта (моё).
-- Квадратных глаз 2×2 не рисовать (просьба пользователя).
+- The drawing and the behaviour come from `polycode/frontend/src/lib/fun` (`cat-art.ts`, `held-keys.ts`, `pet.ts`): the paws hit the keys, the eyes follow the pointer, mouse buttons lower the ears, fast typing sets the cat on fire, after a minute without input it falls asleep. The code is copied, there is no package shared with polycode (mine).
+- The window is transparent, without a frame, on top of all windows, on all desktops and over full-screen apps. It does not take the focus and has no icon in the Dock.
+- The cat can be dragged, the place is remembered. If the screen is gone, it comes back to a visible one (mine).
+- The menu by the clock: "Settings", "Outfit", "Language", "Let clicks through", "Quit". The button "Menu" in the palette of emotions opens the same menu, and a second start of the app opens the settings (mine): the icon by the clock is easy to miss, there was no other way in, and the user could not get into the settings. Without "Let clicks through" the rectangle of the window catches clicks as a whole, transparent places included.
+- Colour: by the system's theme, always black or always white, or one of five coats (below). The fur of the black cat is dark grey, `#2e2e2e` with the shade `#1f1f1f`: the user asked for greyer and chose this one of three. Whether `#2e2e2e` is in the palette of the site is not checked.
+- **Coats** (the user's request, approved on 2026-12-27): ginger, calico, Siamese, ragdoll and British chinchilla, there from the start. `src/cat/coats.ts`: inks and maps of patches; the patches move with the head and are seen in all poses. The letters in the cells stay the same, burning knows the fur by them. The keyboard and the contrasting things of a coloured cat follow the theme of the system. Their colours are partly outside the palette of the site (mine).
+- Joy and fright of polycode are not used.
+- **The paws** are sprites of their own (`PAW` in `cat-art.ts`), not tied to the body: the user chose them from five variants (`art/alive/paw-variants/1.gif`) and did not like stretching paws. At rest and between presses a paw stands one pixel higher than on a key, and it moves onto the key as a whole. Space is pressed like the upper row, for Ctrl, Alt and Cmd the paw goes down to the lower one. Do not lift them higher, or they float above the keyboard. The paws are drawn last, over any thing and in any pose (the user's request); a test checks it.
+- **Two keys at once** (the user's request): the last two that are held, each under its own paw. The left paw takes the left key and the right paw the right one, so on one half of the keyboard the second goes over the middle, and the paws do not cross. The cat has 8 keys in a row, and if two neighbours fall on one, the second takes the next (mine). While a key is held its paw does not change until another is pressed. A second press of the same key is seen: the paw goes up for a frame (key repeat does not do that). A short press lasts exactly 130 ms, a short click shows the ear for 100 ms (mine).
+- **Smoothness** (the user's request: "all animations should be smooth and pleasant"). Move by one cell at a time; there must be no abrupt change of pose, whatever interrupts the cat: `motion.test.ts` checks it. `brain.ts` says what has to be, `motion.ts` leads there: a paw reaches a key by the next frame (33 ms) and returns more softly, the lids go through half-closed, the tail and the eyes through neighbouring positions. `motion.ts` owns the height of the head: at most one row a frame, whoever moves it, except for the fall at the start. A thing that is no longer to be put on or taken off turns back from where it is now. While something moves we draw every 33 ms, at rest every 100, or else the load grows; once more when a short press ends (`nextDraw`, `brain.due`). `cadence.test.ts` checks the whole chain of the page frame by frame.
+- **Things** are put on from above and fly away there, AirPods come from the sides, mittens one by one; first the old is taken off, then the new is put on (mine).
+- **At the start** the cat falls onto the keyboard from above (mine).
+- **Petting**: move the pointer to and fro over the head (from 20 cells of way; just passing by does not count). The cat closes its eyes, the ear under the hand goes down, the paws knead the keyboard, sometimes a heart flies out. Typing and a click interrupt it. A burning cat can be petted too, and it goes out 5 times faster (the user's request, `SOOTHES` in `brain.ts`). The user calls this purring. Since 0.5.0 it is heard (the user's request, on by default, `purr` in `config.json`): silent while something plays and while someone listens to the microphone (mine). Rust plays it, not the page, or else the helper of WebKit would look like music; the cat does not count itself either. The sound is synthesised in `art/purr/purr.py`. The same comes from scrolling with the wheel or two fingers when the pointer is on the cat, and for 0.7 s after it. Scrolling elsewhere does nothing, it does not even wake the cat (the user's request); the system tells only that there was scrolling, at most once in 100 ms.
+- **Sleep**: it yawns, nods, lies down smoothly. In sleep nothing moves but the letters z: neither head, nor paw, nor tail, nor back (the user's request). When woken it only gets up and hops; if it had not lain down yet, it just gets up. While something plays, music or video, it does not fall asleep, and sound wakes a sleeping one (the user's request; the waking is mine). After music it is again a full minute until sleep.
+- There is no stretching any more: the user asked to take it out on 2026-12-27, do not bring it back. Add no spare gestures either: the cat follows nobody with its eyes, does not squint, smile, wave or scratch itself.
+- **It falls asleep** after 60 s without input by day and after 30 s at night. From 21:00 to 22:00 and from 7:00 to 8:00 the time changes linearly (the user's request), `restAfter` in `brain.ts`. On the site it is always 60 s.
+- **Carrying**: while the window is dragged the cat hangs by the scruff, and there is no keyboard. The body and the paws are still, only the tail swings (the user's request). It hangs from the press itself, not from when the window has moved: the page tells of the press with the command `grab`. From deep sleep it first rises by a row a frame and hangs after about 0.2 s; a mere click only wakes it (mine). Let go: a frame of falling with the paws spread, it crouches and straightens up. Rust says that the window is dragged and that it was let go (`carried` in the event `pointer`); no input permission is needed. `grabs` there is the number of the press, so that the page does not take an old answer for a new one.
+- **Burning** (the user's request): from fast typing a red or blue flame, snow, ice, a thunderstorm or the Matrix; they are accessories with conditions like the others (the user's request, 2026-12-26), part `fire`: `fire-red`, `fire-blue`, `fire-snow`, `fire-ice`, `fire-storm`, `fire-matrix`. By default snow in winter, a red flame otherwise (the user's request). If none fits, the cat does not burn at all (mine): the kind is passed to `brain.view`, `null` means "nothing". The user chose the drawings by GIFs, the finished ones are in `art/rewards/burning.gif`. Each kind is a file of its own with one `Effect` of `burning.ts`. It covers only air and the outline, and the cold kinds also fur and eyes; it does not touch the nose, the paws, the keyboard and the things: `burning.test.ts` checks it. The time of an effect goes by ticks of 100 ms: frames between them do not make it faster. One kind follows another only when the former has gone out, and a new one from a box is not seen before the cat has caught it. Snow and ice have no sparks, smoke or fiery eyes. The storm (`storm.ts`): a cloud at the top of the window, rain and violet lightning. The bolts strike one at a time, but once in 2–3 ticks, and each is seen for 7 ticks, so there are two or three on the screen (the user's request, 2026-12-28); the cloud glows only where it struck from, or else all of it would flicker (mine). The Matrix (`matrix.ts`): the code falls behind the cat in two layers, only its eyes turn green, the outline and the fur do not change (the user's request). The colours of the flame and the ice are partly outside the palette of the site (mine).
+- Never draw square eyes, 2×2 (the user's request).
 
-### Ввод
+### Input
 
-- Нажатия читаются во всех приложениях, нужно разрешение «Мониторинг ввода». Без него котик живёт, следит за курсором, а в настройках видно, чего не хватает, и есть кнопка перехода к разрешению.
-- Нажатия живут только в памяти и только для анимации. Набранный текст приложение не узнаёт, только место клавиши.
-- В сеть приложение выходит только за новой версией, см. «Обновление».
-- В полях паролей macOS клавиши не отдаёт. Удерживаемые клавиши при этом отпускаются, чтобы лапа не залипла.
+- Key presses are read in all apps, which needs the permission Input Monitoring. Without it the cat lives and follows the pointer, the settings show what is missing, and there is a button that leads to the permission.
+- Key presses live only in memory and only for the animation. The app does not learn the typed text, only the place of the key.
+- The app goes online only for a new version, see "Updates".
+- In password fields macOS does not give out keys. The keys that are held are then let go, so that no paw sticks.
 
-### События
+### Events
 
-| Событие | Когда активно | Системы |
+| Event | When it is on | Systems |
 |---|---|---|
-| `always` | всегда | все |
-| `spring`, `summer`, `autumn` | с 1 марта, 1 июня, 1 сентября по три месяца | все |
-| `focus` | включён любой режим «Не беспокоить» или «Фокусирование» | только macOS |
-| `offline` | сети нет дольше 5 с; гаснет, когда она вернулась на 3 с (`Outage`) | все |
-| `drive` | вставлена флешка или карта | все |
-| `screenshot` | 10 с после снимка экрана (срок мой) | только macOS |
-| `new-year` | с 1 декабря по 10 января, как в polycode | все |
-| `winter` | с 1 декабря до конца февраля (границы мои) | все |
-| `knowledge-day` | 1 сентября | все |
-| `halloween` | 29, 30 и 31 октября | все |
-| `audio-playing` | какое-то приложение играет звук дольше 2 с, и это не видео; гаснет через 3 с тишины или паузы (пороги мои) | все |
-| `video-playing` | играет или стоит на паузе видео, хоть в окне | все |
-| `video-fullscreen` | то же, но на весь экран | все |
-| `airpods-connected` | AirPods подключены к этому компьютеру, даже без музыки | только macOS |
+| `always` | always | all |
+| `spring`, `summer`, `autumn` | from March 1, June 1, September 1, three months each | all |
+| `focus` | any Do Not Disturb or Focus is on | macOS only |
+| `offline` | no network for more than 5 s; goes off when it has been back for 3 s (`Outage`) | all |
+| `drive` | a USB stick or a card is in | all |
+| `screenshot` | 10 s after a screenshot (the time is mine) | macOS only |
+| `new-year` | from December 1 to January 10, as in polycode | all |
+| `winter` | from December 1 to the end of February (the bounds are mine) | all |
+| `knowledge-day` | September 1, the first day of school in Russia | all |
+| `halloween` | October 29, 30 and 31 | all |
+| `audio-playing` | some app plays sound for more than 2 s, and it is not a video; goes off after 3 s of silence or pause (the times are mine) | all |
+| `video-playing` | a video plays or is paused, in a window too | all |
+| `video-fullscreen` | the same, but over the whole screen | all |
+| `airpods-connected` | AirPods are connected to this computer, without music too | macOS only |
 
-- Звонки не считаются: приложение, которое одновременно пишет с микрофона, пропускается. Короткие уведомления отсекает порог в 2 с.
-- Звук не записывается и не анализируется, приложение только спрашивает систему, кто сейчас играет и не на паузе ли он. Программа, которая держит вывод открытым в тишине и не показывает себя в «Исполняется», всё ещё выглядит играющей. Для таких есть список исключений `audio.ignore` (моё).
-- **Один AirPod** (просьба пользователя: «как в irl»): надет только тот, что в ухе. Наушник на той же стороне, что у пользователя, как в зеркале (моё). Оба вынуты, но подключены: событие гаснет (моё). Для этого нужно разрешение на Bluetooth, его спрашивает кнопка в строке AirPods; без него, и если AirPods не слышно 30 с, рисуются оба.
-- AirPods Max считаются обычными наушниками: они и выглядят как наушники (моё).
+- Calls do not count: an app that records from the microphone at the same time is skipped. The 2 s cut off short notifications.
+- The sound is not recorded and not analysed; the app only asks the system who plays now and whether it is paused. A program that keeps the output open in silence and does not show itself in Now Playing still looks as if it were playing. For such there is the list of exceptions `audio.ignore` (mine).
+- **One AirPod** (the user's request: "as irl"): only the one that is in the ear is worn. It is on the same side as the user's, as in a mirror (mine). Both are out but connected: the event goes off (mine). This needs the Bluetooth permission, which the button in the AirPods row asks for; without it, and if AirPods have not been heard for 30 s, both are drawn.
+- AirPods Max count as ordinary headphones: they look like headphones (mine).
 
-### Звук и видео: контракт
+### Sound and video: the contract
 
-Просьба пользователя от 2026-12-27. Что играет на компьютере, страницы узнают из `AppState.media` (`Media` в `src/rules.ts` и `cat-core/src/sensors.rs`, менять вместе):
+The user's request of 2026-12-27. The pages learn what plays on the computer from `AppState.media` (`Media` in `src/rules.ts` and `cat-core/src/sensors.rs`, change them together):
 
-| Поле | Значения |
+| Field | Values |
 |---|---|
-| `playback` | `none`, `playing`, `paused` (играло и может продолжиться) |
-| `medium` | `sound` (и когда неизвестно) или `video`; на паузе остаётся прежним |
-| `fullscreen` | у приложения, которое играет, окно на весь экран |
+| `playback` | `none`, `playing`, `paused` (it played and may go on) |
+| `medium` | `sound` (also when unknown) or `video`; on a pause it stays as it was |
+| `fullscreen` | the app that plays has a window over the whole screen |
 
-- Кино это `medium === "video" && fullscreen`, играет или на паузе. Видео в окне полным экраном не считается.
-- Меняется раз в секунду и с задержкой: 2 с после начала звука, 3 с после паузы. Пауза может длиться минуты. Чем кончилась сцена, неизвестно: ни названия, ни места в фильме страницы не получают.
-- События из этого делает `Media::events`: звук это `audio-playing`, видео `video-playing` и, на весь экран, ещё `video-fullscreen`. Наушники надеваются только от музыки (просьба пользователя). На паузе `audio-playing` гаснет, а оба события видео держатся.
-- Датчики и `media`: `MediaTracker` в `cat-core/src/audio.rs`, `player.rs`, `player.js` и `screen.rs` в `mac-sensors`, `player.rs` в `win-sensors`. Кто рисует кино, только читает `media`.
-- Пауза дольше 10 минут считается концом (моё). То, что было на паузе ещё до запуска котика, это `none`.
-- Проверено на Mac 2026-12-27 своим окном на WebKit: звук, видео, полный экран, пауза и продолжение; Safari на паузе больше не держит наушники. Не проверено: Chrome, Spotify, YouTube на весь экран в самом Safari, два экрана, Windows (там только компилируется).
+- A film is `medium === "video" && fullscreen`, playing or paused. A video in a window does not count as full screen.
+- It changes once a second and with a delay: 2 s after the sound began, 3 s after a pause. A pause can last minutes. How a scene ended is unknown: the pages get neither a title nor the place in the film.
+- `Media::events` makes events of it: sound is `audio-playing`, a video `video-playing` and, over the whole screen, also `video-fullscreen`. Headphones are put on only by music (the user's request). On a pause `audio-playing` goes off, and both events of video hold.
+- The sensors and `media`: `MediaTracker` in `cat-core/src/audio.rs`; `player.rs`, `player.js` and `screen.rs` in `mac-sensors`, `player.rs` in `win-sensors`. Whoever draws the film only reads `media`.
+- A pause of more than 10 minutes counts as the end (mine). What was paused before the cat started is `none`.
+- Checked on the Mac on 2026-12-27 with a window of our own on WebKit: sound, video, full screen, pause and going on; Safari on a pause no longer keeps the headphones on. Not checked: Chrome, Spotify, a full-screen YouTube in Safari itself, two screens, Windows (there it only compiles).
 
-### Эмоции
+### Emotions
 
-Просьба пользователя от 2026-12-27: выбрал палитру из трёх вариантов, гриб у взрыва мозга попросил сделать ниже, стикер повторяет котика вместе с вещами и огнём.
+The user's request of 2026-12-27: they chose a palette of three variants, asked to make the mushroom of the blown mind lower, and the sticker repeats the cat together with its things and fire.
 
-- Правый клик по котику открывает рядом палитру: пятнадцать эмоций (пять в ряду), каждая на этом самом котике, как он выглядит сейчас. Спящий, поглаженный или подвешенный в стикере просто сидит (моё).
-- Под курсором эмоция оживает, и сам котик делает такое же лицо. Нажал и потянул, и стикер едет за курсором: файл «Котик Радость.webp». Буфера обмена палитра не касается, просто нажатие ничего не делает (просьба пользователя). Чтобы тянулось сразу, все пятнадцать файлов пишутся при открытии. Кнопка «Стикер» меняет стикер на GIF (моё).
-- Закрывается от нажатия в стороне, от Escape и когда стикер забрали. Фокус не забирает.
-- «Обнимаю» (просьба пользователя, 2026-12-29: поддержать подругу, приложить после «как ты?»): котик прижимает к себе большое сердце. «Чай» и «Ура» на мой вкус (моё).
-- Все пятнадцать пользователь утвердил 2026-12-29: из трёх новых вариантов на каждую (`art/emotions-2/`) взял «Не понял» 2 (чешет в затылке), «Подмигнул» 1 (звёздочка из глаза) и «Ура» 2 (дудка), остальные оставил прежними. **Котика в стикерах рисовать только в его клетках, 22×31**: крупную голову из большего числа клеток он отверг.
-- С вещью на шее всё лицо поднимается на пиксель, чтобы рту хватило места: глаза, нос, рот и очки вместе, иначе глаза окажутся вровень с носом (заметил пользователь). То, что начинается от глаз, помечено `face`.
-- Рисунок в `emotions.ts`: только лицо, лапки, то, что в них, и то, что летает вокруг, остальное рисует `cat-art.ts`. Всё помещается в 22×31 клетку. Облако взрыва не выше пяти клеток над ушами, шапка едет на нём.
-- Стикер это ровно те же кадры: `sticker.ts`, 16 пикселей на клетку. Что взято от котика, описывает `Appearance`. `webp.ts` пишет один кадр в WebP без потерь, 352×512, `gif.ts` все 24 кадра по 100 мс.
-- Почему WebP: Telegram любой `.webp` показывает стикером, с прозрачностью (видно по его исходникам, `SenderController.swift`). Но он неподвижный. GIF движется, но Telegram делает из него видео на чёрном фоне. Движущийся стикер у Telegram это `.tgs`, а брошенный мышью `.tgs`, судя по исходникам, приходит просто файлом. Своего типа для стикеров macOS другим программам не объявляет.
-- Файлы лежат в `stickers` в кэше приложения и стираются при запуске: у программы, куда бросили, своя копия.
-- Окно `palette` создаётся при первом клике и дальше только прячется. Страница в окне без фокуса сама не слышит курсор, поэтому о нём ей говорит `follow.rs` (событие `hover`).
+- A right click on the cat opens the palette beside it: fifteen emotions (five in a row), each on this very cat as it looks now. A sleeping, petted or hanging cat simply sits in the sticker (mine).
+- Under the pointer an emotion comes alive, and the cat itself makes the same face. Press and pull, and the sticker goes with the pointer: the file "Kitty Joy.webp", with a Russian name in Russian. The palette does not touch the clipboard, a mere click does nothing (the user's request). So that it can be dragged at once, all fifteen files are written on opening. The button "Sticker" changes a sticker to a GIF (mine).
+- It closes with a click elsewhere, with Escape and when a sticker was taken. It does not take the focus.
+- "Hug" (the user's request, 2026-12-29: to support a friend, to add after "how are you?"): the cat presses a big heart to itself. "Tea" and "Hooray" are to my taste (mine).
+- The user approved all fifteen on 2026-12-29: of three new variants for each (`art/emotions-2/`) they took "Confused" 2 (scratches the back of its head), "Wink" 1 (a star out of the eye) and "Hooray" 2 (a party horn), and kept the others as they were. **Draw the cat in the stickers only in its own cells, 22×31**: they rejected a large head made of more cells.
+- With a thing on the neck the whole face goes up by a pixel, so that the mouth has room: the eyes, the nose, the mouth and the glasses together, or else the eyes would be level with the nose (the user noticed it). What begins at the eyes is marked `face`.
+- The drawing in `emotions.ts` is only the face, the paws, what is in them and what flies around; the rest is drawn by `cat-art.ts`. All fits into 22×31 cells. The cloud of the explosion is at most five cells above the ears, and the hat rides on it.
+- A sticker is exactly the same frames: `sticker.ts`, 16 pixels a cell. `Appearance` describes what is taken from the cat. `webp.ts` writes one frame as a lossless WebP, 352×512, `gif.ts` all 24 frames of 100 ms.
+- Why WebP: Telegram shows any `.webp` as a sticker, with transparency (seen in its sources, `SenderController.swift`). But it is still. A GIF moves, but Telegram makes a video on black of it. Telegram's moving sticker is `.tgs`, and a `.tgs` dropped with the mouse comes, judging by the sources, simply as a file. macOS announces no type of its own for stickers to other programs.
+- The files are in `stickers` in the cache of the app and are erased at the start: the program where they were dropped has its own copy.
+- The window `palette` is created on the first click and after that only hides. A page in a window without the focus does not hear the pointer itself, so `follow.rs` tells it (the event `hover`).
 
-### Что происходит на компьютере
+### What happens on the computer
 
-Просьба пользователя от 2026-12-27, всё в 0.5.0. Устройство: `props.ts` и `props/`, вещь в лапках одна за раз и никогда не мешает печатать; `offline.ts`, `midnight.ts`, `april.ts` отдельно. Датчики отдают `drive` в `AppState`.
+The user's request of 2026-12-27, all in 0.5.0. How it is made: `props.ts` and `props/`, one thing in the paws at a time, and it never hinders typing; `offline.ts`, `midnight.ts`, `april.ts` separately. The sensors give `drive` in `AppState`.
 
-- **Флешка** это вещь `usb` (просьба пользователя, 2026-12-28), часть `side`, «рядом с клавиатурой», по умолчанию от события `drive`: котик показывает её и ставит у клавиатуры, пугается, если выдернули без спроса. Нажал на неё, и она открывается в Finder или Проводнике (`open_drive`), если их несколько, то последняя. Пока она вставлена, наведение на лапки не достаёт то, что в буфере: до первого копирования, броска на котика, перетаскивания из лапок или пока её не вынут (просьба пользователя, `stick` в `parcel.ts`); взять из лапок нажатием можно и тогда (моё). «Всегда» ставит её для вида, открывать нечего. На Windows не видно, что на неё пишут.
-- **Нет сети**: вещь `wifi` (просьба пользователя, 2026-12-28), часть `top`, по умолчанию от события `offline`. Над головой неоновый значок Wi‑Fi, дуги гаснут, и он криво падает на голову; нажатие его тормошит, вернувшаяся сеть зажигает зелёным. Пользователь выбрал его из четырёх (`art/offline/`) вместо костюма динозавра, динозавра не возвращать. Значок за котиком и ничего не закрывает, во сне не мигает (моё). В списке он сразу под AirPods, выше всего, что на голове, иначе его бы не было видно, поэтому без сети снимаются и шапка, и наушники; в старый `config.json` он встаёт над первой вещью на голове (моё). «Всегда»: светится синим, без сети гаснет, потом зеленеет и снова синий (моё). `offline.ts` и `props.ts` оживляют обе вещи и убирают их из `wear`; сами по себе, в стикерах и настройках, их рисует `cat-art.ts`.
-- **Снимок экрана** приходит в лапки как картинка. macOS держит его пять секунд в углу, кнопка «Снимки без ожидания» это выключает. Spotlight молча прячет от приложения файлы на рабочем столе, в «Документах» и «Загрузках», пока туда нет доступа, поэтому с 0.6.1 приложение само открывает папку со снимками, и macOS один раз спрашивает (`watch_shots` в `state.rs`). Отказали: в настройках строка с кнопкой «Разрешить». Из терминала этого не увидеть, у него свой доступ: проверять `--example shots`, запущенным через `open` как отдельное приложение. 2026-12-29 пользователь сказал, что снимок области и Cmd+Shift+5 не приходят, а через час в той же 0.6.1 все три способа сработали; причину не нашли, код ради этого не меняли. Об одном снимке области Spotlight сообщил через 1,3 с, а печать прячет снимок сразу. Файлы картинок в буфере тоже картинка.
-- **Полночь на Новый год** и котик на потолке **1 апреля**: `?now=2026-12-31T23:59:45` в режиме разработки.
-- **«Не беспокоить»** macOS другим не говорит, поэтому `focus.rs` читает системный журнал (`log stream`). Работает только у администратора, запускается, только когда маска в списке с этим условием. С настоящим переключением не проверено.
+- **A USB stick** is the thing `usb` (the user's request, 2026-12-28), part `side`, "beside the keyboard", by default from the event `drive`: the cat shows it and puts it by the keyboard, and is frightened if it is pulled out without asking. Click it, and it opens in Finder or Explorer (`open_drive`), the last one if there are several. While it is in, pointing at the paws does not bring out what is in the clipboard: until the first copy, a drop on the cat, a drag out of the paws, or until it is taken out (the user's request, `stick` in `parcel.ts`); by pressing one can take it out of the paws then too (mine). "Always" puts it there for show, there is nothing to open. On Windows it cannot be seen that something is written to it.
+- **No network**: the thing `wifi` (the user's request, 2026-12-28), part `top`, by default from the event `offline`. Above the head is a neon Wi‑Fi sign, its arcs go out and it falls askew on the head; a key press jogs it, the network that is back lights it green. The user chose it of four (`art/offline/`) instead of a dinosaur costume; do not bring the dinosaur back. The sign is behind the cat and covers nothing, in sleep it does not flicker (mine). In the list it is right under AirPods, above all that is on the head, or else it would not be seen, so without a network both the hat and the headphones are taken off; in an old `config.json` it goes above the first thing on the head (mine). "Always": it glows blue, goes out without a network, then turns green and blue again (mine). `offline.ts` and `props.ts` bring both things to life and take them out of `wear`; by themselves, in stickers and in the settings, `cat-art.ts` draws them.
+- **A screenshot** comes into the paws as a picture. macOS keeps it in the corner for five seconds; the button "No waiting for screenshots" turns that off. Spotlight silently hides from the app the files on the Desktop, in Documents and in Downloads until it has access there, so since 0.6.1 the app opens the folder with screenshots itself, and macOS asks once (`watch_shots` in `state.rs`). Refused: the settings show a row with the button "Allow". This cannot be seen from a terminal, which has access of its own: check with `--example shots` started through `open` as a separate app. On 2026-12-29 the user said that a shot of an area and Cmd+Shift+5 do not come, and an hour later, in the same 0.6.1, all three ways worked; the cause was not found, and the code was not changed for it. Spotlight told of one shot of an area after 1.3 s, and typing hides a shot at once. Picture files in the clipboard are a picture too.
+- **Midnight of New Year** and the cat on the ceiling on **April 1**: `?now=2026-12-31T23:59:45` in development.
+- **Do Not Disturb** is not told to others by macOS, so `focus.rs` reads the system log (`log stream`). It works only for an administrator and starts only when the mask is in the list with this condition. Not checked with a real switch.
 
-### Кино и буфер обмена
+### Films and the clipboard
 
-Пользователь выбрал рисунки 2026-12-27, они в `art/clipboard/chosen-*.gif`. План в `docs/superpowers/plans/2026-12-27-skins-cinema-clipboard.md`.
+The user chose the drawings on 2026-12-27, they are in `art/clipboard/chosen-*.gif`. The plan is `docs/superpowers/plans/2026-12-27-skins-cinema-clipboard.md`.
 
-- **Кино**: 3D-очки и красное ведро попкорна это один аксессуар `popcorn`, часть тела `face`. По умолчанию от видео на весь экран (моё), можно выбрать любое видео. Ест лапкой раз в 6–17 с, только пока фильм идёт и никто не печатает; на паузе очки на лбу. Очки закрывают глаза, это второе исключение после шарфа. Поведение в `cinema.ts`.
-- **Буфер**: один файл это контрастный лист, несколько файлов папка, текст жёлтый стикер. На Cmd+C файл выскакивает из клавиатуры, несколько выскакивают друг за другом, стикер печатается по строчке. Перетащенный файл котик ловит в лапки, перетащенный текст складывает в стикер. Поведение в `parcel.ts`.
-- Через 4 с прячет сбоку за спину целиком, снаружи не видно ничего (просьба пользователя; краешек слева он попросил убрать). Навели курсор на лапки, туда, где предмет появится: достаёт (просьба пользователя), и его можно вытащить из лапок и перетащить, как из Finder. На Cmd+V достаёт сбоку и впечатывает в клавиатуру, на каждое нажатие заново. Буфер от этого не пустеет.
-- Печать, перенос, сон и коробка убирают предмет сразу, ведро уступает ему место (моё). То, что лежало в буфере до запуска, котик сам не показывает, только по наведению. С «Пропускать клики» наведение не работает (моё).
-- От Ctrl+Z отказались. Текст на стикере не показывать никогда. Пароли с пометкой менеджеров не показывать и не читать: вид узнаём по типам содержимого (`clip.rs`), само содержимое берётся, только когда пользователь что-то бросил на котика или тянет из лапок, и дальше системы не уходит. Скопированные картинки котик не показывает (моё).
-- Буфер смотрим раз в 100 мс по номеру изменения, это около микросекунды. Номер меняется раньше содержимого, а пометка пароля может прийти последней, поэтому вид засчитывается, только если увиден дважды подряд (`ClipTracker`). Страницы получают `AppState.clip`: вид, номер, откуда. Выключается галочкой «Показывать буфер обмена» (`clipboard` в `config.json`), по умолчанию включено (моё).
-- **Предмет берётся с лапок сразу, ждать не нужно ничего** (просьба пользователя, повторил дважды): нажал на лапки и потянул, и предмет вытащится, даже если котик его ещё не достал, вставляет, спит или его только что забрали. Поэтому `at` в `parcel.ts` не смотрит на анимацию, и место там то же, что достаёт предмет наведением. Котика таскают за голову (моё).
-- Достаёт за 0,2 с от наведения, вставка впечатывается за 0,23 с (просьба пользователя: быстрее). Уезжает за спину по-прежнему плавно. Рядом с котиком курсор опрашивается раз в 33 мс, буфер по-прежнему раз в 100.
-- Из лапок отдаются только файлы или текст, без картинок и значков: программы готовят их по запросу, и перетаскивание бы подвисало.
-- Отдаёт только копию: программа, куда перетащили, исходный файл не заберёт.
-- Windows: текст на котика бросить нельзя, это отдельный код. Остальное написано и проверено только компиляцией. Видео в окне браузера там считается музыкой.
+- **Films**: 3D glasses and a red bucket of popcorn are one accessory, `popcorn`, part `face`. By default from a full-screen video (mine), any video can be chosen. It eats with a paw once in 6–17 s, only while the film plays and nobody types; on a pause the glasses are on the forehead. The glasses cover the eyes, the second exception after the scarf. The behaviour is in `cinema.ts`.
+- **The clipboard**: one file is a contrasting sheet, several files a folder, text a yellow note. On Cmd+C a file jumps out of the keyboard, several jump out one after another, a note is printed line by line. The cat catches a dragged file in its paws and puts dragged text into a note. The behaviour is in `parcel.ts`.
+- After 4 s it hides the thing sideways behind its back completely, nothing is seen outside (the user's request; they asked to take away the edge at the left). Point at the paws, where the thing will appear: it takes it out (the user's request), and one can drag it out of the paws as from Finder. On Cmd+V it takes it out at the side and stamps it into the keyboard, anew for every press. The clipboard is not emptied by that.
+- Typing, carrying, sleep and a box put the thing away at once, the bucket gives way to it (mine). What was in the clipboard before the start the cat does not show by itself, only when pointed at. With "Let clicks through" pointing does not work (mine).
+- We gave up Ctrl+Z. Never show the text on the note. Passwords with the mark of password managers are neither shown nor read: we know the kind by the types of the contents (`clip.rs`), and the contents themselves are taken only when the user drops something on the cat or drags out of the paws, and go no further than the system. The cat does not show copied pictures (mine).
+- We look at the clipboard once in 100 ms by the number of its change, which takes about a microsecond. The number changes before the contents, and the mark of a password may come last, so a kind counts only when seen twice in a row (`ClipTracker`). The pages get `AppState.clip`: the kind, the number, where from. The checkbox "Show the clipboard" turns it off (`clipboard` in `config.json`), on by default (mine).
+- **The thing can be taken from the paws at once, there is nothing to wait for** (the user's request, said twice): press on the paws and pull, and the thing comes, even if the cat has not taken it out yet, pastes, sleeps or it was just taken. So `at` in `parcel.ts` does not look at the animation, and the place is the same as the one where pointing brings it out. The cat is dragged by the head (mine).
+- It takes the thing out within 0.2 s of pointing, a paste is stamped within 0.23 s (the user's request: faster). It still goes behind the back smoothly. Near the cat the pointer is polled once in 33 ms, the clipboard still once in 100.
+- Only files or text are given from the paws, without pictures and icons: programs prepare them on request, and the drag would hang.
+- It gives only a copy: the program where it was dropped does not take the original file away.
+- Windows: text cannot be dropped on the cat, that is separate code. The rest is written and checked only by compiling. A video in a browser window counts as music there.
 
-### Аксессуары
+### Accessories
 
-У каждого есть части тела, которые он занимает, и условия. Список читается сверху вниз: аксессуар надевается, если активно хотя бы одно его условие и все его части свободны. Пустой список условий значит «никогда».
+Each has the parts of the body that it takes and its conditions. The list is read from top to bottom: an accessory is worn when at least one of its conditions holds and all its parts are free. An empty list of conditions means "never".
 
-`none` («Ничего») занимает все части, поэтому всё, что ниже, выключено. Его можно двигать, но нельзя удалить или поменять ему условие. В коде `none` просто обрывает список: если бы он занимал части, то при надетых AirPods его бы пропустило, и надевалась бы корона под ним.
+`none` ("Nothing") takes all the parts, so all below it is off. It can be moved, but not removed, and its condition cannot be changed. In the code `none` simply ends the list: if it took the parts, then with AirPods on it would be skipped, and the crown below it would be worn.
 
-Порядок по умолчанию задал пользователь:
+The user set the default order:
 
 ```json
 {
+  "language": "system",
   "color": "system",
   "clickThrough": false,
   "autostart": true,
@@ -203,294 +205,322 @@
 }
 ```
 
-Сам список лежит в `src/accessories.json`: его читают и `cat-core` (`Config::default`), и сайт, второй копии нет. Вещи с событиями сверху вниз, у остальных условий нет:
+The list itself is in `src/accessories.json`: both `cat-core` (`Config::default`) and the site read it, there is no second copy. The things with events from top to bottom; the others have no conditions:
 
-| Вещь | Части | Условия |
+| Thing | Parts | Conditions |
 |---|---|---|
-| AirPods | уши | AirPods подключены |
-| значок Wi‑Fi | макушка | нет сети |
-| наушники `mono` | уши, макушка | играет музыка |
-| новогодняя шапка | макушка | Новый год |
-| шапка выпускника | макушка | 1 сентября |
-| тыква | макушка | Хэллоуин |
-| варежки | лапки | Новый год (красные) и зима |
-| шарф | шея | зима |
-| попкорн и очки | `face` | видео на весь экран |
-| маска | `face` | «Не беспокоить» |
-| флешка | `side` | вставлена флешка |
-| снег | `fire` | зима |
-| красное пламя | `fire` | всегда |
-| корона, под `none` | макушка | всегда |
+| AirPods | ears | AirPods are connected |
+| Wi‑Fi sign | top | no network |
+| headphones `mono` | ears, top | music plays |
+| Santa hat | top | New Year |
+| graduation cap | top | September 1 |
+| pumpkin | top | Halloween |
+| mittens | paws | New Year (red ones) and winter |
+| scarf | neck | winter |
+| popcorn and glasses | `face` | full-screen video |
+| mask | `face` | Do Not Disturb |
+| USB stick | `side` | a USB stick is in |
+| snow | `fire` | winter |
+| red flame | `fire` | always |
+| crown, below `none` | top | always |
 
 
-| Декабрь | На котике |
+| December | On the cat |
 |---|---|
-| тихо | шапка, красные варежки и шарф, от быстрой печати снег |
-| музыка | наушники, красные варежки и шарф |
-| AirPods, с музыкой или без, если они уже открыты | AirPods, шапка, красные варежки и шарф |
-| видео на весь экран | шапка, очки с попкорном, красные варежки и шарф |
+| quiet | hat, red mittens and scarf, snow from fast typing |
+| music | headphones, red mittens and scarf |
+| AirPods, with music or without, if they are already open | AirPods, hat, red mittens and scarf |
+| full-screen video | hat, glasses with popcorn, red mittens and scarf |
 
-После 10 января варежки снова обычные, контрастные.
+After January 10 the mittens are the usual, contrasting ones again.
 
-- **Варежки** (`mittens`, часть `paws`) зимой, просьба пользователя. Та же лапка, но контрастная: белая у чёрного котика, тёмная у белого (пользователь выбрал этот рисунок, вариант 5; красные не подошли). Когда котик лежит, лапок не видно, и варежек тоже.
-- **Вещи из эскизов** (пользователь выбрал по картинкам из `art/new-accessories/`, 2026-12-25): шапка выпускника на 1 сентября и тыква на 29–31 октября; ушанка, оленьи рога (с ними нос красный), заячьи ушки (чёрные у чёрного котика, белые у белого), бантик, росток, нимб, мини-котик (шерсть другого котика), мышонок, попугай, осьминог, кактус, суши, тостер, бабочка и колокольчик по умолчанию выключены, шарф надет всю зиму (просьба пользователя). Вещь на шее не заходит на клавиатуру, у лежащего котика она нарисована отдельно.
-- **Простые вещи это классы** (просьба пользователя), `src/cat/things.ts`: `Thing`, от него `OnHead` и `OnNeck`, список `THINGS` с названиями и рисунками. AirPods, наушники и варежки в это не укладываются, они идут за ушками и лапками и рисуются в `cat-art.ts`. Новая вещь: по списку в начале `things.ts`; что забыто, назовёт `things.test.ts`. Нарисованное в редакторе превращает в строку для `THINGS` команда `npm run entry`.
-- Новых вещей в старом `config.json` нет, строки добавляются сами перед `none`, а значок Wi‑Fi выше (`Config::parse`, кроме тех, что были до 0.3.0: `is_old`). Поэтому убрать вещь значит снять условия, а не удалить строку.
-- Макушка называется `top`, а не `crown`, чтобы не путать её с короной.
-- Аксессуары видны во всех позах: сидя, лёжа, с прижатыми ушками, в огне. Рисуются в стиле котика, цвета только из палитры сайта. Рисунки утверждает пользователь по GIF до сборки приложения.
-- **Виды одной вещи** (просьба пользователя): восемь наушников (`mono`, `max` это AirPods Max, `marshall`, `retro`, `gaming` и три цвета), чёрно-белый шарф, варежки семи цветов, бабочки шести, осьминог семи. Рисунок у цветов один, меняются только краски (`Variant` в `things.ts`), на белом котике они глубже, у варежек остаётся светлая или тёмная опушка. В `config.json` это поле `"style"`, список видов есть в `Style` (`config.rs`) и в `things.ts`, менять вместе. По умолчанию наушники `mono`: остальные надо открыть. **Свой вид на событие** (просьба пользователя: «на новый год красные варежки»): поле `"styles"`, событие и вид, `null` это первый вид вещи. Из идущих событий вещи считается то, у которого меньше дней (`RAREST` в `rules.ts`, моё); своего вида у него нет или он закрыт: обычный. Рисунки утверждены по `art/rewards/variants.png`, пробные стили лежат в `art/other-styles/`.
-- Кнопка мыши опускает не только ушко, но и чашку наушников с той же стороны, на 1 пиксель, дужка при этом удлиняется (просьба пользователя). При поглаживании ушко прижимается, а наушники остаются на месте; AirPods опускаются вместе с ним (просьба пользователя).
-- Ушко само по себе не дёргается, только от кнопок мыши (просьба пользователя; в polycode подёргивание осталось).
-- Шарф при взгляде вниз не поднимается, он всегда на своём месте и просто лежит поверх глаз: под глазами в нём ничего не вырезается (просьба пользователя, `coversEyes` в `things.ts`). Исключений из следующего правила два: шарф и очки для кино.
-- Аксессуар не касается глаз: его пиксели прямо над глазом, под ним, слева и справа не рисуются, а по диагонали остаются, под ними видна шерсть (правило пользователя, общее для всех аксессуаров; у нынешних рисунков до глаз ничего не достаёт, оно нужно для будущих). Всё, что рисуется в `cat-art.ts`, рисовать через `dress`, а не через `stamp`; вещи из `things.ts` идут через него сами. При моргании стёртое не возвращается, иначе аксессуар бы мигал (моё).
-- AirPods по схеме пользователя: 2 пикселя в высоту и один сероватый внутрь уха. Сначала было 3, но тогда ножка доставала до глаза при взгляде вбок-вверх, и пользователь выбрал 2. У чёрного котика белые, у белого чёрные.
+- **Mittens** (`mittens`, part `paws`) in winter, the user's request. The same paw but contrasting: white on the black cat, dark on the white one (the user chose this drawing, variant 5; red ones did not suit). When the cat lies the paws are not seen, and neither are the mittens.
+- **Things from sketches** (the user chose by pictures in `art/new-accessories/`, 2026-12-25): the graduation cap for September 1 and the pumpkin for October 29–31; the ushanka, the antlers (with them the nose is red), the bunny ears (black on the black cat, white on the white one), the bow, the sprout, the halo, the mini kitty (the fur of the other cat), the mouse, the parrot, the octopus, the cactus, the sushi, the toaster, the bow tie and the bell are off by default; the scarf is worn all winter (the user's request). A thing on the neck does not reach the keyboard; for a lying cat it is drawn separately.
+- **Simple things are classes** (the user's request), `src/cat/things.ts`: `Thing`, from it `OnHead` and `OnNeck`, and the list `THINGS` with the drawings; their names are in `src/texts`. AirPods, headphones and mittens do not fit in: they follow the ears and the paws and are drawn in `cat-art.ts`. A new thing: by the list at the top of `things.ts`; `things.test.ts` names what was forgotten. The command `npm run entry` turns what was drawn in the editor into a line for `THINGS`.
+- New things are not in an old `config.json`; their rows are added by themselves before `none`, and the Wi‑Fi sign higher (`Config::parse`, except those that were there before 0.3.0: `is_old`). So to put a thing away means to take off its conditions, not to delete the row.
+- The top of the head is called `top`, not `crown`, so as not to mix it up with the crown.
+- Accessories are seen in all poses: sitting, lying, with the ears down, on fire. They are drawn in the style of the cat, with colours only from the palette of the site. The user approves the drawings by GIFs before the app is built.
+- **Looks of one thing** (the user's request): eight headphones (`mono`, `max` which is AirPods Max, `marshall`, `retro`, `gaming` and three colours), a black and white scarf, mittens of seven colours, bow ties of six, an octopus of seven. The colours share one drawing, only the inks change (`Variant` in `things.ts`); on a white cat they are deeper, and the mittens keep a light or dark trim. In `config.json` it is the field `"style"`; the list of looks is in `Style` (`config.rs`) and in `things.ts`, change them together. By default the headphones are `mono`: the others have to be opened. **A look of its own for an event** (the user's request: "red mittens for New Year"): the field `"styles"`, an event and a look, `null` is the first look of the thing. Of the events that are on, the one with fewer days counts (`RAREST` in `rules.ts`, mine); if it has no look of its own or that one is locked: the usual one. The drawings are approved by `art/rewards/variants.png`, trial styles are in `art/other-styles/`.
+- A mouse button lowers not only the ear but also the cup of the headphones on the same side, by 1 pixel, and the band gets longer (the user's request). When petted the ear goes down and the headphones stay in place; AirPods go down with it (the user's request).
+- An ear never twitches by itself, only from mouse buttons (the user's request; in polycode the twitching stayed).
+- The scarf does not go up when the cat looks down; it is always in its place and simply lies over the eyes: nothing is cut out of it under the eyes (the user's request, `coversEyes` in `things.ts`). There are two exceptions from the next rule: the scarf and the glasses for films.
+- An accessory does not touch the eyes: its pixels right above an eye, below it, to the left and to the right are not drawn, and diagonally they stay, with fur seen under them (the user's rule, common to all accessories; none of the present drawings reaches the eyes, it is for the future ones). Draw everything in `cat-art.ts` through `dress`, not through `stamp`; the things from `things.ts` go through it by themselves. When the cat blinks what was erased does not come back, or else the accessory would flicker (mine).
+- AirPods by the user's scheme: 2 pixels high and one greyish pixel inside the ear. At first it was 3, but then the stem reached the eye when the cat looked up sideways, and the user chose 2. White on the black cat, black on the white one.
 
-- **Времена года**: венок весной, соломенная шляпа летом, кленовый лист осенью. Они внизу списка, прямо над «Ничего», и выбранное пользователем не снимают (его просьба). **Маска** (`mask`, часть `face`) от «Не беспокоить».
-- **Клавиатуры** (`desks.ts`, часть `desk`): контрастная, ретро, графитовая, синяя, мятная, с подсветкой. Это обычные вещи, клетки те же, другие только краски. Просьба пользователя: близко к обычной.
-- **Наборы** (`outfits` в `config.json`): вещи и цвет котика под именем, до 12 штук, имя до 40 знаков. Сохраняются в настройках, надеваются там же и из меню «Набор». Закрытая вещь в наборе остаётся закрытой.
+- **Seasons**: a wreath in spring, a straw hat in summer, a maple leaf in autumn. They are at the bottom of the list, right above "Nothing", and do not take off what the user has chosen (their request). **The mask** (`mask`, part `face`) from Do Not Disturb.
+- **Keyboards** (`desks.ts`, part `desk`): contrast, retro, graphite, blue, mint, backlit. They are ordinary things, the cells are the same, only the inks differ. The user's request: close to the usual one.
+- **Outfits** (`outfits` in `config.json`): the things and the colour of the cat under a name, at most 12, a name of at most 40 characters. They are saved in the settings and put on there and from the menu "Outfit". A locked thing stays locked in an outfit.
 
-### Свои триггеры
+### Triggers of one's own
 
-Просьба пользователя от 2026-12-28. Все условия, и встроенные тоже, это скрипты на Lua (`crates/cat-core/src/triggers/`, `defaults/*.lua`), движок один, на своём потоке, раз в секунду.
+The user's request of 2026-12-28. All conditions, the built-in ones too, are scripts in Lua (`crates/cat-core/src/triggers/`, `defaults/*.lua`), with one engine on a thread of its own, once a second.
 
-- У вещи триггеры выбираются списком с поиском и чипами (`combo.tsx`), в нём же «Новый триггер». Новый это форма (приложение открыто, закрыто или впереди, часы, даты, батарея, сеть) или код; форма сама пишет Lua и узнаёт свой файл обратно.
-- **Скрипты управляют только котиком** (решение пользователя): видят события и вещи, но не клавиши, буфер, файлы, названия окон и сеть. Память 4 МБ, 50 мс на вызов. Из стандартной библиотеки убрано всё, чем можно зависнуть или поймать свою остановку (`GLOBALS` в `lua.rs`).
-- Скрипт дёргает вещь: `cat.thing(id):look(…)`, `:play(…)`, `:fill(…)`. Так работает и значок Wi‑Fi (`defaults/offline.lua`).
-- Файлы `triggers/my-*.lua` рядом с `config.json`, правки руками подхватываются. Выключенные лежат в `triggersOff`. Встроенный менять нельзя, можно сделать копию.
+- The triggers of a thing are chosen from a list with a search and chips (`combo.tsx`), with "New trigger" in it. A new one is a form (an app is open, closed or in front, hours, dates, battery, network) or code; the form writes the Lua itself and knows its file again.
+- **Scripts control only the cat** (the user's decision): they see events and things, but not keys, the clipboard, files, window titles or the network. 4 MB of memory, 50 ms a call. All of the standard library that could hang or catch its own stop is taken out (`GLOBALS` in `lua.rs`).
+- A script moves a thing: `cat.thing(id):look(…)`, `:play(…)`, `:fill(…)`. The Wi‑Fi sign works like that too (`defaults/offline.lua`).
+- The files `triggers/my-*.lua` are beside `config.json`, edits by hand are picked up. Those that are off are in `triggersOff`. A built-in one cannot be changed, but it can be copied.
 
-### Свои вещи
+### Things of one's own
 
-Просьба пользователя от 2026-12-28, это снимает прежнее «свои картинки не делаем».
+The user's request of 2026-12-28; it lifts the earlier "we make no pictures of one's own".
 
-- Файл `things/my-*.json`, только данные: цвета парами для чёрного и белого котика, виды, переходы между ними и движения, куски рисунка, каждый держится за голову, ухо, шею, лапку или место рядом с клавиатурой. Формат и пределы в `things.rs`, рисует `own.ts` и `hang` в `cat-art.ts`. Правила рисунка (глаза, лапки, сон, клавиатура) соблюдает приложение, что бы ни было в файле.
-- Своя вещь открыта сразу. Новая встаёт прямо над «Ничего» без триггеров, поэтому на котике ничего не меняется (моё).
-- **Редактор** (`src/editor/`): `model.ts` чистые правки, `canvas.tsx` клетки, `stage.tsx` живой котик рядом. Сохраняет сам (`session.ts`: по одной записи за раз, неудачная повторяется, отмены переживают уход к триггерам), «Назад» ждёт записи. Нетронутая новая вещь не сохраняется. Инструменты и цвета рядом с холстом, виды, движения и куски свёрнуты, пока не нужны; буквы инструментов работают на всей странице. Клетки у глаз и на клавиатуре заштрихованы: их не будет видно. `made.json` это всё, что делают тесты редактора, его же читает тест `cat-core`: `npx vitest run --dir src src/editor -u`.
-- На странице вещи «Носить всегда» (под ним видно, что надето вместо неё и почему) и «Примерить»: 30 с на живом котике, поверх праздников, настройки не меняются (моё, `try_on`). Если вещь «всегда» заняла новую часть, прежняя «всегда» на ней снимается, когда со страницы уходят. Часть тела освобождается вместе с последним куском (моё).
-- **`.kitty`**: вещь и её свои триггеры одним файлом (`kitty.rs`), сохраняется в «Загрузки». При открытии сначала показывает картинку и код, до «Добавить» ничего не запускается. Занятое имя меняется, и в триггерах тоже. «Всегда» из файла не берётся (моё).
-- Удалённое и то, что было до правки из Claude Code, лежит в `before/`, одна версия, есть кнопка «Вернуть».
+- The file `things/my-*.json`, data only: colours in pairs for the black and the white cat, looks, transitions between them and movements, pieces of the picture, each of which holds on to the head, an ear, the neck, a paw or the place beside the keyboard. The format and the limits are in `things.rs`; `own.ts` and `hang` in `cat-art.ts` draw it. The app keeps the rules of drawing (eyes, paws, sleep, keyboard), whatever is in the file.
+- A thing of one's own is open at once. A new one goes right above "Nothing" without triggers, so nothing changes on the cat (mine).
+- **The editor** (`src/editor/`): `model.ts` pure edits, `canvas.tsx` cells, `stage.tsx` a live cat beside them. It saves by itself (`session.ts`: one write at a time, a failed one is repeated, undo survives going to the triggers and back), and "Back" waits for the write. A new thing that was not touched is not saved. The tools and colours are by the canvas; looks, movements and pieces are folded until they are needed; the letters of the tools work on the whole page. The cells at the eyes and on the keyboard are hatched: they will not be seen. `made.json` is all that the tests of the editor make, and the test of `cat-core` reads the same: `npx vitest run --dir src src/editor -u`.
+- On the page of a thing there are "Always wear" (below it one sees what is worn instead and why) and "Try it on": 30 s on the live cat, over the holidays, and the settings do not change (mine, `try_on`). If an "always" thing has taken another part, the former "always" on it is taken off when the page is left. A part is freed together with the last piece on it (mine).
+- **`.kitty`**: a thing and its own triggers in one file (`kitty.rs`), saved in Downloads. On opening it first shows the picture and the code, and nothing runs before "Add". A name that is taken is changed, in the triggers too. "Always" is not taken from the file (mine).
+- What was deleted, and what was there before an edit by Claude Code, is in `before/`, one version, with a button "Restore".
 
-### MCP для Claude Code
+### MCP for Claude Code
 
-Просьба пользователя от 2026-12-28. По умолчанию выключено (`mcp` в `config.json`), галочка и команда в «Дополнительно».
+The user's request of 2026-12-28. Off by default (`mcp` in `config.json`); the checkbox and the command are in "Advanced".
 
-- `LittleKitty mcp` говорит по MCP через stdin и stdout и передаёт вызовы работающему приложению через сокет `mcp.sock` в его папке (на Windows именованный канал, `win-sensors/src/pipe.rs`), доступный только этому пользователю. Порт не открывается, без галочки сокета нет.
-- Инструменты в `cat-core/src/mcp.rs`: `guide`, `list`, `read`, `save_thing`, `save_trigger`, `preview`, `try_on` (30 с на живом котике), `delete`. Тексты по-английски, описание формата в `mcp_guide.txt`; пример оттуда проверяет тест.
-- Может менять только своё, с `my-`. О клавишах, буфере, открытых программах и состоянии системы не узнаёт: триггер проверяется на выдуманных данных.
-- Картинку рисует страница котика (`poses.ts`, события `shoot` и `trial`, команда `shot`).
-- Проверено 2026-12-28 настоящей сборкой с отдельной папкой: картинки, сохранение, примерка, выключение галочкой. Самим Claude Code и на Windows не проверено.
-- Путь к сокету не длиннее 103 символов, иначе macOS его не создаст: пробную папку для `HOME` брать короткую.
+- `LittleKitty mcp` speaks MCP through stdin and stdout and passes the calls to the running app through the socket `mcp.sock` in its folder (on Windows a named pipe, `win-sensors/src/pipe.rs`), open only to this user. No port is opened, and without the checkbox there is no socket.
+- The tools are in `cat-core/src/mcp.rs`: `guide`, `list`, `read`, `save_thing`, `save_trigger`, `preview`, `try_on` (30 s on the live cat), `delete`. The format is described in `mcp_guide.txt`; a test checks the example from there.
+- It can change only the user's own, with `my-`. It learns nothing of keys, the clipboard, open programs and the state of the system: a trigger is checked on made-up data.
+- The page of the cat draws the picture (`poses.ts`, the events `shoot` and `trial`, the command `shot`).
+- Checked on 2026-12-28 with a real build and a separate folder: pictures, saving, trying on, turning it off with the checkbox. Not checked with Claude Code itself and on Windows.
+- The path of the socket is at most 103 characters, or macOS does not create it: take a short trial folder for `HOME`.
 
-### Достижения
+### Achievements
 
-Просьба пользователя от 2026-12-25, категории и часы он согласовал 2026-12-26.
+The user's request of 2026-12-25; they agreed to the categories and hours on 2026-12-26.
 
-| Категория | Вещи | Открываются |
+| Category | Things | Open |
 |---|---|---|
-| сразу | новогодняя шапка, варежки (и красные), шарф, шапка выпускника, тыква, наушники `mono`, красное пламя, снег, значок Wi‑Fi, флешка | с начала: сезонное доступно всем |
-| обычные | бантик, росток, бабочка, колокольчик, кактус, контрастная и синяя клавиатуры | от 15 минут до 9 часов |
-| редкие | мышонок, суши, заячьи ушки, оленьи рога, ушанка, мятная и ретро-клавиатура | от 4 до 29 часов |
-| эпические | попугай, тостер, нимб, мини-котик, синее пламя, гроза, графитовая клавиатура и с подсветкой | от 20 до 65 часов |
-| легендарные | корона, матрица, осьминог, AirPods, лёд (100 часов) | от 70 до 100 часов |
+| at once | Santa hat, mittens (red ones too), scarf, graduation cap, pumpkin, headphones `mono`, red flame, snow, Wi‑Fi sign, USB stick | from the start: what is seasonal is there for all |
+| common | bow, sprout, bow tie, bell, cactus, the contrast and blue keyboards | after 15 minutes to 9 hours |
+| rare | mouse, sushi, bunny ears, antlers, ushanka, the mint and retro keyboards | after 4 to 29 hours |
+| epic | parrot, toaster, halo, mini kitty, blue flame, thunderstorm, the graphite and backlit keyboards | after 20 to 65 hours |
+| legendary | crown, Matrix, octopus, AirPods, ice (100 hours) | after 70 to 100 hours |
 
-- Это часы активной печати: 20 нажатий за минуту и больше это целая минута, 10 это половина, больше минуты за минуту не набрать. Минута идёт от первого нажатия, зажатая клавиша считается один раз (моё). При двух часах в день всё открывается дней за 50.
-- Цвета и виды приходят отдельно, примерно каждые два часа, и только у открытых вещей. Вся лестница в `PRIZES` (`cat-core/src/progress.rs`), две награды никогда не приходят вместе.
-- На диск, в `progress.json` рядом с `config.json`, пишутся только минуты с точностью до десятой и открытые вещи. Нажатия и их число не пишутся: счётчик из 0.2.0 это не возвращает.
-- Закрытую вещь котик не надевает. Пока закрыты AirPods, под музыку он в обычных наушниках, даже если AirPods подключены. Закрытый вид рисуется первым видом той же вещи.
-- **Коробка** (просьба пользователя: «прикольная анимация», утверждена по `art/rewards/new.gif`): заслуженное падает котику на голову в коробке, коробка трясётся, вещь вылетает и висит над ним, он подпрыгивает и ловит её. Чем реже вещь, тем больше конфетти. Рисунок в `gift-art.ts`, котик под ней в `gift.ts`.
-- Коробка ждёт, пока 2 с никто не печатает и не гладит котика, и не приходит к спящему. Печатать под ней можно. Взяли на руки: пропадает и приходит снова. Вещь открыта, только когда он её показал. Потом он носит её 30 с и одевается как обычно (моё).
-- **Секрет** открывает всё сразу, вводится в «Дополнительно», там же можно вернуться к заработанному (моё). В коде лежит только его SHA-256, сам секрет никуда не записывать: репозиторий открытый.
+- These are hours of active typing: 20 presses a minute and more are a whole minute, 10 are half of it, and nobody earns more than a minute in a minute. The minute runs from the first press, a held key counts once (mine). At two hours a day everything is open in some 50 days.
+- Colours and looks come separately, about every two hours, and only for things that are open. The whole ladder is `PRIZES` (`cat-core/src/progress.rs`); two prizes never come together.
+- Only the minutes, to a tenth, and what is open are written to the disk, in `progress.json` beside `config.json`. Neither the presses nor their number are written: this does not bring back the counter of 0.2.0.
+- The cat does not wear what is locked. While AirPods are locked, it wears ordinary headphones for music even if AirPods are connected. A locked look is drawn as the first look of the same thing.
+- **The box** (the user's request: "a fun animation", approved by `art/rewards/new.gif`): what was earned falls on the cat's head in a box, the box shakes, the thing flies out and hangs above it, the cat jumps and catches it. The rarer the thing, the more confetti. The drawing is in `gift-art.ts`, the cat under it in `gift.ts`.
+- The box waits until nobody has typed or petted the cat for 2 s, and does not come to a sleeping one. One can type under it. If the cat is picked up, the box vanishes and comes again. A thing is open only when the cat has shown it. Then the cat wears it for 30 s and dresses as usual (mine).
+- **The secret** opens everything at once; it is entered in "Advanced", and there one can go back to what was earned (mine). The code has only its SHA-256; never write the secret itself anywhere: the repository is open.
 
-### Настройки
+### Settings
 
-- Главная страница (просьба пользователя: «более простая система»): котик, как он одет сейчас, и сколько осталось до следующей вещи; ниже голова, уши, мордочка, шея, лапки, клавиатура, место рядом с ней и «От быстрой печати», на каждую одна вещь «всегда». Закрытые вещи видны силуэтом, под курсором написано, когда они откроются. Праздники, зима и музыка надевают своё поверх, под рядом сказано, что надето вместо выбранного и почему.
-- Вещь на две части тела стоит в одном месте: ушанка на голове, наушники на ушах (моё). Выбранная вещь, которая лежала ниже «Ничего», поднимается прямо над ним, порядок остальных не меняется.
-- «Всегда» на одной части тела бывает только у одной вещи, остальные его теряют (просьба пользователя).
-- «Когда что надевать»: прежний список. Порядок меняется перетаскиванием, нажатие на строку открывает условия и виды; если условий несколько, вид выбирается отдельно для каждого. Под названием написано, когда вещь надевается или откроется. То, что ниже «Ничего», серое.
-- «Триггеры» и «Мои вещи»: отдельные страницы, см. «Свои триггеры» и «Свои вещи».
-- «Дополнительно»: исключения для звука, Claude Code и секрет.
-- Слева картинка: котик в этой вещи, того же цвета, что на экране (просьба пользователя, `preview.tsx`).
-- Строка едет за курсором, соседние расступаются на пружине (`use-sliding.ts`), галочки меняются сразу, не дожидаясь приложения. Окно чёрно-белое, жёлтого акцента нет (моё, по вкусу пользователя).
-- На главной ещё цвет котика картинками, «Пропускать клики», «Запускать вместе с системой», «Показывать буфер обмена», «Мурлыкать вслух», размер (маленький, обычный, большой: 3, 4 и 6 точек на клетку) и «Не показывать котика другим» (на записи и показе экрана его нет, по умолчанию выключено), состояние разрешения и обновления.
-- Автозапуск включён по умолчанию (просьба пользователя): LaunchAgent `com.lixelv.desktop-cat.plist` на macOS, ключ `Run` в `HKCU` на Windows. Из `.dmg` и из сборки для разработки не включается (моё).
-- `config.json` лежит в `~/Library/Application Support/com.lixelv.desktop-cat/`, на Windows в `%APPDATA%\com.lixelv.desktop-cat\`, рядом `window.json` с местом окна. Правки руками подхватываются в течение секунды. Файл с ошибкой не перезаписывается: работает последняя верная версия, ошибка видна в настройках.
+- The main page (the user's request: "a simpler system"): the cat as it is dressed now, and how long until the next thing; below that head, ears, face, neck, paws, keyboard, the place beside it and "When you type fast", with one "always" thing for each. Locked things are seen as silhouettes, and under the pointer it is written when they open. Holidays, winter and music put on their own over it, and under the row it says what is worn instead of the chosen one and why.
+- A thing on two parts of the body stands in one place: the ushanka at the head, the headphones at the ears (mine). A chosen thing that was below "Nothing" goes up right above it, the order of the others does not change.
+- Only one thing can be "always" on a part of the body, the others lose it (the user's request).
+- "What to wear when": the former list. The order is changed by dragging, a click on a row opens its conditions and looks; if there are several conditions, a look is chosen for each. Under the name it says when the thing is worn or will open. What is below "Nothing" is grey.
+- "Triggers" and "My things": pages of their own, see "Triggers of one's own" and "Things of one's own".
+- "Advanced": exceptions for sound, Claude Code and the secret.
+- At the left is a picture: the cat in this thing, of the same colour as on the screen (the user's request, `preview.tsx`).
+- A row follows the pointer, its neighbours make room on a spring (`use-sliding.ts`), checkboxes change at once, without waiting for the app. The window is black and white, without a yellow accent (mine, to the user's taste).
+- The main page also has the colour of the cat in pictures, the language, "Let clicks through", "Start with the system", "Show the clipboard", "Purr out loud", the size (small, normal, large: 3, 4 and 6 points a cell) and "Hide the cat from others" (it is not in recordings and shared screens, off by default), the state of the permission and updates.
+- Starting with the system is on by default (the user's request): the LaunchAgent `com.lixelv.desktop-cat.plist` on macOS, the key `Run` in `HKCU` on Windows. From a `.dmg` and from a development build it is not turned on (mine).
+- `config.json` is in `~/Library/Application Support/com.lixelv.desktop-cat/`, on Windows in `%APPDATA%\com.lixelv.desktop-cat\`, with `window.json`, the place of the window, beside it. Edits by hand are picked up within a second. A file with a mistake is not overwritten: the last good version works, and the settings show the mistake.
 
-### Обновление
+### Two languages
 
-- При запуске и раз в 6 часов приложение спрашивает GitHub, куда ведёт `releases/latest`: в адресе номер последней версии. Если она новее, в меню появляется «Обновить до …», а в настройках плашка с кнопкой. Само ничего не ставит.
-- GitHub не ответил: повтор через 5 с, потом вдвое позже каждый раз, но не позже чем через 8 часов (просьба пользователя, `Retry` в `cat-core`). После ответа снова раз в 6 часов. Котик стартует вместе с системой, часто раньше сети.
-- Внизу настроек кнопка «Проверить обновления» (просьба пользователя) и чем кончилась последняя проверка. Нашлась новая версия: на её месте «Обновить». «Проверяю…» видно только после нажатия, повторы без сети идут молча.
-- Качает системный `curl`, новых зависимостей и ключей нет (моё).
-- macOS: новое приложение копируется из `.dmg` рядом, проверяется, что подпись той же, что у работающего, и что версия та, и только тогда меняется местами. Поэтому сертификат `desktop-cat` терять нельзя. Временная подпись обновиться не может.
-- Windows: запускается установщик с `/P /R /UPDATE`. Подписи нет, поэтому вся защита это https и GitHub.
-- Не получилось: причина видна в настройках, рядом кнопка на страницу загрузки.
-- Версии 0.1.0 и 0.2.0 обновляться не умеют, их надо один раз обновить руками. Файл `stats-<год>.json` от 0.2.0 новая версия не трогает.
-- Полный путь (кнопка, загрузка, перезапуск) и замена в `/Applications` не проверены: для этого нужен выпуск новее установленного. Проверены замена и отказы на собранном `.dmg`, в том числе настоящей 0.3.0 на 0.4.0: `CAT_APP=… CAT_DMG=… CAT_VERSION=… cargo test -p desktop-cat -- --ignored signature`. На Windows не запускалось.
+The user's request of 2026-12-29: the app and the site are in English and Russian. Russian when the system is in Russian, English for all other languages.
 
-### Лендинг
+- The choice is `language` in `config.json`: `system` (by default), `en`, `ru`; it is in the menu ("Language") and on the main page of the settings, and works at once, without a restart. The system is asked once, at the start (`Sensors::language`). The pages get the language that is spoken now from `AppState.lang`.
+- What Rust says (the menu, errors, updates, comments in the triggers that the form writes) is in `crates/cat-core/src/texts/{en,ru}.rs`, taken with the macro `say!`. What the pages say is in `src/texts/{en,ru}.ts`, taken from `t`. The site has `landing/src/texts/{en,ru}.ts` and takes the names of things from the app. A text that one language lacks does not compile.
+- `t` changes while the app runs, so do not keep a part of it in a constant of a module. Names of things, looks, coats and emotions are not in the data of `src/cat`, only in the texts.
+- What the user has named (things, outfits, triggers) is never translated. A trigger written by the form in either language opens in the form in both. The built-in triggers are in English in the files; the pages name them by their ids.
+- MCP, `mcp_guide.txt` and the log are in English only. The permission prompts of macOS are in `src-tauri/lproj/*.strings` and follow the system, not the choice in the app: macOS shows them.
+- Russian stays in: the translations, `ids.rs` (it makes a file name of a Russian name), the search (it takes the two Russian letters for "e" and "yo" as one), the name of the language itself, and tests of these. `src/texts/texts.test.ts` and `landing/src/texts/texts.test.ts` fail when Russian shows up elsewhere in the code. The reel of 2026-12-24 (`art/reel`) and the captions of the others stay Russian: the videos are finished.
 
-Папка `landing/`, отдельный npm-проект: React, Vite, Tailwind, shadcn/ui (просьба пользователя). Палитра скопирована из `polycode/frontend/src/index.css`, тема по системе. Дизайн и план в `docs/superpowers/plans/2026-12-24-landing.md`.
+### Updates
 
-- Адрес https://little.lixelv.com, проект `little-kitty` в Cloudflare Pages связан с репозиторием (просьба пользователя): push в `main` с правками в `landing/` или `src/` сам собирает и публикует сайт. Старый проект `littlekitty` был с ручной загрузкой, git к такому не подключается.
-- Две кнопки, прямые ссылки это `VITE_MAC_DOWNLOAD_URL` и `VITE_WINDOWS_DOWNLOAD_URL`: для сайта они заданы в настройках проекта Cloudflare, для сборки у себя в `landing/.env`, пример в `.env.example`. Без ссылки или с чем-то кроме `https://` кнопка серая. Ссылки вшиваются при сборке: поменял, пересобери.
-- Котик живой и рисуется из `src/cat` и `src/rules.ts` (в `landing` это `@app`), названия и список вещей тоже оттуда, поэтому сайт меняется вместе с приложением. Из `src/settings` сайту можно брать только файлы без React: второй копии React у него нет.
-- В примерке доступно всё: события, вещи на каждую часть тела, их виды, горение и цвет (просьба пользователя). Последнее нажатие важнее (моё, `landing/src/lib/fitting.ts`): в приложении спор решает порядок списка. Когда выбирают горение, котик сам три секунды быстро печатает, чтобы его было видно (моё).
-- Раздел «Новое приходит в коробке»: какие вещи открывает печать и за сколько, выбранная падает котику в коробке (моё). Список в `landing/src/lib/ladder.ts`, тест сверяет его с `PRIZES`. Номер версии под кнопками берётся из `package.json` в корне, ссылка «Что нового» ведёт на последний выпуск.
-- На первом экране цвет котика обратный теме (моё): чёрный на чёрной странице теряет контур и клавиатуру. В примерке цвет как в приложении.
-- Разделы: семь котиков, фильм и музыка с паузой (`theatre.tsx`), буфер (`pockets.tsx`), примерка, коробка, «И ещё он», приватность, установка. В буфере работают кнопки, настоящие Cmd+C и Cmd+V, наведение на лапки и бросок своих файлов и текста; страница узнаёт только вид (`lib/dropped.ts`), содержимое не читает. Вытащить из лапок на сайте нельзя, об этом там сказано (моё).
-- Приложение не заверено у Apple, поэтому на странице есть шаг «Все равно открыть». Названия пунктов взяты из русской macOS 27. Сам этот путь на чужом Mac не проверен, у пользователя Gatekeeper выключен. Если приложение заверят, шаг убрать.
-- Обещать на странице только то, что приложение умеет.
-- Не проверено в Safari и на настоящем телефоне: смотрели в Chromium.
+- At the start and once in 6 hours the app asks GitHub where `releases/latest` leads: the address has the number of the last version. If it is newer, the menu gets "Update to …" and the settings a banner with a button. Nothing is installed by itself.
+- GitHub did not answer: again after 5 s, then twice as late each time, but at most after 8 hours (the user's request, `Retry` in `cat-core`). After an answer again once in 6 hours. The cat starts with the system, often before the network does.
+- At the bottom of the settings is the button "Check for updates" (the user's request) and how the last check ended. When there is a new version, "Update" is in its place. "Checking…" is seen only after a press, repeats without a network are silent.
+- The system's `curl` downloads, there are no new dependencies and keys (mine).
+- macOS: the new app is copied from the `.dmg` beside the old one; it is checked that the signature is the same as that of the running one and that the version is right, and only then they change places. So the certificate `desktop-cat` must not be lost. An ad hoc signature cannot update.
+- Windows: the installer is started with `/P /R /UPDATE`. There is no signature, so https and GitHub are all the protection.
+- It failed: the reason is seen in the settings, with a button to the download page.
+- The versions 0.1.0 and 0.2.0 cannot update, they have to be updated by hand once. The new version does not touch the file `stats-<year>.json` of 0.2.0.
+- The full way (button, download, restart) and the replacement in `/Applications` are not checked: that needs a release newer than the installed one. The replacement and the refusals are checked on a built `.dmg`, among them the real 0.3.0 to 0.4.0: `CAT_APP=… CAT_DMG=… CAT_VERSION=… cargo test -p desktop-cat -- --ignored signature`. Not run on Windows.
 
-## Чего не делаем
+### The site
 
-- App Store. Свои виды горения (пользователь согласился, что для них нужно обновление). Своя форма клавиатуры: только цвета.
+The folder `landing/`, a separate npm project: React, Vite, Tailwind, shadcn/ui (the user's request). The palette is copied from `polycode/frontend/src/index.css`. The design and the plan are in `docs/superpowers/plans/2026-12-24-landing.md`.
+
+- The address is https://little.lixelv.com; the project `little-kitty` in Cloudflare Pages is connected to the repository (the user's request): a push to `main` with changes in `landing/` or `src/` builds and publishes the site by itself. The old project `littlekitty` was uploaded by hand, git cannot be connected to such a one.
+- **Two languages** (the user's request, 2026-12-29): `/en/` and `/ru/` are two pages (`landing/en/index.html`, `landing/ru/index.html`) with the same script, each with its own title and description. `/` leads to one of them by the browser's language, or by what was chosen here before; direct links to `/en` and `/ru` lead nowhere else. At the top right are a button for the other language and one for the theme.
+- **The theme** follows the system until it is switched; switched back to what the system has, it follows the system again (mine). `public/theme.js` sets it before the first paint, `src/lib/theme.ts` afterwards.
+- There are two buttons, the direct links are `VITE_MAC_DOWNLOAD_URL` and `VITE_WINDOWS_DOWNLOAD_URL`: for the site they are set in the settings of the Cloudflare project, for a build at home in `landing/.env`, with an example in `.env.example`. Without a link, or with anything but `https://`, the button is grey. The links are built in: after a change build again.
+- The cat is alive and is drawn from `src/cat` and `src/rules.ts` (`@app` in `landing`), the names and the list of things come from there too, so the site changes together with the app. From `src/settings` the site may take only files without React: it has no second copy of React.
+- In the fitting room everything is there: events, things for every part of the body, their looks, burning and colour (the user's request). The last press wins (mine, `landing/src/lib/fitting.ts`): in the app the order of the list decides. When a way of burning is chosen, the cat types fast by itself for three seconds, so that it is seen (mine).
+- The section "New things come in a box": which things typing opens and after how long, and the chosen one falls to the cat in a box (mine). The list is in `landing/src/lib/ladder.ts`, a test compares it with `PRIZES`. The number of the version under the buttons comes from `package.json` in the root, the link "What’s new" leads to the last release.
+- On the first screen the colour of the cat is the opposite of the theme (mine): a black one on a black page loses its outline and keyboard. In the fitting room the colour is as in the app.
+- The sections: seven cats, a film and music with a pause (`theatre.tsx`), the clipboard (`pockets.tsx`), the fitting room, the box, "And also", privacy, installing. In the clipboard one the buttons work, and so do real Cmd+C and Cmd+V, pointing at the paws and dropping one's own files and text; the page learns only the kind (`lib/dropped.ts`) and does not read the contents. Nothing can be dragged out of the paws on the site, and it says so (mine).
+- Apple has not notarised the app, so the page has the step "Open Anyway". The names are those of macOS 27. The way itself is not checked on another Mac; the user has Gatekeeper turned off. If the app is notarised, take the step out.
+- Promise on the page only what the app can do.
+- Not checked in Safari and on a real phone: we looked in Chromium.
+
+## What we do not make
+
+- The App Store. Ways of burning of one's own (the user agreed that those need an update). A keyboard shape of one's own: only colours.
 
 ## Windows
 
-- С версии 0.2.0, 64-битные Windows 10 и 11, установщик NSIS для текущего пользователя, без прав администратора. Подписи нет, поэтому SmartScreen предупреждает.
-- AirPods не отслеживаются. Событие, которого в системе нет, никогда не срабатывает и не предлагается в настройках. Надеть AirPods условием «всегда» можно везде.
-- Правила, рисунок, настройки и формат `config.json` общие, система стоит за трейтом `Sensors`.
-- Ввод: raw input, а не хук: хук задерживает чужой ввод. Раз в секунду проверяется, что зажатые клавиши ещё зажаты: экран блокировки и окна администратора забирают отпускания себе.
-- Пауза и видео: системные кнопки плеера (`GlobalSystemMediaTransportControls`). Браузеры всё называют музыкой, поэтому видео там ещё и всё, что играет на весь экран.
-- Звук: сеансы микшера (WASAPI) по имени файла программы, `chrome.exe`. Кто держит вывод открытым в тишине, не считается: смотрим и громкость.
-- Окно обычное, а не панель. Windows делает новое окно не уже 136 пикселей, поэтому после создания размер задаётся ещё раз. `window.json` в пикселях, а не в точках.
+- Since version 0.2.0, 64-bit Windows 10 and 11, an NSIS installer for the current user, without administrator rights. There is no signature, so SmartScreen warns.
+- AirPods are not tracked. An event that the system does not have never goes off and is not offered in the settings. AirPods can be put on by the condition "always" everywhere.
+- The rules, the drawing, the settings and the format of `config.json` are common, the system is behind the trait `Sensors`.
+- Input: raw input, not a hook: a hook delays the input of others. Once a second it is checked that the held keys are still held: the lock screen and administrator windows keep releases for themselves.
+- Pause and video: the system's media controls (`GlobalSystemMediaTransportControls`). Browsers call everything music, so there a video is also all that plays over the whole screen.
+- Sound: the sessions of the mixer (WASAPI) by the name of the program's file, `chrome.exe`. Whoever keeps the output open in silence does not count: we look at the level too.
+- The window is an ordinary one, not a panel. Windows makes a new window at least 136 pixels wide, so the size is set again after it is created. `window.json` is in pixels, not in points.
 
-## Подходы
+## Approaches
 
-1. **Рисует веб-страница, систему слушает Rust (выбран).** Готовый рисунок переносится почти без правок, для системы пишется только три датчика. Цена: память на WebView.
-2. Всё на Rust, без страницы. Легче по памяти, но рисунок и настройки пришлось бы писать заново.
-3. Форк [BongoCat](https://github.com/ayangweb/BongoCat), тоже питомец на Tauri. Готовы окно и ввод, но чужой код, а рисунок и правила аксессуаров всё равно свои. Полезен как пример.
+1. **A web page draws, Rust listens to the system (chosen).** The ready drawing is moved almost without changes, and only three sensors are written for the system. The price: memory for the WebView.
+2. All in Rust, without a page. Lighter in memory, but the drawing and the settings would have to be written anew.
+3. A fork of [BongoCat](https://github.com/ayangweb/BongoCat), also a pet on Tauri. The window and the input are ready, but the code is foreign, and the drawing and the rules of accessories are ours anyway. Useful as an example.
 
-Пользователь одобрил набросок с первым подходом; второй и третий в разговоре не обсуждались.
+The user approved a sketch with the first approach; the second and the third were not discussed.
 
-## Техника
+## Technique
 
-- Окно: `tauri-nspanel` 2.1, потому что обычное окно может не показаться над полноэкранным приложением. Уровень окна 499, выше 500 не поднимать (`LEVEL` в `panel.rs`): там macOS рисует то, что тащат, и окна выше неё о перетаскивании не узнают, а файл падает в окно под котиком. Проверено опытом 2026-12-27, в документации этого не нашли.
-- Клавиши и кнопки мыши: `CGEventTap` в режиме `listenOnly` напрямую через `objc2-core-graphics`. `rdev` не берём: последний релиз в 2023 году.
-- Звук: объекты процессов Core Audio (`kAudioHardwarePropertyProcessObjectList`, `kAudioProcessPropertyIsRunningOutput`, `…IsRunningInput`) через `objc2-core-audio`. Опрос раз в секунду: на форуме Apple пишут, что подписка на `IsRunningOutput` не срабатывает.
-- Пауза: Safari и другие держат вывод открытым и на паузе, поэтому `player.js` спрашивает «Исполняется» (`MRNowPlayingRequest` из закрытого MediaRemote). С macOS 15.4 оно отвечает только программам Apple, поэтому спрашивает `osascript`. Помощник один, живёт, только пока у кого-то открыт звук или стоит пауза, ответ занимает 1–2 мс. Названия не читаются. Не ответил три раза подряд: до перезапуска всё как раньше, по открытому выводу.
-- «Исполняется» знает одно приложение, последнее. Кто был на паузе раньше него, помнит `MediaTracker` по номеру процесса: помощники WebKit у всех программ называются одинаково.
-- Видео или звук: кто показывает видео, просит систему не гасить экран (`IOPMCopyAssertionsByProcess`). Видео, целиком закрытое другими окнами, не просит и считается звуком.
-- Полный экран: окно во весь экран, под которым нет рабочего стола Finder. Одного размера мало: рядом с чёлкой обычное растянутое окно такое же. Разрешений всё это не требует.
-- AirPods: Bluetooth-устройства в списке Core Audio, модель по `kAudioDevicePropertyModelUID`, а не по имени, которое можно поменять.
-- Какой AirPod в ухе, macOS знает (`primaryInEarStatus`, `primaryBudSide`), но отдаёт только своим программам, а в `IOBluetoothDevice` эти поля никто не заполняет. Поэтому `buds.rs` слушает рекламу Bluetooth LE, которую AirPods шлют всем: `4C 00 07 19 01`, модель, байт состояния. Разбор в `cat-core/src/airpods.rs`, сверен с LibrePods, CAPod и таблицей hexway. Слушает, только пока AirPods подключены: до первого ответа, но не дольше 6 с, потом 2 с отдыха. Чужие отсекаются по модели и громкости (−70 дБм, моё).
-- Правило выбора аксессуаров это чистая функция без обращений к системе.
-- Список открытых программ стоит дорого (около 5 мс), поэтому движок триггеров просит его сам и только если в тексте включённого триггера есть `app`.
-- О курсоре вдали от котика странице говорят, только когда может повернуться взгляд, и раз в секунду. Границы взгляда есть и в `gaze.rs`, и в `lookAt` (`cat-art.ts`), менять вместе.
-- Кадр уходит на холст одной картинкой (`putImageData`): холст ровно 22×31, цвета только `#rrggbb`. Горение между тиками не пересчитывается, поэтому `Effect` меняется только на тике.
+- The window: `tauri-nspanel` 2.1, because an ordinary window may not show over a full-screen app. The level of the window is 499, do not raise it above 500 (`LEVEL` in `panel.rs`): there macOS draws what is dragged, and windows above it do not learn of the drag, and the file falls into the window below the cat. Checked by trial on 2026-12-27, we did not find it in the documentation.
+- Keys and mouse buttons: `CGEventTap` in the mode `listenOnly`, directly through `objc2-core-graphics`. We do not take `rdev`: its last release was in 2023.
+- Sound: the process objects of Core Audio (`kAudioHardwarePropertyProcessObjectList`, `kAudioProcessPropertyIsRunningOutput`, `…IsRunningInput`) through `objc2-core-audio`. Polled once a second: on Apple's forum they write that listening to `IsRunningOutput` does not work.
+- Pause: Safari and others keep the output open on a pause too, so `player.js` asks Now Playing (`MRNowPlayingRequest` of the private MediaRemote). Since macOS 15.4 it answers only Apple's programs, so `osascript` asks. There is one helper, it lives only while someone has sound open or a pause lasts, an answer takes 1–2 ms. Titles are not read. No answer three times in a row: until a restart all is as before, by the open output.
+- Now Playing knows one app, the last one. Who was paused before it `MediaTracker` remembers by the number of the process: the helpers of WebKit have the same name in all programs.
+- Video or sound: whoever shows a video asks the system to keep the screen on (`IOPMCopyAssertionsByProcess`). A video completely covered by other windows does not ask, and counts as sound.
+- Full screen: a window as large as the screen with no Finder desktop below it. The size alone is not enough: beside the notch an ordinary stretched window is the same. None of this needs a permission.
+- AirPods: the Bluetooth devices in the list of Core Audio, the model by `kAudioDevicePropertyModelUID`, not by the name, which can be changed.
+- Which AirPod is in an ear macOS knows (`primaryInEarStatus`, `primaryBudSide`), but it tells only its own programs, and nobody fills these fields in `IOBluetoothDevice`. So `buds.rs` listens to the Bluetooth LE advertisements that AirPods send to everyone: `4C 00 07 19 01`, the model, the byte of the state. The parsing is in `cat-core/src/airpods.rs`, compared with LibrePods, CAPod and the table of hexway. It listens only while AirPods are connected: until the first answer, but at most 6 s, then 2 s of rest. Those of others are cut off by the model and the strength (−70 dBm, mine).
+- The rule that chooses accessories is a pure function that does not touch the system.
+- The list of open programs is dear (about 5 ms), so the engine of the triggers asks for it itself and only if the text of a trigger that is on has `app` in it.
+- Far from the cat the page is told of the pointer only when the eyes may turn, and once a second. The bounds of the look are both in `gaze.rs` and in `lookAt` (`cat-art.ts`), change them together.
+- A frame goes onto the canvas as one picture (`putImageData`): the canvas is exactly 22×31, colours only as `#rrggbb`. Burning is not computed between ticks, so an `Effect` changes only on a tick.
 
-- Раз в секунду Rust опрашивает звук, AirPods, разрешение, защищённый ввод и перечитывает `config.json` (отдельного слежения за файлом нет). Раз в 100 мс на главном потоке смотрит курсор, окно и экраны, рядом с котиком раз в 33 мс.
-- Перехват клавиш включается сам, как только появилось разрешение. Если macOS его отключила или началось поле пароля, странице уходит `reset`, и лапы отпускаются.
-- Зажатая клавиша (автоповтор) не разогревает котика, в отличие от polycode: в играх и при прокрутке стрелками он бы горел постоянно. Цифровой блок бьёт по правой стороне клавиатуры котика (моё).
+- Once a second Rust polls sound, AirPods, the permission, secure input and reads `config.json` again (the file is not watched separately). Once in 100 ms on the main thread it looks at the pointer, the window and the screens, near the cat once in 33 ms.
+- The key tap turns on by itself as soon as the permission is there. If macOS turned it off, or a password field began, the page gets `reset`, and the paws are let go.
+- A held key (key repeat) does not warm the cat up, unlike in polycode: in games and when scrolling with the arrows it would burn all the time. The numeric pad hits the right side of the cat's keyboard (mine).
 
-## Устройство
+## Layout
 
 ```
-crates/cat-core/      правила без системы, тесты на любой ОС: коды клавиш, модели AirPods,
-                      AudioTracker (пороги 2 с и 3 с), Config и ConfigStore, вид буфера обмена (clip.rs), когда говорить о курсоре (gaze.rs), минуты и награды (progress.rs), место окна, трейт Sensors,
-                      triggers/ движок Lua и встроенные триггеры, things.rs свои вещи, own_files.rs их файлы, kitty.rs, mcp.rs
-crates/mac-sensors/   Sensors для macOS (Core Audio, CGEventTap, CoreBluetooth, буфер обмена и перетаскивание) и examples/ (probe.rs, signals.rs, shots.rs)
-crates/win-sensors/   Sensors для Windows (raw input, WASAPI, буфер обмена и перетаскивание)
-src-tauri/src/        main.rs    запуск
-                      panel.rs   окно котика (NSPanel)
-                      follow.rs  курсор, экраны, запоминание места
-                      windows/   panel.rs и follow.rs для Windows
-                      state.rs   ежесекундный опрос, событие `state`
-                      autostart.rs запуск вместе с системой
-                      update.rs  новая версия: проверка, загрузка, замена
-                      palette.rs палитра эмоций и файлы стикеров
-                      mcp/       `LittleKitty mcp` и сокет
-                      commands.rs, tray.rs (меню и окно настроек)
-src/accessories.json  вещи по умолчанию: порядок, условия, виды
-src/rules.ts          что надето (activeEvents, asToday, worn, drawnAs, fireOf), что открыто (openedBy) и общие типы AppState, Config
-src/cat/              cat-art.ts рисунок, things.ts вещи и их виды, coats.ts скины, cinema.ts кино, parcel.ts и parcel-art.ts то, что скопировано, burning.ts горение, flame.ts, snow.ts и crystals.ts его виды, gift-art.ts и gift.ts коробка с новой вещью,
-                      portrait.ts картинка котика в одной вещи для настроек и сайта, brain.ts поведение, motion.ts промежуточные кадры, main.ts страница котика,
-                      own.ts свои вещи, poses.ts позы для редактора и MCP
-src/editor/           редактор своих вещей: session.ts сохранение и отмены, entry.ts вещь как строка для THINGS (npm run entry)
-src/palette/          палитра эмоций, её рисуют emotions.ts, sticker.ts, webp.ts и gif.ts из src/cat
-src/settings/         окно настроек на React: wardrobe.tsx части тела, accessory-list.tsx список с условиями, advanced.tsx Claude Code и секрет, triggers.tsx, trigger-form.tsx, combo.tsx, things.tsx,
-                      names.ts названия, edit.ts правки списка, spring.ts и use-sliding.ts движение строк
-art/                  сборка GIF и иконок из src/cat/cat-art.ts, готовые картинки в art/gif/; bundle.mjs собирает для них код котика
-landing/              сайт приложения: App.tsx страница, components/cat.tsx котик на странице, emotions.tsx эмоции, skins.tsx, theatre.tsx и pockets.tsx новое из 0.4.0, fitting-room.tsx примерка,
-                      lib/ ссылка, примерка и ввод; components/ui/ из shadcn
-art/alive/            GIF поглаживания, тушения, сна, двух клавиш, переноса и запуска, играет настоящий brain.ts: python3 render.py [аксессуары]
-art/new-accessories/  эскизы вещей 1–60, из которых выбирает пользователь: python3 render.py
-art/rewards/          цвета, четыре вида горения и коробка с новой вещью: python3 render.py
-art/ideas/            сырые GIF восьми идей от 2026-12-26, ни одна пока не выбрана: python3 render.py
-art/ideas-0.5.0/      56 идей для 0.5.0 от 2026-12-27, 33 новых черновых GIF, ничего пока не выбрано: python3 ../ideas/render.py,
-                      страница выбора node page.mjs (choose.html)
-art/offline/          четыре варианта «нет сети» от 2026-12-28, черновики; выбран второй: python3 ../readme/render.py
-art/emotions-2/       варианты эмоций, из которых пользователь выбирал 2026-12-29: node render.mjs
-art/emotions/         пятнадцать эмоций на трёх котиках, рисует код приложения: node render.mjs
-art/clipboard/        кино и буфер обмена: выбранное пользователем играет chosen.mjs (python3 chosen.py, chosen-*.gif);
-                      все 12 анимаций по 4 варианта: python3 render.py, спрайты python3 sheet.py, страница выбора node page.mjs
-art/purr/             мурлыканье: python3 purr.py ../../crates/cat-core/src/purr.wav, нужен NumPy
-art/skins/            скины поверх настоящего рисунка: python3 render.py; выбранные: python3 render.py chosen 1 2 3 11 12
-art/wallpaper/        обои: бесшовная плитка, на ней все скины, вещи, горение и позы рядами: python3 render.py
-art/readme/           анимации и кнопки для README.md, играет код приложения: python3 render.py, нужны Pillow и NumPy
-art/reel/             ролик для Reels: score.mjs ноты и время сцен, play.swift музыка, mix.py звуки и сведение,
-                      reel.html и render.mjs картинка, littlekitty.mp4 готовый ролик (littlekitty-1.mp4 первая версия)
-art/reel-2/           второй ролик, «Тук-тук-тук, кот» под Пятую Бетховена: те же части, play.swift общий с первым,
-                      cat.ts настоящий котик, cover.png обложка; сценарий в docs/superpowers/plans/2026-12-25-reel-2.md.
-                      Выкладывать только после выпуска 0.3.0: в 0.2.0 ещё есть счётчик, а в ролике сказано «не хранит нажатия»
-                      Заново не собирать: в сцене «потягивается» котик теперь просто сидит, потягивание убрано
+crates/cat-core/      the rules without the system, tests on any OS: key codes, AirPods models,
+                      AudioTracker (2 s and 3 s), Config and ConfigStore, the kind of the clipboard (clip.rs), when to tell of the pointer (gaze.rs), minutes and prizes (progress.rs), the place of the window, the trait Sensors,
+                      triggers/ the Lua engine and the built-in triggers, things.rs things of one's own, own_files.rs their files, kitty.rs, mcp.rs,
+                      lang.rs and texts/ what Rust says in both languages
+crates/mac-sensors/   Sensors for macOS (Core Audio, CGEventTap, CoreBluetooth, clipboard and dragging) and examples/ (probe.rs, signals.rs, shots.rs)
+crates/win-sensors/   Sensors for Windows (raw input, WASAPI, clipboard and dragging)
+src-tauri/src/        main.rs    the start
+                      panel.rs   the window of the cat (NSPanel)
+                      follow.rs  pointer, screens, remembering the place
+                      windows/   panel.rs and follow.rs for Windows
+                      state.rs   the poll of every second, the event `state`
+                      autostart.rs starting with the system
+                      update.rs  a new version: check, download, replacement
+                      palette.rs the palette of emotions and the files of stickers
+                      mcp/       `LittleKitty mcp` and the socket
+                      commands.rs, tray.rs (the menu and the settings window)
+src-tauri/lproj/      the permission prompts of macOS in both languages
+src/accessories.json  the things by default: order, conditions, looks
+src/rules.ts          what is worn (activeEvents, asToday, worn, drawnAs, fireOf), what is open (openedBy) and the common types AppState, Config
+src/texts/            what the pages say in both languages
+src/cat/              cat-art.ts the drawing, things.ts things and their looks, coats.ts coats, cinema.ts films, parcel.ts and parcel-art.ts what was copied, burning.ts burning, flame.ts, snow.ts and crystals.ts its kinds, gift-art.ts and gift.ts the box with a new thing,
+                      portrait.ts the picture of the cat in one thing for the settings and the site, brain.ts behaviour, motion.ts frames in between, main.ts the page of the cat,
+                      own.ts things of one's own, poses.ts poses for the editor and MCP
+src/editor/           the editor of one's own things: session.ts saving and undo, entry.ts a thing as a line for THINGS (npm run entry)
+src/palette/          the palette of emotions, drawn by emotions.ts, sticker.ts, webp.ts and gif.ts of src/cat
+src/settings/         the settings window in React: wardrobe.tsx parts of the body, accessory-list.tsx the list with conditions, advanced.tsx Claude Code and the secret, triggers.tsx, trigger-form.tsx, combo.tsx, things.tsx,
+                      names.ts names, edit.ts edits of the list, spring.ts and use-sliding.ts the movement of rows
+art/                  making GIFs and icons from src/cat/cat-art.ts, finished pictures in art/gif/; bundle.mjs builds the code of the cat for them
+landing/              the site: en/ and ru/ its pages, index.html leads to one of them, App.tsx the page, components/cat.tsx the cat on the page, switches.tsx language and theme, emotions.tsx emotions, skins.tsx, theatre.tsx and pockets.tsx what was new in 0.4.0, fitting-room.tsx the fitting room,
+                      texts/ both languages, lib/ links, theme, fitting and input; components/ui/ from shadcn
+art/alive/            GIFs of petting, going out, sleep, two keys, carrying and the start, played by the real brain.ts: python3 render.py [accessories]
+art/new-accessories/  sketches of the things 1–60, from which the user chooses: python3 render.py
+art/rewards/          colours, four ways of burning and the box with a new thing: python3 render.py
+art/ideas/            raw GIFs of eight ideas of 2026-12-26, none chosen so far: python3 render.py
+art/ideas-0.5.0/      56 ideas for 0.5.0 of 2026-12-27, 33 new draft GIFs, nothing chosen so far: python3 ../ideas/render.py,
+                      the page to choose on: node page.mjs (choose.html)
+art/offline/          four variants of "no network" of 2026-12-28, drafts; the second is chosen: python3 ../readme/render.py
+art/emotions-2/       variants of the emotions from which the user chose on 2026-12-29: node render.mjs
+art/emotions/         fifteen emotions on three cats, drawn by the app's code: node render.mjs
+art/clipboard/        films and the clipboard: chosen.mjs plays what the user chose (python3 chosen.py, chosen-*.gif);
+                      all 12 animations in 4 variants each: python3 render.py, sprites python3 sheet.py, the page to choose on: node page.mjs
+art/purr/             purring: python3 purr.py ../../crates/cat-core/src/purr.wav, needs NumPy
+art/skins/            coats over the real drawing: python3 render.py; the chosen ones: python3 render.py chosen 1 2 3 11 12
+art/wallpaper/        wallpaper: a seamless tile with all coats, things, ways of burning and poses in rows: python3 render.py
+art/readme/           animations and buttons for README.md, played by the app's code: python3 render.py, needs Pillow and NumPy
+art/producthunt/      the gallery 1270×760 and the icon for Product Hunt, from the GIFs for the README: python3 render.py, needs Pillow and JetBrains Mono; the launch is set for 2026-12-30, 11:01 Moscow time, https://www.producthunt.com/posts/littlekitty
+art/reel/             a video for Reels: score.mjs the notes and times of the scenes, play.swift music, mix.py sounds and the mix,
+                      reel.html and render.mjs the picture, littlekitty.mp4 the finished video (littlekitty-1.mp4 the first version)
+art/reel-2/           the second video, "Knock-knock-knock, cat" to Beethoven's Fifth: the same parts, play.swift shared with the first,
+                      cat.ts the real cat, cover.png the cover; the script is in docs/superpowers/plans/2026-12-25-reel-2.md.
+                      Publish only after the release of 0.3.0: 0.2.0 still has the counter, and the video says "does not store key presses"
+                      Do not build it again: in the scene "stretches" the cat now simply sits, stretching was taken out
+art/reel-3/           the third video, "Work, human": a variation on the Moonlight Sonata and the voice of the cat, score.mjs, piano.py the piano, voice/ ready phrases,
+                      littlekitty.mp4, cover.png; the script is in docs/superpowers/plans/2026-12-27-reel-3.md
+art/reel-4/           the fourth video, "We are working": Vivaldi's "Winter", without a voice, looks like the first; score.mjs the notes and times of the scenes,
+                      text.mjs captions in two languages, littlekitty.mp4 and cover.png in Russian, littlekitty-en.mp4 and cover-en.png in English;
+                      the script is in docs/superpowers/plans/2026-12-29-reel-4.md, not published yet
 ```
 
-- Rust шлёт страницам события `state` (`AppState`), а окну `cat` ещё `input` и `pointer`. Команды: `get_state`, `save_config`, `request_input`, `request_bluetooth`, `show_menu`, `purr` (гладят или уже нет), `instant_shots`, `request_shots`, `check_update`, `install_update`, `open_releases`, `open_drive` (открыть флешку), `grab`, `give` (тянут из лапок; чем кончилось, приходит событием `given`), `open_palette`, `palette_look`, `show_palette`, `close_palette`, `feel`, `keep_sticker`, `give_sticker` (эмоции), `take_prize` (котик показал вещь), `open_all` (секрет; без него обратно к заработанному), `wears` (что надето, для триггеров), `read_trigger`, `write_template`, `save_trigger`, `delete_trigger`, `known_apps`, `save_thing`, `delete_thing`, `try_on` (примерить на 30 с), `kept`, `restore_thing`, `restore_trigger`, `export_thing`, `opened_kitty`, `read_kitty`, `look_at_kitty`, `add_kitty`, `mcp_command`, `shot`.
-- `Config` описан дважды: `crates/cat-core/src/config.rs` и `src/rules.ts`. Менять вместе. Названия наград из `PRIZES` сверяет с рисунками `gift.test.ts`.
+- Rust sends the pages the event `state` (`AppState`), and the window `cat` also `input` and `pointer`. The commands: `get_state`, `save_config`, `request_input`, `request_bluetooth`, `show_menu`, `purr` (petted or no longer), `instant_shots`, `request_shots`, `check_update`, `install_update`, `open_releases`, `open_drive` (open the USB stick), `grab`, `give` (something is dragged out of the paws; how it ended comes as the event `given`), `open_palette`, `palette_look`, `show_palette`, `close_palette`, `feel`, `keep_sticker`, `give_sticker` (emotions), `take_prize` (the cat has shown a thing), `open_all` (the secret; without it back to what was earned), `wears` (what is worn, for the triggers), `read_trigger`, `write_template`, `save_trigger`, `delete_trigger`, `known_apps`, `save_thing`, `delete_thing`, `try_on` (try on for 30 s), `kept`, `restore_thing`, `restore_trigger`, `export_thing`, `opened_kitty`, `read_kitty`, `look_at_kitty`, `add_kitty`, `mcp_command`, `shot`.
+- `Config` is described twice: `crates/cat-core/src/config.rs` and `src/rules.ts`. Change them together. `gift.test.ts` compares the names of the prizes in `PRIZES` with the drawings.
 
-## Команды
+## Commands
 
-Папка «Документы» синхронизируется с iCloud, а он вешает на каждую папку `.app` атрибут `com.apple.FinderInfo`, с которым `codesign` отказывается подписывать. Поэтому `target` это ссылка на `~/Library/Caches/desktop-cat/target`. На новом месте или если Caches почистили: `mkdir -p ~/Library/Caches/desktop-cat/target && ln -sfn ~/Library/Caches/desktop-cat/target target`.
+The Documents folder is synchronised with iCloud, which gives every `.app` folder the attribute `com.apple.FinderInfo`, and with that `codesign` refuses to sign. So `target` is a link to `~/Library/Caches/desktop-cat/target`. In a new place, or if Caches was cleaned: `mkdir -p ~/Library/Caches/desktop-cat/target && ln -sfn ~/Library/Caches/desktop-cat/target target`.
 
 ```bash
 npm ci
-npm test                      # vitest: рисунок, поведение, правила, правки настроек
-npm run entry -- вещь.kitty [id]   # вещь из редактора как строка для THINGS
+npm test                      # vitest: drawing, behaviour, rules, edits of the settings
+npm run entry -- thing.kitty [id]   # a thing from the editor as a line for THINGS
 npx tsc -b
 cargo test                    # cat-core
 cargo clippy -p desktop-cat -- -D warnings
-npm run tauri dev             # с живой перезагрузкой; разрешение на ввод тогда нужно терминалу
+npm run tauri dev             # with live reload; the terminal then needs the input permission
 APPLE_SIGNING_IDENTITY=desktop-cat npm run tauri build
-CI=true APPLE_SIGNING_IDENTITY=desktop-cat npm run tauri build -- --bundles app,dmg   # .dmg в target/release/bundle/dmg/, только Apple Silicon
-cd art && python3 render.py     # GIF, нужен Pillow
-python3 art/icons.py && npx tauri icon art/icon.png -o src-tauri/icons   # иконки
+CI=true APPLE_SIGNING_IDENTITY=desktop-cat npm run tauri build -- --bundles app,dmg   # the .dmg in target/release/bundle/dmg/, Apple Silicon only
+cd art && python3 render.py     # GIFs, needs Pillow
+python3 art/icons.py && npx tauri icon art/icon.png -o src-tauri/icons   # icons
 ```
 
-Лендинг:
+The site:
 
 ```bash
 cd landing && npm ci && cp -n .env.example .env
 npm run dev                   # http://localhost:5180
-npm test                      # npm test в корне его тесты не запускает
-npm run build                 # статические файлы в landing/dist/
-npx shadcn add <компонент>
+npm test                      # npm test in the root does not run its tests
+npm run build                 # static files in landing/dist/
+npx shadcn add <component>
 ```
 
-Ролик, нужны ffmpeg, Chrome, numpy, `playwright-core` и сэмплы оркестра из Logic (`/Library/Application Support/Logic`):
+The video; it needs ffmpeg, Chrome, numpy, `playwright-core` and the orchestra samples of Logic (`/Library/Application Support/Logic`):
 
 ```bash
 T=$(mktemp -d); mkdir $T/stems; cd art/reel
-node score.mjs $T/score.json                      # все времена берутся только отсюда
+node score.mjs $T/score.json                      # all times are taken only from here
 swiftc -suppress-warnings -O play.swift -o $T/play && $T/play $T/score.json $T/stems
 python3 mix.py $T/score.json $T/stems $T/mix.wav
-PLAYWRIGHT=<папка playwright-core> node render.mjs $T/score.json $T/mix.wav littlekitty.mp4
-PLAYWRIGHT=<папка playwright-core> node render.mjs $T/score.json $T/mix.wav $T/frames.png 0,5,12   # только кадры
+PLAYWRIGHT=<folder of playwright-core> node render.mjs $T/score.json $T/mix.wav littlekitty.mp4
+PLAYWRIGHT=<folder of playwright-core> node render.mjs $T/score.json $T/mix.wav $T/frames.png 0,5,12   # only frames
 ```
 
-Второй ролик собирается теми же командами из `art/reel-2`, только `play.swift` берётся из `../reel`. Гардероб и подпись в нём рассчитаны на 23 вещи: если вещей станет больше, `reel.html` остановится с ошибкой.
+The third video is built from `art/reel-3` with the same commands: `play.swift` is taken from `../reel`, `piano.py` plays the piano with the Steinway samples of Logic, and `mix.py` calls it itself. The moment `-1` in the list of frames is the cover: `… cover.png -1 1 1080`. The voice was recorded through OpenRouter, the model `elevenlabs/eleven-v4`, the voice `laura`, sped up 1.17 times; the recordings are in `voice/`, the build needs no network.
 
-На Windows: `npm run tauri build`, установщик в `target/release/bundle/nsis/`, нужны Visual Studio Build Tools.
+The fourth video is built from `art/reel-4` with the same commands, `play.swift` from `../reel`, the cover is the moment `-1` too. The second argument sets the language: `node score.mjs $T/score.json en` (or `ru`), then the same commands; the music and the scenes are the same in both, so the instruments need to be played only once. The notes come from the score of the Mutopia Project (RV 297, the first movement).
 
-На Linux приложение не собирается, но типы для macOS проверяются: `rustup target add aarch64-apple-darwin`, затем `CC_aarch64_apple_darwin=true AR_aarch64_apple_darwin=true cargo clippy -p desktop-cat --target aarch64-apple-darwin`. npm 9 падает на установке с `edgesOut`, нужен npm 10+.
+What the videos taught (the user's numbers, 2026-12-27): the first got 2090 views and 22.7 % skipped it at once, the second 182 and 66.5 %. In the second the camera jumps all the time, above all in the first seconds. The third, white and with a voice, did as badly as the second (the user, 2026-12-29), so from now on without a voice, only text on the screen (a Russian and an English version, the user's request), and it looks like the first: a dark background, one big cat. There are few views and the cause is a guess, but keep the pace of the first: a cat of one size in one place, and what is around it changes. The user's remarks on the third: a white background, no circles, the cat exactly in the middle, a voice of a cat and not of a grown man, a joke that is clear at the first time, and things and the cat must have weight. There are no calls to action and no address in the videos, the user attaches the link themselves.
 
-## Готово, когда
+The second video is built with the same commands from `art/reel-2`, only `play.swift` is taken from `../reel`. The wardrobe and the caption in it are made for 23 things: if there are more, `reel.html` stops with an error.
 
-- Таблица «Декабрь» выполняется на Mac пользователя, как и все пункты «Котик и окно».
-- YouTube надевает наушники, звонок и уведомление нет.
-- Порядок и условия меняются и в окне, и в файле, и переживают перезапуск.
-- В покое котик почти не грузит процессор (цель до 2 % одного ядра, моё).
+On Windows: `npm run tauri build`, the installer is in `target/release/bundle/nsis/`, it needs the Visual Studio Build Tools.
 
-## Оставлено разработчику
+On Linux the app does not build, but the types for macOS are checked: `rustup target add aarch64-apple-darwin`, then `CC_aarch64_apple_darwin=true AR_aarch64_apple_darwin=true cargo clippy -p desktop-cat --target aarch64-apple-darwin`. npm 9 fails on installing with `edgesOut`, npm 10+ is needed.
 
-Точный вид настроек, устройство модулей, тексты.
+## Done when
+
+- The table "December" holds on the user's Mac, and so do all points of "The cat and the window".
+- YouTube puts on the headphones, a call and a notification do not.
+- The order and the conditions change both in the window and in the file, and survive a restart.
+- At rest the cat hardly loads the processor (the goal is up to 2 % of one core, mine).
+
+## Left to the developer
+
+The exact look of the settings, the structure of the modules, the texts.

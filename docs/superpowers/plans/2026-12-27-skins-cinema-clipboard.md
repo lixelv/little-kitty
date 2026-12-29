@@ -1,39 +1,39 @@
-# Скины, кино и буфер обмена
+# Coats, films and the clipboard
 
-Что выбрал пользователь, записано в `CLAUDE.md`, «Кино и буфер обмена». Рисунки: `art/skins/chosen.png`, `art/clipboard/chosen-*.gif`. Здесь только то, как это сделать. Ветка `sound` влита в `main` 2026-12-27, датчики и `media` уже есть.
+What the user chose is written in `CLAUDE.md`, "Films and the clipboard". The drawings: `art/skins/chosen.png`, `art/clipboard/chosen-*.gif`. Here is only how to make it. The branch `sound` was merged into `main` on 2026-12-27, the sensors and `media` are already there.
 
-## Скины
+## Coats
 
-- `src/cat/coats.ts`: пять шуб. У каждой свои цвета контура, меха, глаз, носа, лапок и хвоста и карты пятен: голова, туловище, спина лежащего, хвост.
-- Пятна ложатся на спрайт в тот момент, когда его ставят, а не на готовую картинку. Поэтому они едут вместе с головой и видны во всех позах: сидит, приседает, висит, падает, ложится, лежит.
-- Буквы в клетках остаются прежними (`f`, `s`, `o`): по ним горение и снег узнают мех. Цвет пятна лежит рядом, в отдельном слое.
-- `light` у цветного котика значит тему системы: от неё цвет клавиатуры и контрастных вещей.
-- `color` в `config.json`: добавляются `ginger`, `calico`, `siamese`, `ragdoll`, `chinchilla`. Доступны сразу.
-- В настройках цвет выбирается картинками, на сайте добавляется в примерку.
+- `src/cat/coats.ts`: five coats. Each has its own colours of the outline, fur, eyes, nose, paws and tail, and maps of patches: the head, the body, the back of a lying cat, the tail.
+- The patches go onto a sprite at the moment when it is placed, not onto the finished picture. So they move with the head and are seen in all poses: it sits, crouches, hangs, falls, lies down, lies.
+- The letters in the cells stay as they were (`f`, `s`, `o`): burning and snow know the fur by them. The colour of a patch lies beside, in a layer of its own.
+- `light` of a coloured cat means the theme of the system: the colour of the keyboard and of contrasting things comes from it.
+- `color` in `config.json`: `ginger`, `calico`, `siamese`, `ragdoll`, `chinchilla` are added. They are there from the start.
+- In the settings the colour is chosen by pictures, on the site it is added to the fitting room.
 
-## Потягивание
+## Stretching
 
-Убрать из `brain.ts`, `cat-art.ts`, `motion.ts`, тестов и `art/alive`.
+Take it out of `brain.ts`, `cat-art.ts`, `motion.ts`, the tests and `art/alive`.
 
-## Кино
+## Films
 
-- События: `video-playing` (любое видео) и `video-fullscreen`. Оба держатся и на паузе. `audio-playing` только от звука без видео. Считает `Media::events` в `cat-core`.
-- Вещь `popcorn`, новая часть тела `face`: с AirPods и шапкой уживается, наушники от видео больше не надеваются.
-- Лапки лежат на ведре, печать их забирает, ведро остаётся стоять. Ест раз в 5–16 с, только пока фильм идёт и никто не печатает. На паузе очки на лбу.
-- Пока что-то играет, не засыпает. На паузе засыпает как обычно, ведро при этом уходит в клавиатуру.
+- Events: `video-playing` (any video) and `video-fullscreen`. Both hold on a pause too. `audio-playing` only from sound without a video. `Media::events` in `cat-core` works them out.
+- The thing `popcorn`, a new part of the body `face`: it gets along with AirPods and the hat, and headphones are no longer put on by a video.
+- The paws lie on the bucket, typing takes them away, the bucket stays. It eats once in 5–16 s, only while the film plays and nobody types. On a pause the glasses are on the forehead.
+- While something plays it does not fall asleep. On a pause it falls asleep as usual, and the bucket then goes into the keyboard.
 
-## Буфер обмена
+## The clipboard
 
-- `cat-core/src/clip.rs`: по типам содержимого решает, что это: файл, несколько файлов, текст или ничего. Пометки менеджеров паролей: ничего. Само содержимое не читается.
-- Раз в 100 мс смотрим номер изменения. Страница узнаёт из `AppState.clip`: вид, номер, откуда (`start`, `copy`, `drop`).
-- `src/cat/parcel.ts`: что котик делает с предметом. Прилетает, держит, прячет, достаёт, впечатывает, отдаёт. Один ползунок между лапками и спиной, поэтому прервать можно в любой момент без скачка.
-- Перетащили на котика: содержимое буфера перетаскивания копируется в обычный буфер.
-- Потянули из лапок: начинается настоящее перетаскивание с тем, что лежит в буфере. Только копирование, исходный файл не переносится.
-- Настройка «Показывать буфер обмена», по умолчанию включена.
-- Windows: копирование, Ctrl+V, файлы в обе стороны, текст только наружу. Проверяется только компиляцией.
+- `cat-core/src/clip.rs`: by the types of the contents it decides what it is: a file, several files, text or nothing. The marks of password managers: nothing. The contents themselves are not read.
+- Once in 100 ms we look at the number of the change. The page learns from `AppState.clip`: the kind, the number, where from (`start`, `copy`, `drop`).
+- `src/cat/parcel.ts`: what the cat does with the thing. It flies in, is held, hidden, taken out, stamped in, given away. One slider between the paws and the back, so it can be interrupted at any moment without a jump.
+- Dropped on the cat: the contents of the drag are copied to the ordinary clipboard.
+- Pulled out of the paws: a real drag begins with what is in the clipboard. Only copying, the original file is not moved.
+- The setting "Show the clipboard", on by default.
+- Windows: copying, Ctrl+V, files in both directions, text only outwards. Checked only by compiling.
 
-## Проверка
+## Checks
 
-- `npm test`, `npx tsc -b`, `cargo test`, `cargo clippy` для Mac и `--target x86_64-pc-windows-msvc`, тесты и сборка `landing`.
-- Кадры: все скины во всех позах, кино, все пути предмета, без скачков.
-- На Mac: сборка с подписью, копирование файла и текста, перетаскивание в обе стороны, видео на весь экран, нагрузка в покое.
+- `npm test`, `npx tsc -b`, `cargo test`, `cargo clippy` for the Mac and `--target x86_64-pc-windows-msvc`, the tests and the build of `landing`.
+- Frames: all coats in all poses, films, all ways of a thing, without jumps.
+- On the Mac: a signed build, copying a file and text, dragging in both directions, a full-screen video, the load at rest.

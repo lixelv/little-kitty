@@ -1,208 +1,210 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="art/readme/hero-dark.gif">
-    <img src="art/readme/hero-light.gif" width="736" alt="LittleKitty: пиксельный котик сидит поверх окна и печатает вместе с тобой">
+    <img src="art/readme/hero-light.gif" width="736" alt="LittleKitty: a pixel cat sits on top of a window and types along with you">
   </picture>
 </p>
 
-<h3 align="center">Котик, который живёт на твоём компьютере</h3>
+<h3 align="center">A cat that lives on your computer</h3>
 
 <p align="center">
-  <a href="https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="art/readme/button-mac-dark.svg"><img src="art/readme/button-mac-light.svg" height="44" alt="Скачать для Mac"></picture></a>
-  <a href="https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="art/readme/button-windows-dark.svg"><img src="art/readme/button-windows-light.svg" height="44" alt="Скачать для Windows"></picture></a>
+  <a href="https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg"><picture><source media="(prefers-color-scheme: dark)" srcset="art/readme/button-mac-dark.svg"><img src="art/readme/button-mac-light.svg" height="44" alt="Download for Mac"></picture></a>
+  <a href="https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty-setup.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="art/readme/button-windows-dark.svg"><img src="art/readme/button-windows-light.svg" height="44" alt="Download for Windows"></picture></a>
 </p>
 
 <p align="center">
-  <a href="https://little.lixelv.com">Поиграть с котиком на сайте</a> · <a href="https://github.com/lixelv/little-kitty/releases/latest">Что нового</a> · <a href="#как-поселить">Как поселить</a>
+  <a href="https://little.lixelv.com">Play with the cat on the site</a> · <a href="https://github.com/lixelv/little-kitty/releases/latest">What’s new</a> · <a href="#how-to-move-it-in">How to move it in</a>
 </p>
 
-LittleKitty сидит поверх всех окон и бьёт лапами по клавишам вместе с тобой, в какой бы программе ты ни печатал. Он следит за курсором, прижимает ушко, когда ты нажимаешь кнопку мыши, и сам переодевается: к праздникам, по временам года, под музыку. Бесплатно, для macOS и Windows.
+LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in English and in Russian.
 
-## Семь котиков на выбор
+## Seven cats to choose from
 
 <p align="center">
-  <img src="art/readme/cats.gif" width="768" alt="Восемь клеток: чёрный, белый, рыжий, трёхцветный, сиамский, регдолл, британская шиншилла и котик, который меняет цвет вместе с темой">
+  <img src="art/readme/cats.gif" width="768" alt="Eight cells: black, white, ginger, calico, Siamese, ragdoll, British chinchilla and a cat that changes its color with the theme">
 </p>
 
-Чёрный, белый, рыжий, трёхцветный, сиамский, регдолл и британская шиншилла. Все доступны сразу. А ещё котик умеет быть чёрным или белым вместе с темой системы, как в последней клетке.
+Black, white, ginger, calico, Siamese, ragdoll and British chinchilla. All are there from the start. The cat can also be black or white along with the theme of your system, as in the last cell.
 
-## Пятнадцать эмоций
+## Fifteen emotions
 
 <p align="center">
-  <img src="art/readme/emotions.gif" width="640" alt="Пятнадцать котиков: радость, смех, любовь, грусть, слёзы, злость, удивление, объятие с большим сердцем и другие">
+  <img src="art/readme/emotions.gif" width="640" alt="Fifteen cats: joy, laughter, love, sadness, tears, anger, surprise, a hug with a big heart and others">
 </p>
 
-Правый клик по котику открывает эмоции. Любую можно вытащить мышью и бросить в переписку или в папку. На стикере тот же котик, что у тебя: его цвет, вещи и даже огонь. Стикер неподвижный и с прозрачным фоном, а если переключить на GIF, он будет двигаться.
+A right click on the cat opens its emotions. Drag out any of them and drop it into a chat or a folder. The sticker is the same cat that you have: its color, its things and even the fire. A sticker is still and has a transparent background; switch to GIF, and it moves.
 
-## Замечает, что происходит
+## Notices what is going on
 
 <p align="center">
-  <img src="art/readme/notices.gif" width="416" alt="Один котик сидит под погасшим значком Wi‑Fi, другой показывает флешку и ставит её рядом с клавиатурой">
+  <img src="art/readme/notices.gif" width="416" alt="One cat sits under a Wi‑Fi sign that has gone out, another shows a USB stick and puts it beside the keyboard">
 </p>
 
-- Пропала сеть, и неоновый значок Wi‑Fi над ним гаснет и криво падает на голову. Вернулась: значок зеленеет и улетает.
-- Вставишь флешку, и она появится у клавиатуры. Нажми на неё, и она откроется.
-- Сделаешь снимок экрана, и он уже в лапках: вытащи и перетащи, куда нужно. Это только на Mac: система один раз спросит, пустить ли котика в папку со снимками.
+- The network is gone, and the neon Wi‑Fi sign above the cat goes out and falls askew on its head. It is back: the sign turns green and flies away.
+- Plug in a USB stick, and it shows up beside the keyboard. Click it, and it opens.
+- Take a screenshot, and it is already in the paws: drag it out to where you need it. This is only on a Mac: the system asks once whether to let the cat into the folder with screenshots.
 
-## Переодевается сам
+## Changes clothes by itself
 
 <p align="center">
-  <img src="art/readme/wardrobe.gif" width="768" alt="Котик в новогодней шапке, красных варежках и шарфе, котик в наушниках, котик с тыквой и котик в шапке выпускника">
+  <img src="art/readme/wardrobe.gif" width="768" alt="A cat in a Santa hat, red mittens and a scarf, a cat in headphones, a cat with a pumpkin and a cat in a graduation cap">
 </p>
 
-| Когда | Что на котике |
+| When | What the cat wears |
 | --- | --- |
-| Новый год, с 1 декабря по 10 января | шапка и красные варежки |
-| Зима | шарф и варежки, а от быстрой печати идёт снег |
-| Играет музыка | наушники; звонки и уведомления он за музыку не считает |
-| Фильм на весь экран | 3D-очки и попкорн |
-| Хэллоуин, с 29 по 31 октября | тыква |
-| 1 сентября | шапка выпускника |
-| Весна, лето и осень | венок, соломенная шляпа, кленовый лист |
-| Включено «Не беспокоить», только на Mac у администратора | медицинская маска |
-| Подключены AirPods, только на Mac | такие же AirPods, когда ты их откроешь |
+| New Year, December 1 to January 10 | a Santa hat and red mittens |
+| Winter | a scarf and mittens, and it snows when you type fast |
+| Music plays | headphones; it does not take calls and notifications for music |
+| A full-screen film | 3D glasses and popcorn |
+| Halloween, October 29 to 31 | a pumpkin |
+| September 1, the first day of school | a graduation cap |
+| Spring, summer and autumn | a flower wreath, a straw hat, a maple leaf |
+| Do Not Disturb is on, only on a Mac and for an administrator | a medical mask |
+| AirPods are connected, only on a Mac | the same AirPods, once you have opened them |
 
-Вынешь один AirPod из уха, и котик снимет такой же, если разрешить ему Bluetooth. Что, когда и какого цвета надевать, можно поменять в настройках: правый клик по котику, потом «Меню». То, что ты выбрал сам, сезонные вещи не снимают.
+Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. Seasonal things do not take off what you have chosen yourself.
 
-Одетого котика можно сохранить как набор, например «Работа», и потом менять наборы одним нажатием в меню.
+You can save a dressed cat as an outfit, “Work” for example, and then change outfits with one click in the menu.
 
-## Смотрит кино вместе с тобой
-
-<p align="center">
-  <img src="art/readme/film.gif" width="768" alt="Идёт фильм, котик в 3D-очках ест попкорн. На паузе он поднимает очки на лоб и ждёт">
-</p>
-
-Включишь фильм на весь экран, и у котика появится попкорн. Ест он не спеша, пока ты ничего не печатаешь. Поставишь на паузу, и он сдвинет очки на лоб и подождёт.
-
-На Windows видео в окне браузера котик принимает за музыку и надевает наушники.
-
-## Держит то, что ты скопировал
+## Watches films with you
 
 <p align="center">
-  <img src="art/readme/clipboard.gif" width="768" alt="Котики держат скопированный файл, папку и жёлтый стикер, прячут за спину, достают под курсором и вставляют">
+  <img src="art/readme/film.gif" width="768" alt="A film plays, a cat in 3D glasses eats popcorn. On a pause it lifts the glasses to its forehead and waits">
 </p>
 
-Файл превращается в листок, несколько файлов в папку, текст в жёлтый стикер. Через несколько секунд котик прячет всё за спину. Наведи курсор на лапки, и он достанет, а оттуда это можно вытащить и перетащить куда нужно. Когда вставляешь, он впечатывает вещь прямо в клавиатуру.
+Start a film full screen, and the cat gets popcorn. It eats slowly, while you are not typing. Pause the film, and the cat moves the glasses up and waits.
 
-Работает и наоборот: брось на котика файл или выделенный текст, и они скопируются. На Windows он ловит только файлы, а текст видит, когда ты его копируешь.
+On Windows the cat takes a video in a browser window for music and puts on its headphones.
 
-## Новое приходит в коробке
+## Holds what you have copied
 
 <p align="center">
-  <img src="art/readme/box.gif" width="768" alt="На котиков падают коробки, из них вылетают росток, мышонок, попугай и осьминог">
+  <img src="art/readme/clipboard.gif" width="768" alt="Cats hold a copied file, a folder and a yellow note, hide them behind their backs, take them out under the pointer and paste">
 </p>
 
-Сезонные вещи, маска, наушники, попкорн, снег и красное пламя есть с самого начала. Остальное открывает печать:
+A file becomes a sheet of paper, several files a folder, text a yellow note. In a few seconds the cat hides it all behind its back. Point at the paws, and it takes it out, and you can drag it from there to where you need it. When you paste, the cat stamps the thing right into the keyboard.
 
-| | Через сколько | Что внутри |
+It works the other way round too: drop a file or selected text on the cat, and it is copied. On Windows you can drop only files; the cat sees text when you copy it.
+
+## New things come in a box
+
+<p align="center">
+  <img src="art/readme/box.gif" width="768" alt="Boxes fall on cats, and a sprout, a mouse, a parrot and an octopus fly out of them">
+</p>
+
+The seasonal things, the mask, the headphones, the popcorn, the snow and the red flame are there from the start. Typing opens the rest:
+
+| | After | What is inside |
 | --- | --- | --- |
-| Обычные | от 15 минут до 9 часов | бантик, росток, бабочка, колокольчик, кактус, контрастная и синяя клавиатуры |
-| Редкие | от 4 до 29 часов | мышонок, суши, заячьи ушки, оленьи рога, ушанка, мятная и ретро-клавиатура |
-| Эпические | от 20 до 65 часов | попугай, тостер, нимб, мини-котик, синее пламя, гроза, графитовая клавиатура и клавиатура с подсветкой |
-| Легендарные | от 70 до 100 часов | корона, матрица, осьминог, AirPods, лёд |
+| Common | 15 minutes to 9 hours | a bow, a sprout, a bow tie, a bell, a cactus, the contrast and blue keyboards |
+| Rare | 4 to 29 hours | a mouse, sushi, bunny ears, antlers, an ushanka, the mint and retro keyboards |
+| Epic | 20 to 65 hours | a parrot, a toaster, a halo, a mini kitty, a blue flame, a thunderstorm, the graphite and backlit keyboards |
+| Legendary | 70 to 100 hours | a crown, the Matrix, an octopus, AirPods, ice |
 
-Считается только время, когда ты и правда печатаешь: 20 нажатий за минуту это целая минута, и больше за неё не набрать. Другие цвета и виды приходят отдельно.
+Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately.
 
 <p align="center">
-  <img src="art/readme/desks.gif" width="768" alt="Шесть котиков печатают на разных клавиатурах: контрастной, ретро, графитовой, синей, мятной и с подсветкой">
+  <img src="art/readme/desks.gif" width="768" alt="Six cats type on different keyboards: contrast, retro, graphite, blue, mint and backlit">
 </p>
 
-## Свои вещи и свои правила
+## Your own things and your own rules
 
-Нарисуй котику что угодно: в настройках есть редактор с клетками, кадрами и живым котиком рядом. Начать можно с готовой вещи. У вещи бывает несколько видов и переходы между ними, а клавиатуру можно перекрасить. Готовое сохраняется в файл `.kitty`, который можно отдать другому.
+Draw anything for the cat: the settings have an editor with cells, frames and a live cat beside them. You can start with a ready thing. A thing can have several looks and transitions between them, and a keyboard can be recolored. What you have made is saved as a `.kitty` file, which you can give to someone.
 
-Когда что надевать, решают триггеры. Обычные собираются из списка: открыта программа, наступило время, села батарея, пропала сеть. А если этого мало, триггер можно написать на Lua:
+Triggers decide when to wear what. The usual ones are put together from a list: an app is open, it is time, the battery is low, the network is gone. If that is not enough, you can write a trigger in Lua:
 
 ```lua
-trigger("Поздно и играет музыка", function()
+trigger("Late and music plays", function()
   return system.clock.hour >= 23 and system.media.playback == "playing"
 end)
 ```
 
-Скрипт управляет только котиком: клавиш, файлов, буфера обмена и сети он не видит.
+A script controls only the cat: it does not see your keys, files, clipboard or network.
 
-Рисовать может и Claude Code. Поставь галочку в «Дополнительно», один раз выполни команду оттуда и попроси его придумать вещь. Он сам посмотрит, как она сидит на котике.
+Claude Code can draw too. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat.
 
-## Загорается от быстрой печати
-
-<p align="center">
-  <img src="art/readme/fire.gif" width="768" alt="Котики в красном пламени, в снегу, в синем пламени, во льду, под грозой и в матрице">
-</p>
-
-Попечатай быстро несколько секунд, и котик загорится, а зимой его занесёт снегом. Синее пламя, лёд, гроза и матрица ждут в коробках. Остановишься, и он постепенно погаснет, а если его гладить, то гораздо быстрее.
-
-## И просто живёт рядом
+## Catches fire when you type fast
 
 <p align="center">
-  <img src="art/readme/life.gif" width="768" alt="Котика гладят, другой зевает и засыпает, третьего несут за загривок">
+  <img src="art/readme/fire.gif" width="768" alt="Cats in a red flame, in snow, in a blue flame, in ice, under a thunderstorm and in the Matrix">
 </p>
 
-- Поводи курсором по голове туда-сюда, и котик зажмурится и тихо замурлычет. Под музыку, видео и на звонках он молчит, а звук можно выключить.
-- Через минуту без дела он зевает и ложится, а ночью ещё быстрее. Пока играет музыка или фильм, не спит.
-- Возьми его и перенеси, куда удобно. По дороге он висит за загривок, а место запомнит.
-- Если он закрывает что-то нужное, включи «Пропускать клики», и мышь будет попадать в окна под ним.
-- У него три размера, и его можно спрятать от тех, кому ты показываешь экран.
-- Запускается вместе с системой. Это тоже можно выключить.
+Type fast for a few seconds, and the cat catches fire, and in winter it is covered in snow. The blue flame, the ice, the thunderstorm and the Matrix wait in boxes. Stop, and it goes out little by little; pet the cat, and it goes out much faster.
 
-## Всё остаётся на твоём компьютере
+## And simply lives beside you
 
-Чтобы печатать вместе с тобой, котику нужно знать, какая клавиша нажата.
+<p align="center">
+  <img src="art/readme/life.gif" width="768" alt="One cat is petted, another yawns and falls asleep, the third is carried by the scruff">
+</p>
 
-- **Нажатия не сохраняются.** Котик узнаёт о нажатии, двигает лапой и забывает. Ни клавиши, ни слова, ни их число в файл не попадают. Записывается только, сколько минут ты печатал и что за это открылось.
-- **В сеть он выходит только за новой версией.** Спрашивает у GitHub, не вышла ли она, и скачивает её, если ты нажмёшь «Обновить».
-- **Скопированное никуда не уходит.** Котик смотрит только, что это: файл, картинка, несколько файлов или текст. Содержимое он берёт, лишь когда ты бросаешь его на котика или тянешь из лапок, и оно остаётся на компьютере. Текст на стикере не видно. Всё это выключается галочкой «Показывать буфер обмена».
-- **Пароли с клавиатуры.** Когда ты вводишь пароль, на Mac система скрывает нажатия и от котика.
-- **Пароли из менеджера.** Если менеджер паролей пометил скопированное как пароль, котик его не показывает и не читает.
-- **Claude Code видит только вещи и триггеры.** И только если ты это включишь. Нажатий, скопированного и открытых программ котик ему не показывает.
-- **Звук никто не слушает.** Котик только спрашивает у системы, что играет и не стоит ли на паузе. Названий он не узнаёт.
+- Move the pointer to and fro over its head, and the cat closes its eyes and purrs quietly. It is silent during music, videos and calls, and you can turn the sound off.
+- After a minute with nothing to do it yawns and lies down, and at night even sooner. It stays awake while music or a film plays.
+- Pick it up and carry it wherever you like. On the way it hangs by the scruff, and it remembers the place.
+- If it covers something you need, turn on “Let clicks through”, and the mouse reaches the windows below it.
+- It has three sizes, and you can hide it from those you share your screen with.
+- It speaks English or Russian, whichever your system does. You can choose the language in the menu.
+- It starts with the system. You can turn that off too.
 
-## Как поселить
+## Everything stays on your computer
+
+To type along with you, the cat has to know which key is pressed.
+
+- **Key presses are not saved.** The cat learns of a key press, moves a paw and forgets it. No key, no word and no count of them gets into a file. It writes down only how many minutes you have typed and what that has opened.
+- **It goes online only for a new version.** It asks GitHub whether there is one, and downloads it if you press “Update”.
+- **What you copy goes nowhere.** The cat only looks at what it is: a file, a picture, several files or text. It takes the contents only when you drop them on it or drag them out of its paws, and they stay on your computer. The text on the note cannot be read. The checkbox “Show the clipboard” turns all of this off.
+- **Passwords you type.** When you type a password, a Mac hides the keys from the cat too.
+- **Passwords from a manager.** If a password manager has marked what you copied as a password, the cat does not show it or read it.
+- **Claude Code sees only things and triggers.** And only if you turn it on. The cat does not show it your key presses, your clipboard or the apps you have open.
+- **Nobody listens to the sound.** The cat only asks the system what plays and whether it is paused. It does not learn any titles.
+
+## How to move it in
 
 ### macOS
 
-Нужны macOS 14.2 или новее и Apple Silicon.
+It needs macOS 14.2 or newer and Apple Silicon.
 
-1. Скачай [LittleKitty.dmg](https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg), открой и перенеси LittleKitty в папку «Программы».
-2. Приложение не проверено Apple, поэтому macOS сначала откажется его открывать. Закрой предупреждение, зайди в «Системные настройки», «Конфиденциальность и безопасность» и внизу нажми «Все равно открыть». Это нужно один раз.
-3. Там же, в «Конфиденциальности и безопасности», включи для него «Мониторинг ввода». Без него котик живёт и следит за курсором, но не печатает.
+1. Download [LittleKitty.dmg](https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty.dmg), open it and move LittleKitty to the Applications folder.
+2. Apple has not checked this app, so macOS refuses to open it at first. Close the warning, go to System Settings, Privacy & Security, and press “Open Anyway” at the bottom. You do this once.
+3. In the same place, in Privacy & Security, turn on Input Monitoring for it. Without it the cat lives and follows the pointer, but does not type.
 
 ### Windows
 
-Нужна 64-битная Windows 10 или 11.
+It needs 64-bit Windows 10 or 11.
 
-1. Скачай и запусти [LittleKitty-setup.exe](https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty-setup.exe). Права администратора не нужны.
-2. У приложения нет платной подписи, поэтому Windows может показать синее окно с предупреждением. Нажми «Подробнее», затем «Выполнить в любом случае».
+1. Download and run [LittleKitty-setup.exe](https://github.com/lixelv/little-kitty/releases/latest/download/LittleKitty-setup.exe). You do not need to be an administrator.
+2. The app has no paid signature, so Windows may show a blue window with a warning. Click “More info”, then “Run anyway”.
 
-О новых версиях котик узнаёт сам и ставит их, когда ты нажмёшь «Обновить».
+The cat learns of new versions by itself and installs them when you press “Update”.
 
-## Для разработчиков
+## For developers
 
-Окно и датчики написаны на Rust и [Tauri 2](https://tauri.app), котик и его поведение на TypeScript. Рисунок хранится в коде, клетка за клеткой.
+The window and the sensors are written in Rust and [Tauri 2](https://tauri.app), the cat and its behavior in TypeScript. The drawing is kept in the code, cell by cell.
 
-Нужны Node 20.19+ или 22.12+ и Rust 1.92+, на Mac ещё Xcode Command Line Tools, на Windows Visual Studio Build Tools.
+You need Node 20.19+ or 22.12+ and Rust 1.92+, on a Mac also the Xcode Command Line Tools, on Windows the Visual Studio Build Tools.
 
 ```bash
 git clone https://github.com/lixelv/little-kitty.git
 cd little-kitty
 npm ci
-npm run tauri dev      # запуск с живой перезагрузкой
-npm run tauri build    # приложение в target/release/bundle/
-npm test               # рисунок, поведение, правила
-cargo test             # правила и датчики
+npm run tauri dev      # run with live reload
+npm run tauri build    # the app in target/release/bundle/
+npm test               # the drawing, the behavior, the rules
+cargo test             # the rules and the sensors
 ```
 
-При `tauri dev` на Mac «Мониторинг ввода» нужно разрешить терминалу, из которого запущена команда.
+With `tauri dev` on a Mac, Input Monitoring has to be allowed for the terminal in which you ran the command.
 
-| Папка | Что в ней |
+| Folder | What is in it |
 | --- | --- |
-| [`src/cat`](src/cat) | рисунок котика, вещи, скины и поведение |
-| [`src/settings`](src/settings) | окно настроек на React |
-| [`src/editor`](src/editor) | редактор своих вещей |
-| [`src/rules.ts`](src/rules.ts), [`src/accessories.json`](src/accessories.json) | что и когда надевать |
-| [`src-tauri`](src-tauri) | окно, меню, обновление |
-| [`crates/cat-core`](crates/cat-core) | правила без привязки к системе, триггеры на Lua, MCP |
-| [`crates/mac-sensors`](crates/mac-sensors), [`crates/win-sensors`](crates/win-sensors) | клавиши, звук, буфер обмена на каждой системе |
-| [`landing`](landing) | сайт [little.lixelv.com](https://little.lixelv.com) |
-| [`art`](art) | GIF, иконки и ролики, собранные из кода котика |
+| [`src/cat`](src/cat) | the drawing of the cat, things, coats and behavior |
+| [`src/settings`](src/settings) | the settings window, in React |
+| [`src/editor`](src/editor) | the editor of your own things |
+| [`src/texts`](src/texts), [`crates/cat-core/src/texts`](crates/cat-core/src/texts) | all that the app says, in English and in Russian |
+| [`src/rules.ts`](src/rules.ts), [`src/accessories.json`](src/accessories.json) | what to wear and when |
+| [`src-tauri`](src-tauri) | the window, the menu, updates |
+| [`crates/cat-core`](crates/cat-core) | the rules that do not depend on the system, triggers in Lua, MCP |
+| [`crates/mac-sensors`](crates/mac-sensors), [`crates/win-sensors`](crates/win-sensors) | keys, sound and the clipboard on each system |
+| [`landing`](landing) | the site [little.lixelv.com](https://little.lixelv.com) |
+| [`art`](art) | GIFs, icons and videos made of the cat’s code |
 
-Анимации на этой странице играет тот же код, что и в приложении. Собрать их заново: `cd art/readme && python3 render.py`, нужны Pillow и NumPy.
+The animations on this page are played by the same code as in the app. To make them again: `cd art/readme && python3 render.py`, it needs Pillow and NumPy.

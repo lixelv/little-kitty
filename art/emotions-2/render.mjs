@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs"
 import path from "node:path"
 import { load } from "../bundle.mjs"
 const here = import.meta.dirname
-const { EMOTIONS, VARIANTS, encodeGif, stickerFrames } = await load(path.join(here, "all.ts"))
+const { EMOTIONS, VARIANTS, encodeGif, stickerFrames, t: texts } = await load(path.join(here, "all.ts"))
 const ids = Object.keys(VARIANTS)
 for (const id of ids) VARIANTS[id].forEach((way, i) => { EMOTIONS[`${id}-${i}`] = way })
 const LOOKS = {
@@ -27,8 +27,8 @@ for (const [i, part] of [rows.slice(0, 32), rows.slice(32)].entries()) for (cons
 
 // The page to choose on.
 const picture = (name, look) => "data:image/gif;base64," + Buffer.from(encodeGif(stickerFrames(LOOKS[look], name), W, 6, 100)).toString("base64")
-const cell = (id, n) => `<label><input type="radio" name="${id}" value="${n}">${Object.keys(LOOKS).map((look) => `<img class="${look}" src="${picture(n ? `${id}-${n - 1}` : id, look)}" alt="">`).join("")}<span>${n ? `${n}. ${VARIANTS[id][n - 1].title}` : "Сейчас"}</span></label>`
-writeFileSync(path.join(here, "choose.html"), `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Стикеры на выбор</title>
+const cell = (id, n) => `<label><input type="radio" name="${id}" value="${n}">${Object.keys(LOOKS).map((look) => `<img class="${look}" src="${picture(n ? `${id}-${n - 1}` : id, look)}" alt="">`).join("")}<span>${n ? `${n}. ${VARIANTS[id][n - 1].title}` : "Now"}</span></label>`
+writeFileSync(path.join(here, "choose.html"), `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Stickers to choose from</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--fg:#171717;--line:#d4d4d4;--dim:#666}
 .dark{color-scheme:dark;--bg:#3a3a3a;--fg:#ededed;--line:#666;--dim:#c9c9c9}
@@ -41,14 +41,14 @@ output{display:block;margin-top:8px;font-size:13px;color:var(--dim);user-select:
 .row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:560px){.row{grid-template-columns:repeat(2,1fr)}}
 label{position:relative;border:2px solid transparent;border-radius:12px;padding:8px;cursor:pointer;text-align:center;font-size:13px;color:var(--dim)}label:hover{border-color:var(--line)}label:has(:checked){border-color:var(--fg);color:var(--fg)}
 input{position:absolute;opacity:0}img{display:none;width:132px;max-width:100%;margin:0 auto 6px;image-rendering:pixelated}${Object.keys(LOOKS).map((l) => `[data-look=${l}] .${l}`).join(",")}{display:block}
-</style><body data-look="black"><header><div class="bar"><h1>Стикеры на выбор</h1><button data-l="black" aria-pressed="true">Чёрный</button><button data-l="dressed">В вещах</button><button data-l="burning">Горит</button><button id="dark">Тёмный чат</button><button id="copy">Скопировать выбор</button></div><output id="out">Нажми на лучший в каждой строке</output></header>
-<main>${ids.map((id) => `<section><h2>${EMOTIONS[id].title}</h2><div class="row">${[0, 1, 2, 3].map((n) => cell(id, n)).join("")}</div></section>`).join("")}</main>
+</style><body data-look="black"><header><div class="bar"><h1>Stickers to choose from</h1><button data-l="black" aria-pressed="true">Black</button><button data-l="dressed">With things</button><button data-l="burning">Burning</button><button id="dark">Dark chat</button><button id="copy">Copy the choice</button></div><output id="out">Click the best one in every row</output></header>
+<main>${ids.map((id) => `<section><h2>${texts.emotions[id]}</h2><div class="row">${[0, 1, 2, 3].map((n) => cell(id, n)).join("")}</div></section>`).join("")}</main>
 <script>
 const $=(id)=>document.getElementById(id)
-const chosen=()=>[...document.querySelectorAll("section")].flatMap((s)=>{const c=s.querySelector(":checked");return c?[s.querySelector("h2").textContent+": "+(c.value==="0"?"сейчас":c.value)]:[]}).join(", ")
+const chosen=()=>[...document.querySelectorAll("section")].flatMap((s)=>{const c=s.querySelector(":checked");return c?[s.querySelector("h2").textContent+": "+(c.value==="0"?"now":c.value)]:[]}).join(", ")
 document.addEventListener("change",()=>{$("out").textContent=chosen()})
 for(const b of document.querySelectorAll("[data-l]"))b.onclick=()=>{document.body.dataset.look=b.dataset.l;for(const o of document.querySelectorAll("[data-l]"))o.setAttribute("aria-pressed",o===b)}
-$("dark").onclick=()=>{$("dark").textContent=document.body.classList.toggle("dark")?"Светлый чат":"Тёмный чат"}
-$("copy").onclick=async()=>{const text=chosen();if(!text)return;try{await navigator.clipboard.writeText(text);$("copy").textContent="Скопировано"}catch{getSelection().selectAllChildren($("out"));$("copy").textContent="Нажми Cmd+C"}setTimeout(()=>{$("copy").textContent="Скопировать выбор"},1500)}
+$("dark").onclick=()=>{$("dark").textContent=document.body.classList.toggle("dark")?"Light chat":"Dark chat"}
+$("copy").onclick=async()=>{const text=chosen();if(!text)return;try{await navigator.clipboard.writeText(text);$("copy").textContent="Copied"}catch{getSelection().selectAllChildren($("out"));$("copy").textContent="Press Cmd+C"}setTimeout(()=>{$("copy").textContent="Copy the choice"},1500)}
 </script></body></html>`)
 export { EMOTIONS, LOOKS, VARIANTS, encodeGif, stickerFrames, ids, W }

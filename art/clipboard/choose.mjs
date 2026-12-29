@@ -1,8 +1,8 @@
 import { animations, CORN, FILES, GLASSES, NOTES, render, STACKS, STEP } from "./all.mjs"
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
 const LISTS = {
-  file: ["Файл", FILES], stack: ["Стопка", STACKS], note: ["Заметка", NOTES], corn: ["Попкорн", CORN],
-  glasses: ["Очки", GLASSES.slice(0, 3)], kind: ["Что в лапках", [{ title: "Файл", id: "file" }, { title: "Стопка", id: "stack" }, { title: "Заметка", id: "note" }]],
+  file: ["File", FILES], stack: ["Stack", STACKS], note: ["Note", NOTES], corn: ["Popcorn", CORN],
+  glasses: ["Glasses", GLASSES.slice(0, 3)], kind: ["What is in the paws", [{ title: "File", id: "file" }, { title: "Stack", id: "stack" }, { title: "Note", id: "note" }]],
 }
 const NEEDS = { file: ["file"], stack: ["stack", "file"], note: ["note"], item: ["kind", "file", "stack", "note"], corn: ["corn", "glasses"] }
 let light = matchMedia("(prefers-color-scheme: light)").matches
@@ -11,13 +11,13 @@ const main = document.querySelector("#main"), out = document.querySelector("#out
 const seen = new Set()
 const tell = () => {
   const lines = animations.filter((a) => chosen[a.id]?.size).map((a) => `${a.title}: ` + [...chosen[a.id]].sort().map((n) => { const pick = a.pick; const s = NEEDS[a.sprites].filter((k) => pick[k] !== undefined).map((k) => LISTS[k][1].find((x, i) => (k === "kind" ? x.id : i) === pick[k])?.title.toLowerCase()); return `${n + 1} «${a.variants[n].title}»${s.length ? ` (${s.join(", ")})` : ""}` }).join(", "))
-  out.textContent = lines.length ? lines.join("; ") : "Нажимай на то, что нравится: выбор соберётся здесь."
+  out.textContent = lines.length ? lines.join("; ") : "Click what you like: the choice is gathered here."
   return lines.join("\n")
 }
 const theme = el("button", { className: "chip" })
-const paint = () => { document.documentElement.className = light ? "" : "dark"; theme.textContent = light ? "Показать чёрного" : "Показать белого" }
+const paint = () => { document.documentElement.className = light ? "" : "dark"; theme.textContent = light ? "Show the black one" : "Show the white one" }
 theme.onclick = () => { light = !light; paint(); for (const a of animations) a.cards.forEach((c) => (c.frames = null)) }
-main.append(el("h1", { textContent: "Что оставить" }), el("p", { textContent: "По умолчанию у каждого варианта свой спрайт. Кнопками можно поставить один на все четыре." }), el("p", {}, theme))
+main.append(el("h1", { textContent: "What to keep" }), el("p", { textContent: "By default each variant has a sprite of its own. The buttons put one on all four." }), el("p", {}, theme))
 theme.style.marginTop = "10px"
 paint()
 for (const a of animations) {
@@ -27,7 +27,7 @@ for (const a of animations) {
   const sprites = el("div", { className: "sprites" })
   for (const key of NEEDS[a.sprites]) {
     const box = el("div", {}, el("span", { textContent: LISTS[key][0] }))
-    const chips = [{ title: "разные" }, ...LISTS[key][1]].map((x, i) => {
+    const chips = [{ title: "any" }, ...LISTS[key][1]].map((x, i) => {
       const value = i === 0 ? undefined : key === "kind" ? x.id : i - 1
       const chip = el("button", { className: "chip", textContent: x.title })
       chip.setAttribute("aria-pressed", i === 0)
@@ -52,7 +52,7 @@ for (const a of animations) {
   new IntersectionObserver(([e]) => (e.isIntersecting ? seen.add(a) : seen.delete(a)), { rootMargin: "100px" }).observe(section)
 }
 tell()
-document.querySelector("#copy").onclick = async (e) => { await navigator.clipboard.writeText(tell() || "Ничего не выбрано"); e.target.textContent = "Скопировано"; setTimeout(() => (e.target.textContent = "Скопировать выбор"), 1500) }
+document.querySelector("#copy").onclick = async (e) => { await navigator.clipboard.writeText(tell() || "Nothing is chosen"); e.target.textContent = "Copied"; setTimeout(() => (e.target.textContent = "Copy the choice"), 1500) }
 const DEFAULT = (n) => ({ file: n, stack: n, note: n, corn: n })
 const start = performance.now()
 function frame() {

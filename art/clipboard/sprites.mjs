@@ -11,19 +11,19 @@ export const INK = {
 export const grid = (art, light, ink = INK) => art.map((line) => [...line].map((c) => (c === "." ? null : ink[c][light ? 1 : 0])))
 
 export const FILES = [
-  { title: "Лист", art: ["xxxxx..", "xwwwgx.", "xwwwwwx", "xwgggwx", "xwwwwwx", "xwggwwx", "xwwwwwx", "xxxxxxx"] },
-  { title: "Контрастный", art: ["xxxxx..", "xuuuUx.", "xuuuuux", "xuvvvux", "xuuuuux", "xuvvuux", "xuuuuux", "xxxxxxx"] },
-  { title: "С лапкой", art: ["xxxxx..", "xwwwgx.", "xwpwpwx", "xpwwwpx", "xwwpwwx", "xwpppwx", "xwpppwx", "xxxxxxx"] },
-  { title: "С ярлыком", art: ["xxxxx..", "xwwwgx.", "xwwwwwx", "xwgggwx", "xwwwwwx", "xrrrrrx", "xrrrrrx", "xxxxxxx"] },
+  { title: "Sheet", art: ["xxxxx..", "xwwwgx.", "xwwwwwx", "xwgggwx", "xwwwwwx", "xwggwwx", "xwwwwwx", "xxxxxxx"] },
+  { title: "Contrasting", art: ["xxxxx..", "xuuuUx.", "xuuuuux", "xuvvvux", "xuuuuux", "xuvvuux", "xuuuuux", "xxxxxxx"] },
+  { title: "With a paw", art: ["xxxxx..", "xwwwgx.", "xwpwpwx", "xpwwwpx", "xwwpwwx", "xwpppwx", "xwpppwx", "xxxxxxx"] },
+  { title: "With a label", art: ["xxxxx..", "xwwwgx.", "xwwwwwx", "xwgggwx", "xwwwwwx", "xrrrrrx", "xrrrrrx", "xxxxxxx"] },
 ]
 /** In a note T is its text: a blank one has none. */
 export const NOTES = [
-  { title: "Стикер", base: "q", text: "Q", art: ["xxxxxxx", "xqqqqqx", "xqTTTqx", "xqqqqqx", "xqTTqqx", "xqqqqQx", "xqqqQx.", "xxxxx.."] },
-  { title: "Блокнот", base: "w", text: "g", art: [".g.g.g.", "xgxgxgx", "xwwwwwx", "xwTTTwx", "xwwwwwx", "xwTTwwx", "xwwwwwx", "xxxxxxx"] },
-  { title: "Свиток", base: "w", text: "g", art: [".xxxxxxx.", "xuuuuuuux", ".xwwwwwx.", ".xwTTTwx.", ".xwwwwwx.", ".xwTTwwx.", "xuuuuuuux", ".xxxxxxx."] },
-  { title: "Буква А", base: "u", text: "V", art: ["xxxxxxx", "xuuuuux", "xuuTuux", "xuTuTux", "xuTTTux", "xuTuTux", "xuuuuux", "xxxxxxx"] },
+  { title: "Sticky note", base: "q", text: "Q", art: ["xxxxxxx", "xqqqqqx", "xqTTTqx", "xqqqqqx", "xqTTqqx", "xqqqqQx", "xqqqQx.", "xxxxx.."] },
+  { title: "Notebook", base: "w", text: "g", art: [".g.g.g.", "xgxgxgx", "xwwwwwx", "xwTTTwx", "xwwwwwx", "xwTTwwx", "xwwwwwx", "xxxxxxx"] },
+  { title: "Scroll", base: "w", text: "g", art: [".xxxxxxx.", "xuuuuuuux", ".xwwwwwx.", ".xwTTTwx.", ".xwwwwwx.", ".xwTTwwx.", "xuuuuuuux", ".xxxxxxx."] },
+  { title: "Letter A", base: "u", text: "V", art: ["xxxxxxx", "xuuuuux", "xuuTuux", "xuTuTux", "xuTTTux", "xuTuTux", "xuuuuux", "xxxxxxx"] },
 ]
-export const STACKS = [{ title: "Стопка листов" }, { title: "Веером" }, { title: "Перевязанная" }, { title: "В папке" }]
+export const STACKS = [{ title: "A stack of sheets" }, { title: "A fan" }, { title: "Tied up" }, { title: "In a folder" }]
 const PILE = ["..xxxxxxx..", ".xwwwwwwwx.", ".xgggggggxx", "xwwwwwwwwwx", "xxgggggggx.", ".xwwwwwwwwx", ".xggggggggx", "..xxxxxxxx."]
 const TIED = ["...R.R...", "xxxxrxxxx", "xwwwrwwwx", "xgggrgggx", "xwwwrwwwx", "xgggrgggx", "xwwwrwwwx", "xxxxxxxxx"]
 const FOLDER = ["..xxxxxx.", "xxxwwwwwx", "xbbxgggwx", "xbbbxxxxx", "xBBBBBBBx", "xBBBBBBBx", "xBBBBBBBx", "xxxxxxxxx"]
@@ -51,17 +51,17 @@ export function stackOf(n, file, light) {
 
 /** Popcorn: `top` is where the corn begins above the container, `x` its left edge. */
 export const CORN = [
-  { title: "Красное ведро", x: 4, art: ["xrwrwrwrx", "xrwrwrwrx", ".xwrwrwx.", ".xwrwrwx.", ".xxxxxxx."] },
-  { title: "Чёрно-белое ведро", x: 4, art: ["xUwUwUwUx", "xUwUwUwUx", ".xwUwUwx.", ".xwUwUwx.", ".xxxxxxx."] },
-  { title: "Миска", x: 3, art: ["xuuuuuuuuux", "xuuupupuuux", "xuuupppuuux", ".xuuupuuux.", "..xxxxxxx.."] },
-  { title: "Пакет и газировка", x: 3, soda: true, art: ["xrwrwrx", "xrwrwrx", "xrwrwrx", "xrwrwrx", "xxxxxxx"] },
+  { title: "Red bucket", x: 4, art: ["xrwrwrwrx", "xrwrwrwrx", ".xwrwrwx.", ".xwrwrwx.", ".xxxxxxx."] },
+  { title: "Black and white bucket", x: 4, art: ["xUwUwUwUx", "xUwUwUwUx", ".xwUwUwx.", ".xwUwUwx.", ".xxxxxxx."] },
+  { title: "Bowl", x: 3, art: ["xuuuuuuuuux", "xuuupupuuux", "xuuupppuuux", ".xuuupuuux.", "..xxxxxxx.."] },
+  { title: "Bag and soda", x: 3, soda: true, art: ["xrwrwrx", "xrwrwrx", "xrwrwrx", "xrwrwrx", "xxxxxxx"] },
 ]
 export const SODA = ["...r.", "..r..", "xxxxx", "xwwwx", "xBBBx", "xwwwx", ".xxx."]
 export const GLASSES = [
-  { title: "3D-очки", art: ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."] },
-  { title: "Тёмные очки", art: ["kkkkkkkkk", "kwkk.kwkk", "kkkk.kkkk", ".kk...kk."], ink: { ...INK, k: ["#000000", "#171717"] } },
-  { title: "Без очков", art: null },
-  { title: "Без очков", art: null },
+  { title: "3D glasses", art: ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."] },
+  { title: "Dark glasses", art: ["kkkkkkkkk", "kwkk.kwkk", "kkkk.kkkk", ".kk...kk."], ink: { ...INK, k: ["#000000", "#171717"] } },
+  { title: "No glasses", art: null },
+  { title: "No glasses", art: null },
 ]
 
 export const flat = (pic, w, h) => Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, i) => pic[Math.floor((r * pic.length) / h)][Math.floor((i * pic[0].length) / w)]))

@@ -8,13 +8,13 @@ export * from "./engine.mjs"
 export const PICK = { file: 1, stack: 3, note: 0, corn: 0, glasses: 0 }
 const calm = { eyes: "open", look: [0, 0], exact: true }
 const KINDS = ["file", "stack", "note"]
-const TITLES = ["Файл", "Несколько файлов", "Текст"]
+const TITLES = ["File", "Several files", "Text"]
 const story = (id, title, stage, length, events, play, titles = TITLES) => ({ id, title, stage, length, events, kinds: KINDS, variants: titles.map((title) => ({ title, play })) })
 
 /* ---------- The cinema: the glasses and the bucket are one thing, with no headphones ---------- */
 const PAUSE = 8000, GOES = 11000, END = 14300
 const BITES = [2000, 3500, 6300, 12500]
-const film = story("film", "Кино: попкорн и очки, без наушников", [0, 0, 21, 30], 15600, [[0, "Видео на весь экран: надевает"], [1500, "Ест изредка и через разное время"], [PAUSE, "Пауза: очки на лоб"], [GOES, "Идёт дальше"], [END, "Фильм кончился: снимает"]], (s) => {
+const film = story("film", "Films: popcorn and glasses, no headphones", [0, 0, 21, 30], 15600, [[0, "A full-screen video: puts them on"], [1500, "Eats now and then, not evenly"], [PAUSE, "Pause: glasses on the forehead"], [GOES, "Goes on"], [END, "The film is over: takes them off"]], (s) => {
   const { t } = s
   const at = BITES.findLast((b) => t >= b) ?? -9999
   // Up to the mouth, under the glasses.
@@ -28,7 +28,7 @@ const film = story("film", "Кино: попкорн и очки, без нау�
   } })
   else { s.cat(calm); s.paws(REST) }
   s.t = t
-}, ["Попкорн"])
+}, ["Popcorn"])
 
 /* ---------- Copied, hidden, shown, pasted ---------- */
 const COPY = 600, HIDE = 4300, HOVER = 7000, AWAY = HOVER + 3500, PASTES = [11900, 13400, 14000, 14600]
@@ -68,9 +68,9 @@ function slams(s, k) {
   if (k < UP) { const { at, front } = carried(0, item, 1 - phase(k, OUT, UP)); return { front, at: shift(at, 0, front ? -Math.round(2 * phase(k, OUT + 80, UP)) : 0) } }
   return { front: true, at: way(k, [[DOWN, raised], [IN, [raised[0], DESK + 1], fall]]) }
 }
-const clipboard = story("clipboard", "Cmd+C, за спину, курсор, Cmd+V", [0, 0, 23, 30], 16000, [
-  [0, "Выделено"], [COPY, "Cmd+C"], [2700, "Держит в лапках"], [HIDE, "Через несколько секунд прячет за спину"], [5200, "Печатаешь как обычно"],
-  [HOVER, "Наводишь курсор: достаёт"], [AWAY, "Курсор ушёл: прячет"], [PASTES[0], "Cmd+V: достаёт сбоку и впечатывает"], [13000, "Там уже лежит следующий"], [PASTES[1], "Cmd+V Cmd+V Cmd+V"], [15300, ""],
+const clipboard = story("clipboard", "Cmd+C, behind the back, the pointer, Cmd+V", [0, 0, 23, 30], 16000, [
+  [0, "Selected"], [COPY, "Cmd+C"], [2700, "Holds it in the paws"], [HIDE, "In a few seconds hides it behind the back"], [5200, "You type as usual"],
+  [HOVER, "You point: takes it out"], [AWAY, "The pointer is gone: hides it"], [PASTES[0], "Cmd+V: takes it out at the side and stamps it in"], [13000, "The next one is already there"], [PASTES[1], "Cmd+V Cmd+V Cmd+V"], [15300, ""],
 ], (s) => {
   const { t, item } = s
   if (t < HIDE) {
@@ -103,7 +103,7 @@ const clipboard = story("clipboard", "Cmd+C, за спину, курсор, Cmd+
 /* ---------- Dropped on it and taken out of its paws ---------- */
 const DROP = 1700, LANDS = DROP + 300, TAKE = 4100, LET = 5500, AGAIN = 6500
 const mouse = (t) => way(t, [[0, [50, 18]], [1200, [12, 8]], [DROP + 200, [12, 8]], [2700, [24, 20]], [3300, [24, 20]], [3900, [10, 21]], [TAKE + 100, [10, 21]], [LET - 100, [35, 13]], [LET + 250, [35, 13]], [LET + 1000, [43, 26]]])
-const drags = story("drag", "Перетащил на котика и забрал обратно", [0, 0, 45, 30], 8000, [[0, "Тащишь на котика"], [DROP, "Отпускаешь: скопировано"], [3300, "Берёшь из лапок"], [TAKE, "Тащишь куда нужно"], [LET, "Отпускаешь"], [AGAIN, "Буфер не пустеет: край снова за спиной"]], (s) => {
+const drags = story("drag", "Dropped on the cat and taken back", [0, 0, 45, 30], 8000, [[0, "You drag onto the cat"], [DROP, "You let go: copied"], [3300, "You take it from the paws"], [TAKE, "You drag it where you need it"], [LET, "You let go"], [AGAIN, "The clipboard is not emptied: the edge is behind the back again"]], (s) => {
   const { t, item, light, kind } = s, m = mouse(t), end = heldAt(item)
   const brought = kind === "note" ? picked(light) : kind === "stack" ? twoOf(s.pick.file, light) : item
   if (kind === "note") { s.t = t - LET + 2500; page(s, Math.round(32 * phase(t, LET, LET + 350))); s.t = t } else {

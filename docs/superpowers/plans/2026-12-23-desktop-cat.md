@@ -2,62 +2,62 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** приложение для macOS, в котором котик из polycode живёт поверх всех окон, печатает вместе с пользователем и сам надевает аксессуары.
+**Goal:** an app for macOS in which the cat of polycode lives on top of all windows, types along with the user and puts on accessories by itself.
 
-**Architecture:** страница на canvas рисует котика и решает, что на нём надето. Rust слушает систему: клавиши, звук, AirPods, и хранит `config.json`. Всё, что не зависит от macOS, лежит в крейте `cat-core` и тестируется на Linux; датчики macOS стоят за трейтом `Sensors`, чтобы потом добавить Windows.
+**Architecture:** a page with a canvas draws the cat and decides what it wears. Rust listens to the system: keys, sound, AirPods, and keeps `config.json`. All that does not depend on macOS is in the crate `cat-core` and is tested on Linux; the sensors of macOS are behind the trait `Sensors`, so that Windows can be added later.
 
-**Tech Stack:** Tauri 2.13, tauri-nspanel 2.1, objc2-core-graphics / objc2-core-audio 0.3, TypeScript ~6.0.3, Vite 8, React 19 (только окно настроек), Vitest 4 (пятому нужен Node 22, на VM стоит 20).
+**Tech Stack:** Tauri 2.13, tauri-nspanel 2.1, objc2-core-graphics / objc2-core-audio 0.3, TypeScript ~6.0.3, Vite 8, React 19 (only the settings window), Vitest 4 (the fifth needs Node 22, the VM has 20).
 
-**Spec:** `CLAUDE.md` в корне проекта
+**Spec:** `CLAUDE.md` in the root of the project
 
 ## Global Constraints
 
-- Только macOS, `minimumSystemVersion` `14.2` (уточняет Задача 1). Windows сейчас не собирается, но `cat-core` и `src/` не содержат ничего от macOS.
-- Идентификатор `com.lixelv.desktop-cat`, имя `Desktop Cat`.
-- Нажатия не пишутся в файлы и журналы, сетевых запросов нет, в CSP только `'self'`.
-- Цвета котика и аксессуаров только из палитр `BLACK`/`WHITE`/`HEADPHONES` в `art/cat-art.ts`; одобренный рисунок не меняется.
-- Пороги звука: 2 с до включения, 3 с до выключения. Новый год: с 1 декабря по 10 января включительно.
-- Интерфейс на русском. Других `.md`, кроме `CLAUDE.md` и этого плана, не создавать.
-- В коммитах нет упоминаний Claude и трейлеров. Ничего не пушить.
+- macOS only, `minimumSystemVersion` `14.2` (Task 1 makes it exact). Windows is not built now, but `cat-core` and `src/` have nothing of macOS in them.
+- The identifier `com.lixelv.desktop-cat`, the name `Desktop Cat`.
+- Key presses are not written to files and logs, there are no network requests, the CSP has only `'self'`.
+- The colours of the cat and the accessories only from the palettes `BLACK`/`WHITE`/`HEADPHONES` in `art/cat-art.ts`; the approved drawing does not change.
+- The bounds of sound: 2 s before it turns on, 3 s before it turns off. New Year: from December 1 to January 10 inclusive.
+- The interface is in Russian. Create no other `.md` than `CLAUDE.md` and this plan.
+- No mention of Claude and no trailers in commits. Push nothing.
 
 ## Review Focus
 
-1. Отпускание клавиши потерялось (поле пароля, macOS отключила перехват): лапа поднимается, а не залипает. Задачи 3 и 6.
-2. Редактор сохраняет `config.json` в два приёма, и файл на миг пуст: котик остаётся в прежнем наряде, файл не перезаписывается. Задача 5.
-3. Пауза между треками или короткий звук уведомления: наушники не мигают. Задача 5.
-4. Идёт звонок, а музыка играет в другом приложении: наушники надеты. Задача 5.
-5. Внешний экран отключили, в том числе стоявший слева, с отрицательными координатами: котик на видимом экране. Задача 5.
+1. The release of a key was lost (a password field, macOS turned the tap off): the paw goes up and does not stick. Tasks 3 and 6.
+2. An editor saves `config.json` in two steps, and the file is empty for a moment: the cat keeps what it wears, the file is not overwritten. Task 5.
+3. A pause between tracks or the short sound of a notification: the headphones do not flicker. Task 5.
+4. A call is on, and music plays in another app: the headphones are worn. Task 5.
+5. An external screen was unplugged, also one at the left, with negative coordinates: the cat is on a visible screen. Task 5.
 
-## Файлы
+## Files
 
 ```
 Cargo.toml                    workspace: crates/*, src-tauri
-crates/cat-core/src/          без Tauri и macOS, тесты на Linux
-  sensors.rs                  трейт Sensors, Event, InputEvent, AudioApp
-  keycodes.rs                 код клавиши macOS → KeyboardEvent.code, модификаторы
-  airpods.rs                  модель AirPods по ModelUID
-  audio.rs                    AudioTracker: пороги и исключения
-  config.rs                   Config: разбор, проверка, значения по умолчанию
-  store.rs                    ConfigStore: последняя верная версия, запись
-  place.rs                    место окна на видимом экране
+crates/cat-core/src/          without Tauri and macOS, tests on Linux
+  sensors.rs                  the trait Sensors, Event, InputEvent, AudioApp
+  keycodes.rs                 a macOS key code → KeyboardEvent.code, modifiers
+  airpods.rs                  the AirPods model by ModelUID
+  audio.rs                    AudioTracker: bounds and exceptions
+  config.rs                   Config: parsing, checking, defaults
+  store.rs                    ConfigStore: the last good version, writing
+  place.rs                    the place of the window on a visible screen
 crates/mac-sensors/src/       lib.rs, audio.rs, bluetooth.rs, input.rs; examples/probe.rs
 src-tauri/src/                main.rs, panel.rs, tray.rs, state.rs, commands.rs
 src/cat/                      cat-art.ts, held-keys.ts, tempo.ts, brain.ts, main.ts
-src/rules.ts                  какие аксессуары надеты
+src/rules.ts                  which accessories are worn
 src/settings/                 main.tsx, settings.tsx, accessory-list.tsx
-cat.html, settings.html       две страницы Vite
-art/                          сборка GIF, берёт рисунок из src/cat/cat-art.ts
+cat.html, settings.html       two pages of Vite
+art/                          making GIFs, takes the drawing from src/cat/cat-art.ts
 ```
 
 ---
 
-### Task 1: датчики macOS и проверка на Mac
+### Task 1: the sensors of macOS and a check on the Mac
 
 **Files:**
 - Create: `Cargo.toml`, `.gitignore`, `crates/cat-core/{Cargo.toml,src/lib.rs,src/sensors.rs,src/keycodes.rs,src/airpods.rs}`, `crates/mac-sensors/{Cargo.toml,src/*.rs,examples/probe.rs}`
-- Test: `#[cfg(test)]` в `keycodes.rs` и `airpods.rs`
+- Test: `#[cfg(test)]` in `keycodes.rs` and `airpods.rs`
 
-**Interfaces, produces** (`cat_core`, всё с `serde`, `rename_all = "kebab-case"`):
+**Interfaces, produces** (`cat_core`, all with `serde`, `rename_all = "kebab-case"`):
 
 ```rust
 pub enum Event { Always, NewYear, AudioPlaying, AirpodsConnected }
@@ -66,8 +66,8 @@ pub struct AudioApp { pub bundle_id: String, pub output: bool, pub input: bool }
 pub enum InputEvent {
     KeyDown { code: &'static str, repeat: bool, meta: bool, ctrl: bool, alt: bool },
     KeyUp { code: &'static str },
-    Buttons { held: u8 },          // 1 левая, 2 правая, как PointerEvent.buttons
-    Reset,                          // отпустить всё
+    Buttons { held: u8 },          // 1 left, 2 right, as PointerEvent.buttons
+    Reset,                          // let go of everything
 }
 pub trait Sensors: Send + Sync + 'static {
     fn supported(&self) -> &'static [Event];
@@ -76,17 +76,17 @@ pub trait Sensors: Send + Sync + 'static {
     fn input_allowed(&self) -> bool;
     fn request_input(&self);
     fn secure_input(&self) -> bool;
-    /// false, если разрешения нет
+    /// false if there is no permission
     fn start_input(&self, on: Box<dyn Fn(InputEvent) + Send>) -> bool;
 }
 pub fn code_of(keycode: u16) -> Option<&'static str>;
 pub struct Modifiers;               // fn changed(&mut self, keycode: u16, flags: u64) -> Option<InputEvent>
 pub fn is_airpods(model_uid: &str) -> bool;
 ```
-`mac_sensors::MacSensors` реализует `Sensors`.
+`mac_sensors::MacSensors` implements `Sensors`.
 
-- [ ] **Step 1:** `git init`, первый коммит с `CLAUDE.md`, `art/`, планом. Поставить Rust через rustup, `rustup target add aarch64-apple-darwin`.
-- [ ] **Step 2: падающие тесты**
+- [ ] **Step 1:** `git init`, the first commit with `CLAUDE.md`, `art/` and the plan. Install Rust through rustup, `rustup target add aarch64-apple-darwin`.
+- [ ] **Step 2: failing tests**
 
 ```rust
 #[test] fn keys_have_browser_codes() {
@@ -95,7 +95,7 @@ pub fn is_airpods(model_uid: &str) -> bool;
     assert_eq!(code_of(51), Some("Backspace")); assert_eq!(code_of(55), Some("MetaLeft"));
     assert_eq!(code_of(999), None);
 }
-// Обе Shift зажаты: флаг остаётся, пока не отпущена вторая.
+// Both Shift keys are held: the flag stays until the second is let go.
 #[test] fn a_modifier_goes_up_while_its_twin_is_held() {
     const SHIFT: u64 = 0x20000; let mut m = Modifiers::default();
     assert!(matches!(m.changed(56, SHIFT), Some(InputEvent::KeyDown { code: "ShiftLeft", .. })));
@@ -109,43 +109,43 @@ pub fn is_airpods(model_uid: &str) -> bool;
 }
 ```
 
-- [ ] **Step 3:** `cargo test -p cat-core`, ожидается FAIL (функций нет).
-- [ ] **Step 4:** реализовать `cat-core`. Полная раскладка ANSI из `HIToolbox/Events.h`. Модели AirPods: `2002 200f 2013 200e 2014 2024 2019 201b 2027`, производитель `4c`. По источникам подтверждены только `2014` и `2024`, остальные по памяти: сверить с Step 7.
-- [ ] **Step 5:** `cargo test -p cat-core`, ожидается PASS.
-- [ ] **Step 6:** реализовать `mac-sensors`:
-  - звук: `kAudioHardwarePropertyProcessObjectList`, для каждого `kAudioProcessPropertyBundleID`, `…IsRunningOutput`, `…IsRunningInput`; ошибка чтения одного процесса пропускает его;
-  - AirPods: `kAudioHardwarePropertyDevices`, транспорт `Bluetooth` или `BluetoothLE`, затем `is_airpods(kAudioDevicePropertyModelUID)`;
-  - ввод: `CGEvent::tap_create` с `ListenOnly` в своём потоке с `CFRunLoop`; `KeyDown`, `KeyUp`, `FlagsChanged`, нажатия и отпускания левой и правой кнопки. На `TapDisabledByTimeout`/`…ByUserInput` включить перехват снова и послать `Reset`;
-  - `secure_input`: `IsSecureEventInputEnabled` из Carbon; разрешение: `CGPreflightListenEventAccess`, `CGRequestListenEventAccess`.
-  - `examples/probe.rs` 60 секунд раз в секунду печатает версию macOS, приложения со звуком (output/input), все Bluetooth-устройства с `ModelUID`, а из ввода только число нажатий, без самих клавиш.
-- [ ] **Step 7:** `cargo check -p mac-sensors --examples --target aarch64-apple-darwin`, ожидается без ошибок. Коммит `sensors: keys, audio and AirPods on macOS`.
-- [ ] **Step 8, на Mac пользователя:** клонировать репозиторий с VM по SSH, `cargo run -p mac-sensors --example probe`. Пользователь включает YouTube, ставит паузу, звонит, получает уведомление, подключает AirPods. **Ожидается:** YouTube это `output` без `input`; звонок это оба; запрос на запись звука не появился; `ModelUID` AirPods имеет вид `<модель> 4c` и модель есть в списке.
+- [ ] **Step 3:** `cargo test -p cat-core`, FAIL is expected (the functions are not there).
+- [ ] **Step 4:** implement `cat-core`. The full ANSI layout from `HIToolbox/Events.h`. AirPods models: `2002 200f 2013 200e 2014 2024 2019 201b 2027`, the maker `4c`. Only `2014` and `2024` are confirmed by sources, the others are from memory: compare with Step 7.
+- [ ] **Step 5:** `cargo test -p cat-core`, PASS is expected.
+- [ ] **Step 6:** implement `mac-sensors`:
+  - sound: `kAudioHardwarePropertyProcessObjectList`, for each `kAudioProcessPropertyBundleID`, `…IsRunningOutput`, `…IsRunningInput`; an error in reading one process skips it;
+  - AirPods: `kAudioHardwarePropertyDevices`, the transport `Bluetooth` or `BluetoothLE`, then `is_airpods(kAudioDevicePropertyModelUID)`;
+  - input: `CGEvent::tap_create` with `ListenOnly` in a thread of its own with a `CFRunLoop`; `KeyDown`, `KeyUp`, `FlagsChanged`, presses and releases of the left and the right button. On `TapDisabledByTimeout`/`…ByUserInput` turn the tap on again and send `Reset`;
+  - `secure_input`: `IsSecureEventInputEnabled` of Carbon; the permission: `CGPreflightListenEventAccess`, `CGRequestListenEventAccess`.
+  - `examples/probe.rs` prints once a second for 60 seconds the version of macOS, the apps with sound (output/input), all Bluetooth devices with `ModelUID`, and of the input only the number of presses, without the keys themselves.
+- [ ] **Step 7:** `cargo check -p mac-sensors --examples --target aarch64-apple-darwin`, no errors are expected. Commit `sensors: keys, audio and AirPods on macOS`.
+- [ ] **Step 8, on the user's Mac:** clone the repository from the VM over SSH, `cargo run -p mac-sensors --example probe`. The user turns on YouTube, pauses it, makes a call, gets a notification, connects AirPods. **Expected:** YouTube is `output` without `input`; a call is both; no request to record sound appeared; the `ModelUID` of AirPods looks like `<model> 4c`, and the model is in the list.
 
-**Стоп:** если звук не виден, macOS просит запись звука или AirPods не отличить, остановиться и принести пользователю варианты. Результаты записать в `CLAUDE.md`.
+**Stop:** if sound is not seen, macOS asks for recording sound or AirPods cannot be told, stop and bring the user options. Write the results into `CLAUDE.md`.
 
 ---
 
-### Task 2: окно поверх всего и постоянная подпись
+### Task 2: a window on top of everything and a lasting signature
 
 **Files:** Create `package.json`, `vite.config.ts`, `tsconfig.json`, `cat.html`, `src/cat/main.ts`, `src-tauri/{Cargo.toml,build.rs,tauri.conf.json,capabilities/cat.json,icons/}`, `src-tauri/src/{main.rs,panel.rs}`
 
-**Interfaces, produces:** `panel::open(app: &AppHandle) -> tauri::Result<()>` (окно с меткой `"cat"`, 88×124 точки, клетка 4 точки); `panel::set_click_through(app: &AppHandle, on: bool)`.
+**Interfaces, produces:** `panel::open(app: &AppHandle) -> tauri::Result<()>` (a window with the label `"cat"`, 88×124 points, a cell of 4 points); `panel::set_click_through(app: &AppHandle, on: bool)`.
 
-- [ ] **Step 1:** страница рисует `drawCat` из `art/cat-art.ts` в позе `idle` без анимации, фон прозрачный.
-- [ ] **Step 2:** `panel::open` через `PanelBuilder`: `level(PanelLevel::ScreenSaver)`, `StyleMask::empty().borderless().nonactivating_panel()`, `CollectionBehavior::new().can_join_all_spaces().full_screen_auxiliary().stationary().ignores_cycle()`, `transparent(true)`, `has_shadow(false)`, `hides_on_deactivate(false)`, `no_activate(true)`; окну `accept_first_mouse(true)` и отключить background throttling. Политика приложения `Accessory`. В `tauri.conf.json` `macOSPrivateApi: true`.
-- [ ] **Step 3:** `npm run build` и `cargo check -p desktop-cat --target aarch64-apple-darwin` проходят. Если на Linux мешает сборка C-кода зависимостей, задать `CC_aarch64_apple_darwin=true AR_aarch64_apple_darwin=true` (для `check` объектные файлы не нужны). Коммит `window: the cat above everything`.
-- [ ] **Step 4, на Mac:** в «Связке ключей» создать самоподписанный сертификат для подписи кода `desktop-cat`, собрать `APPLE_SIGNING_IDENTITY=desktop-cat npm run tauri build`, запустить `.app`. **Ожидается:** котик виден над полноэкранным Safari и на всех рабочих столах, фон прозрачный, фокус у прежнего окна остаётся, иконки в Dock нет.
-- [ ] **Step 5, на Mac:** выдать «Мониторинг ввода», изменить любую строку, пересобрать. **Ожидается:** `CGPreflightListenEventAccess` по-прежнему `true` (временно вывести в консоль).
+- [ ] **Step 1:** the page draws `drawCat` from `art/cat-art.ts` in the pose `idle` without animation, the background is transparent.
+- [ ] **Step 2:** `panel::open` through `PanelBuilder`: `level(PanelLevel::ScreenSaver)`, `StyleMask::empty().borderless().nonactivating_panel()`, `CollectionBehavior::new().can_join_all_spaces().full_screen_auxiliary().stationary().ignores_cycle()`, `transparent(true)`, `has_shadow(false)`, `hides_on_deactivate(false)`, `no_activate(true)`; for the window `accept_first_mouse(true)`, and turn off background throttling. The policy of the app is `Accessory`. In `tauri.conf.json` `macOSPrivateApi: true`.
+- [ ] **Step 3:** `npm run build` and `cargo check -p desktop-cat --target aarch64-apple-darwin` pass. If building the C code of dependencies is in the way on Linux, set `CC_aarch64_apple_darwin=true AR_aarch64_apple_darwin=true` (`check` needs no object files). Commit `window: the cat above everything`.
+- [ ] **Step 4, on the Mac:** make a self-signed certificate for code signing `desktop-cat` in Keychain Access, build `APPLE_SIGNING_IDENTITY=desktop-cat npm run tauri build`, start the `.app`. **Expected:** the cat is seen over a full-screen Safari and on all desktops, the background is transparent, the focus stays with the window that had it, there is no icon in the Dock.
+- [ ] **Step 5, on the Mac:** give Input Monitoring, change any line, build again. **Expected:** `CGPreflightListenEventAccess` is still `true` (print it to the console for the time being).
 
-**Стоп:** если Step 4 не выполняется, вернуться к пользователю. Если не выполняется Step 5, записать в `CLAUDE.md` и продолжать: разрешение придётся выдавать после каждого обновления.
+**Stop:** if Step 4 does not hold, go back to the user. If Step 5 does not hold, write it into `CLAUDE.md` and go on: the permission will have to be given after every update.
 
 ---
 
-### Task 3: котик и его поведение
+### Task 3: the cat and its behaviour
 
 **Files:**
-- Create: `src/cat/{cat-art,held-keys,tempo,brain}.ts`; `art/cat-art.ts` переезжает в `src/cat/`, пути в `art/frames.mjs` и `art/render.py` поправить
-- Test: `src/cat/{cat-art,held-keys,tempo,brain}.test.ts` (первые три перенести из polycode)
+- Create: `src/cat/{cat-art,held-keys,tempo,brain}.ts`; `art/cat-art.ts` moves to `src/cat/`, correct the paths in `art/frames.mjs` and `art/render.py`
+- Test: `src/cat/{cat-art,held-keys,tempo,brain}.test.ts` (move the first three from polycode)
 
 **Interfaces, produces:**
 
@@ -155,18 +155,18 @@ type InputEvent = { kind: "key-down"; code: string; repeat: boolean; meta: boole
   | { kind: "key-up"; code: string } | { kind: "buttons"; held: number } | { kind: "reset" }
 createBrain(now: number): {
   input(e: InputEvent, now: number): void
-  pointer(dx: number, dy: number, now: number): void   // от середины морды, в точках
-  tick(now: number): void                               // раз в 100 мс
+  pointer(dx: number, dy: number, now: number): void   // from the middle of the face, in points
+  tick(now: number): void                               // once in 100 ms
   view(now: number, wear: Accessory[], light: boolean): CatView
 }
 ```
 
-- [ ] **Step 1: падающие тесты** в `cat-art.test.ts`, вместе с перенесёнными:
+- [ ] **Step 1: failing tests** in `cat-art.test.ts`, together with those that were moved:
 
 ```ts
 test("an ear moves only when a button holds it", () => {
   const top = (t: number) => JSON.stringify([...drawn({ tick: t })].filter(([at]) => Number(at.split(",")[1]) <= 11))
-  // В тик 53 котик моргает, но это ниже ушек.
+  // In tick 53 the cat blinks, but that is below the ears.
   expect(new Set(Array.from({ length: 140 }, (_, t) => top(t))).size).toBe(1)
 })
 test("a cup goes down one cell with its ear, on its side only", () => {
@@ -182,7 +182,7 @@ test("every accessory stays on the canvas in every state", () => {
 })
 ```
 
-- [ ] **Step 2: падающие тесты** в `brain.test.ts` (`key(code)` это `key-down` без модификаторов):
+- [ ] **Step 2: failing tests** in `brain.test.ts` (`key(code)` is a `key-down` without modifiers):
 
 ```ts
 test("a lost key release does not leave the paw down", () => {
@@ -207,17 +207,17 @@ test("mouse buttons hold the ears", () => {
 })
 ```
 
-- [ ] **Step 3:** `npx vitest run`, ожидается FAIL.
-- [ ] **Step 4:** перенести код. Из `cat-art.ts` убрать `mood`, `lift` и всё, что нужно только им. `brain.ts` это логика `polycode/frontend/src/components/cat.tsx` без DOM. Печатью считаются буквы, цифры, знаки, `Space`, `Enter`, `Backspace`, `Tab` без Ctrl, Alt и Cmd, по `code`.
-- [ ] **Step 5:** `npx vitest run` и `npx tsc -b`, ожидается PASS. Пересобрать GIF, `headphones.png` и `small.png` должны совпасть с одобренными попиксельно. Коммит `cat: drawing and behaviour`.
+- [ ] **Step 3:** `npx vitest run`, FAIL is expected.
+- [ ] **Step 4:** move the code. Take `mood`, `lift` and all that only they need out of `cat-art.ts`. `brain.ts` is the logic of `polycode/frontend/src/components/cat.tsx` without the DOM. Typing is letters, digits, signs, `Space`, `Enter`, `Backspace`, `Tab` without Ctrl, Alt and Cmd, by `code`.
+- [ ] **Step 5:** `npx vitest run` and `npx tsc -b`, PASS is expected. Make the GIFs again, `headphones.png` and `small.png` must be the same as the approved ones pixel by pixel. Commit `cat: drawing and behaviour`.
 
 ---
 
-### Task 4: правила аксессуаров
+### Task 4: the rules of accessories
 
 **Files:** Create `src/rules.ts`; Test `src/rules.test.ts`
 
-**Interfaces, produces** (поля как в `config.json`):
+**Interfaces, produces** (the fields as in `config.json`):
 
 ```ts
 type EventId = "always" | "new-year" | "audio-playing" | "airpods-connected"
@@ -226,12 +226,12 @@ type AccessoryId = "airpods" | "headphones" | "santa-hat" | "none" | "crown"
 interface AccessoryRule { id: AccessoryId; parts: Part[]; when: EventId[]; style?: "max" | "mono" }
 interface Config { color: "system" | "black" | "white"; clickThrough: boolean; audio: { ignore: string[] }; accessories: AccessoryRule[] }
 interface AppState { config: Config; configError: string | null; events: EventId[]; supported: EventId[]; inputAllowed: boolean; playingApps: string[] }
-activeEvents(system: EventId[], date: Date): Set<EventId>        // добавляет always и new-year
-worn(rules: AccessoryRule[], active: Set<EventId>): AccessoryId[]  // без "none"
-drawnAs(rules: AccessoryRule[], ids: AccessoryId[]): Accessory[]   // headphones → headphones-<style>, по умолчанию max
+activeEvents(system: EventId[], date: Date): Set<EventId>        // adds always and new-year
+worn(rules: AccessoryRule[], active: Set<EventId>): AccessoryId[]  // without "none"
+drawnAs(rules: AccessoryRule[], ids: AccessoryId[]): Accessory[]   // headphones → headphones-<style>, max by default
 ```
 
-- [ ] **Step 1: падающие тесты** (`rules` это список по умолчанию из спецификации):
+- [ ] **Step 1: failing tests** (`rules` is the default list of the spec):
 
 ```ts
 const wear = (system: EventId[], date = "2026-12-20", list = rules) => worn(list, activeEvents(system, new Date(date + "T12:00")))
@@ -255,36 +255,36 @@ test("an accessory without conditions is never worn", () => {
 })
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** реализовать. **Step 4:** `npx vitest run`, PASS. **Step 5:** коммит `rules: what the cat wears`.
+- [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** `npx vitest run`, PASS. **Step 5:** commit `rules: what the cat wears`.
 
 ---
 
-### Task 5: config.json, звук и место окна
+### Task 5: config.json, sound and the place of the window
 
-**Files:** Create `crates/cat-core/src/{audio,config,store,place}.rs`, тесты там же
+**Files:** Create `crates/cat-core/src/{audio,config,store,place}.rs`, the tests are there too
 
 **Interfaces, produces:**
 
 ```rust
 impl AudioTracker { pub fn update(&mut self, apps: &[AudioApp], ignore: &[String], now: Duration) -> bool }
-pub struct Config { … }                       // те же поля, что Config в Task 4; serde camelCase, deny_unknown_fields
-impl Config { pub fn parse(text: &str) -> Result<Config, String>; }   // Default = список из спецификации
+pub struct Config { … }                       // the same fields as Config in Task 4; serde camelCase, deny_unknown_fields
+impl Config { pub fn parse(text: &str) -> Result<Config, String>; }   // Default = the list of the spec
 impl ConfigStore {
-    pub fn open(path: PathBuf) -> ConfigStore;                         // нет файла: создаёт со значениями по умолчанию
+    pub fn open(path: PathBuf) -> ConfigStore;                         // no file: makes one with the defaults
     pub fn config(&self) -> &Config;  pub fn error(&self) -> Option<&str>;
-    pub fn reload(&mut self) -> bool;                                  // true, если что-то изменилось
-    pub fn save(&mut self, config: Config) -> Result<(), String>;      // временный файл и rename
+    pub fn reload(&mut self) -> bool;                                  // true if something has changed
+    pub fn save(&mut self, config: Config) -> Result<(), String>;      // a temporary file and rename
 }
 pub struct Rect { pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
 pub fn visible_place(saved: Option<(f64, f64)>, size: (f64, f64), screens: &[Rect]) -> (f64, f64);
 ```
 
-- [ ] **Step 1: падающие тесты**
+- [ ] **Step 1: failing tests**
 
 ```rust
-// m музыка (output), c звонок (output + input), x приложение из ignore.
-// plays: (с какой секунды, что звучит); heard: (секунда, ответ update); шаг опроса 0.5 с.
-fn check(plays: &[(f64, &str)], heard: &[(f64, bool)]) { /* прогнать трекер и сравнить assert_eq! */ }
+// m music (output), c a call (output + input), x an app from ignore.
+// plays: (from which second, what sounds); heard: (second, the answer of update); a poll every 0.5 s.
+fn check(plays: &[(f64, &str)], heard: &[(f64, bool)]) { /* run the tracker and compare with assert_eq! */ }
 #[test] fn a_notification_is_too_short()     { check(&[(0., "m"), (1.5, "")], &[(1., false), (2., false), (5., false)]); }
 #[test] fn a_gap_between_tracks_is_nothing() { check(&[(0., "m"), (5., ""), (7.5, "m")], &[(1.5, false), (2., true), (7., true), (9., true)]); }
 #[test] fn it_ends_after_three_seconds()     { check(&[(0., "m"), (5., "")], &[(7.5, true), (8., false)]); }
@@ -296,12 +296,12 @@ fn check(plays: &[(f64, &str)], heard: &[(f64, bool)]) { /* прогнать т�
 ```rust
 #[test] fn the_default_round_trips() { let c = Config::default(); assert_eq!(Config::parse(&serde_json::to_string(&c).unwrap()).unwrap(), c); }
 #[test] fn bad_files_say_what_is_wrong() {
-    // без none; none с другим условием; airpods дважды; неизвестное событие "birthday"
-    // → Err, и в тексте есть "none", "none", "airpods", "birthday" соответственно
+    // without none; none with another condition; airpods twice; an unknown event "birthday"
+    // → Err, and the text has "none", "none", "airpods", "birthday" respectively
 }
 #[test] fn a_half_written_file_changes_nothing() {
-    // записать "" и "{\"color\":" → reload() держит прежний config(), error() is Some, файл на диске не тронут, save() → Err
-    // записать верный файл → error() is None, config() новый
+    // write "" and "{\"color\":" → reload() keeps the former config(), error() is Some, the file on the disk is untouched, save() → Err
+    // write a good file → error() is None, config() is new
 }
 #[test] fn the_cat_comes_back_to_a_screen() {
     let main = Rect { x: 0., y: 0., w: 1440., h: 900. }; let left = Rect { x: -1920., y: 0., w: 1920., h: 1080. };
@@ -309,54 +309,54 @@ fn check(plays: &[(f64, &str)], heard: &[(f64, bool)]) { /* прогнать т�
     assert_eq!(visible_place(Some((-500., 300.)), size, &[main, left]), (-500., 300.));
     assert_eq!(visible_place(Some((-500., 300.)), size, &[main]), (0., 300.));
     assert_eq!(visible_place(Some((1400., 880.)), size, &[main]), (1352., 776.));
-    assert_eq!(visible_place(None, size, &[main]), (1328., 752.));   // правый нижний угол, отступ 24
+    assert_eq!(visible_place(None, size, &[main]), (1328., 752.));   // the lower right corner, 24 away from the edges
 }
 ```
-(`Rect` это `Copy`.)
+(`Rect` is `Copy`.)
 
-- [ ] **Step 2:** `cargo test -p cat-core`, FAIL. **Step 3:** реализовать. **Step 4:** PASS. **Step 5:** коммит `core: config, audio and place`.
+- [ ] **Step 2:** `cargo test -p cat-core`, FAIL. **Step 3:** implement. **Step 4:** PASS. **Step 5:** commit `core: config, audio and place`.
 
 ---
 
-### Task 6: живой котик
+### Task 6: a live cat
 
 **Files:** Create `src-tauri/src/{state,commands}.rs`; Modify `src-tauri/src/{main,panel}.rs`, `src/cat/main.ts`
 
 **Interfaces:**
 - Consumes: `Sensors`, `AudioTracker`, `ConfigStore`, `visible_place`, `createBrain`, `activeEvents`, `worn`, `drawnAs`.
-- Produces: события Tauri `state` (`AppState`), `input` (`InputEvent`, только окну `cat`), `pointer` (`{dx, dy}`); команды `get_state() -> AppState`, `save_config(config) -> Result<(), String>`, `request_input()`.
+- Produces: the Tauri events `state` (`AppState`), `input` (`InputEvent`, only to the window `cat`), `pointer` (`{dx, dy}`); the commands `get_state() -> AppState`, `save_config(config) -> Result<(), String>`, `request_input()`.
 
-- [ ] **Step 1:** `state.rs`: поток раз в секунду опрашивает звук, AirPods, разрешение и `secure_input` и шлёт `state`, только если он изменился. Пока `secure_input` истинно, один раз послать `Reset`. Как только разрешение появилось, запустить перехват без перезапуска приложения. Папку с `config.json` смотрит `notify` с задержкой 200 мс.
-- [ ] **Step 2:** указатель: раз в 100 мс `NSEvent::mouseLocation` относительно рамки панели, событие только при движении. Середина морды это 39 % ширины и 50 % высоты.
-- [ ] **Step 3:** место окна хранится в `window.json` рядом с `config.json`, запись через 500 мс после конца перетаскивания; при запуске и когда список экранов изменился (сверять в том же посекундном опросе) вызвать `visible_place`.
-- [ ] **Step 4:** `main.ts`: рисовать сразу на каждое нажатие и по тику 100 мс; наряд пересчитывать каждый тик через `activeEvents(state.events, new Date())`, чтобы шапка появилась в полночь; `light` по `color` и `prefers-color-scheme`; `pointerdown` вызывает `startDragging()`.
-- [ ] **Step 5:** `npx vitest run`, `npx tsc -b`, `cargo test -p cat-core`, `cargo check` как в Task 2. Коммит `app: the cat reacts to the system`.
-- [ ] **Step 6, на Mac:** печать в другом приложении двигает лапы; зажать клавишу и перейти в поле пароля, лапа поднимается; YouTube надевает наушники через 2 с; AirPods надеваются без музыки; перетаскивание переживает перезапуск.
+- [ ] **Step 1:** `state.rs`: once a second a thread polls sound, AirPods, the permission and `secure_input` and sends `state` only if it has changed. While `secure_input` is true, send `Reset` once. As soon as the permission is there, start the tap without restarting the app. `notify` watches the folder of `config.json` with a delay of 200 ms.
+- [ ] **Step 2:** the pointer: once in 100 ms `NSEvent::mouseLocation` relative to the frame of the panel, an event only when it moves. The middle of the face is at 39 % of the width and 50 % of the height.
+- [ ] **Step 3:** the place of the window is kept in `window.json` beside `config.json`, written 500 ms after the end of a drag; at the start and when the list of screens has changed (compare in the same poll of every second) call `visible_place`.
+- [ ] **Step 4:** `main.ts`: draw at once on every press and on a tick of 100 ms; work out what is worn on every tick through `activeEvents(state.events, new Date())`, so that the hat appears at midnight; `light` by `color` and `prefers-color-scheme`; `pointerdown` calls `startDragging()`.
+- [ ] **Step 5:** `npx vitest run`, `npx tsc -b`, `cargo test -p cat-core`, `cargo check` as in Task 2. Commit `app: the cat reacts to the system`.
+- [ ] **Step 6, on the Mac:** typing in another app moves the paws; hold a key and go to a password field, the paw goes up; YouTube puts on the headphones after 2 s; AirPods are put on without music; the dragged place survives a restart.
 
 ---
 
-### Task 7: меню и настройки
+### Task 7: the menu and the settings
 
 **Files:** Create `settings.html`, `src/settings/*.tsx`, `src/settings/edit.ts`, `src-tauri/src/tray.rs`; Test `src/settings/edit.test.ts`
 
-**Interfaces, produces:** `move(rules, from, to)`, `toggleEvent(rules, id, event)`, `setStyle(rules, style)`, `setIgnored(config, bundleId, on)`; все возвращают новую копию.
+**Interfaces, produces:** `move(rules, from, to)`, `toggleEvent(rules, id, event)`, `setStyle(rules, style)`, `setIgnored(config, bundleId, on)`; all return a new copy.
 
-- [ ] **Step 1: падающие тесты:** `move` ставит корону первой и сохраняет порядок остальных; `toggleEvent` добавляет и убирает событие, а для `none` возвращает список без изменений; `setIgnored` не создаёт дублей.
-- [ ] **Step 2:** FAIL, реализовать, PASS.
-- [ ] **Step 3:** окно настроек 480×640, метка `settings`:
-  - список аксессуаров: перетаскивание мышью и кнопки «выше/ниже», условия галочками (только из `supported`), у наушников выбор «AirPods Max» или «Минимализм», метка «надето», всё ниже «Ничего» серое;
-  - цвет «Как в системе / Чёрный / Белый», «Пропускать клики»;
-  - звук: играющие сейчас приложения с кнопкой «Не считать музыкой» и список исключений;
-  - без разрешения строка «Котик не видит клавиши» и кнопка «Разрешить», которая вызывает `request_input` и открывает `x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent`;
-  - при `configError` его текст, а управление отключено, чтобы не перезаписать файл.
-- [ ] **Step 4:** меню у часов: «Настройки…», «Пропускать клики» с галочкой (пишет `clickThrough` в `config.json`), «Выход».
-- [ ] **Step 5:** проверить страницу в Chromium с подставленным `get_state`, снимки светлой и тёмной темы; тесты и проверки типов проходят. Коммит `settings: order, conditions, colour`.
+- [ ] **Step 1: failing tests:** `move` puts the crown first and keeps the order of the others; `toggleEvent` adds and removes an event, and for `none` returns the list unchanged; `setIgnored` makes no doubles.
+- [ ] **Step 2:** FAIL, implement, PASS.
+- [ ] **Step 3:** the settings window 480×640, the label `settings`:
+  - the list of accessories: dragging with the mouse and the buttons "up/down", conditions as checkboxes (only from `supported`), for headphones the choice "AirPods Max" or "Minimal", the mark "worn", all below "Nothing" is grey;
+  - the colour "As in the system / Black / White", "Let clicks through";
+  - sound: the apps that play now with the button "Not music", and the list of exceptions;
+  - without the permission the row "The cat does not see the keys" and the button "Allow", which calls `request_input` and opens `x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent`;
+  - with `configError` its text, and the controls are off, so as not to overwrite the file.
+- [ ] **Step 4:** the menu by the clock: "Settings…", "Let clicks through" with a check mark (writes `clickThrough` to `config.json`), "Quit".
+- [ ] **Step 5:** check the page in Chromium with a made-up `get_state`, screenshots of the light and the dark theme; the tests and the type checks pass. Commit `settings: order, conditions, colour`.
 
 ---
 
-### Task 8: приёмка на Mac
+### Task 8: acceptance on the Mac
 
-- [ ] **Step 1:** пройти список «Готово, когда» из спецификации, каждый пункт отметить результатом. Декабрь проверять как есть, июнь сменой даты системы.
-- [ ] **Step 2:** правка `config.json` руками видна сразу; файл с ошибкой не меняет котика и не перезаписывается.
-- [ ] **Step 3:** процессор в «Мониторинге системы» за минуту покоя: вместе с процессом WebKit до 2 % одного ядра. Если больше, рисовать кадр только при изменении.
-- [ ] **Step 4:** обновить `CLAUDE.md` проекта (устройство, команды, что узнали на Mac) и строку в `/root/projects/CLAUDE.md`. Коммит `docs: how it works and how to build`.
+- [ ] **Step 1:** go through the list "Done when" of the spec, mark every point with its result. Check December as it is, June by changing the date of the system.
+- [ ] **Step 2:** an edit of `config.json` by hand is seen at once; a file with a mistake does not change the cat and is not overwritten.
+- [ ] **Step 3:** the processor in Activity Monitor during a minute at rest: together with the process of WebKit up to 2 % of one core. If it is more, draw a frame only when it has changed.
+- [ ] **Step 4:** update `CLAUDE.md` of the project (the layout, the commands, what was learned on the Mac) and the line in `/root/projects/CLAUDE.md`. Commit `docs: how it works and how to build`.

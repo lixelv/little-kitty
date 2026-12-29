@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LittleKitty: выбор анимаций</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LittleKitty: choosing animations</title>
 <style>
 :root{--bg:#fff;--ink:#171717;--dim:#666;--line:#e5e5e5;--stage:#e9e9ee}
 .dark{--bg:#0a0a0a;--ink:#ededed;--dim:#a1a1a1;--line:#2e2e2e;--stage:#26262b}
@@ -15,57 +15,314 @@ main{max-width:1080px;margin:auto;padding:24px 16px 140px}h1{font-size:26px;marg
 .chip{padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 footer{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line)}footer div{max-width:1080px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center}footer output{flex:1;max-height:66px;overflow:auto;font-size:13px}
 button:focus-visible{outline:2px solid #3291ff;outline-offset:2px}
-</style></head><body><main id="main"></main><footer><div><output id="out"></output><button class="chip" id="copy">Скопировать выбор</button></div></footer>
-<script type="module">// ../../src/cat/burning.ts
-/** Embers, smoke and eyes of fire, dark to bright; the two cold ways have none of it. On white fur the brightest is the deepest. */
-const RED$1 = [
-	"#da2f35",
-	"#ee5a1c",
-	"#ff990a",
-	"#f5d90a"
-];
-const BLUE$1 = {
-	dark: [
-		"#0070f3",
-		"#3291ff",
-		"#52a8ff",
-		"#ffffff"
+</style></head><body><main id="main"></main><footer><div><output id="out"></output><button class="chip" id="copy">Copy the choice</button></div></footer>
+<script type="module">// ../../src/cat/midnight.ts
+const DIGITS = [
+	[
+		".xxx.",
+		"xx.xx",
+		"xx.xx",
+		"xx.xx",
+		"xx.xx",
+		"xx.xx",
+		".xxx."
 	],
-	light: [
-		"#99ceff",
-		"#52a8ff",
-		"#3291ff",
-		"#0070f3"
+	[
+		"..xx.",
+		".xxx.",
+		"..xx.",
+		"..xx.",
+		"..xx.",
+		"..xx.",
+		".xxxx"
+	],
+	[
+		".xxx.",
+		"xx.xx",
+		"...xx",
+		"..xx.",
+		".xx..",
+		"xx...",
+		"xxxxx"
+	],
+	[
+		".xxx.",
+		"xx.xx",
+		"...xx",
+		"..xx.",
+		"...xx",
+		"xx.xx",
+		".xxx."
+	],
+	[
+		"...xx",
+		"..xxx",
+		".x.xx",
+		"x..xx",
+		"xxxxx",
+		"...xx",
+		"...xx"
+	],
+	[
+		"xxxxx",
+		"xx...",
+		"xxxx.",
+		"...xx",
+		"...xx",
+		"xx.xx",
+		".xxx."
+	],
+	[
+		".xxx.",
+		"xx...",
+		"xxxx.",
+		"xx.xx",
+		"xx.xx",
+		"xx.xx",
+		".xxx."
+	],
+	[
+		"xxxxx",
+		"...xx",
+		"..xx.",
+		"..xx.",
+		".xx..",
+		".xx..",
+		".xx.."
+	],
+	[
+		".xxx.",
+		"xx.xx",
+		"xx.xx",
+		".xxx.",
+		"xx.xx",
+		"xx.xx",
+		".xxx."
+	],
+	[
+		".xxx.",
+		"xx.xx",
+		"xx.xx",
+		".xxxx",
+		"...xx",
+		"...xx",
+		".xxx."
 	]
-};
-const embersOf = (kind, light) => kind === "red" ? RED$1 : kind === "blue" ? BLUE$1[light ? "light" : "dark"] : null;
+];
+/** On the black cat and on the white one. */
+const COUNTING = ["#f5d90a", "#da2f35"];
+/** The middle of the head. */
+const MIDDLE = 8;
+/** When each goes off, where, how far it flies, and its two colours. */
+const SHELLS = [
+	[
+		600,
+		17,
+		7,
+		6,
+		["#ff6166", "#f5d90a"]
+	],
+	[
+		1400,
+		3,
+		5,
+		5,
+		["#3291ff", "#99ceff"]
+	],
+	[
+		2300,
+		11,
+		4,
+		6,
+		["#f5d90a", "#ff990a"]
+	],
+	[
+		3300,
+		19,
+		12,
+		5,
+		["#62c073", "#f5d90a"]
+	],
+	[
+		4100,
+		2,
+		9,
+		5,
+		["#f75f8f", "#ff6166"]
+	],
+	[
+		5e3,
+		14,
+		5,
+		7,
+		["#3291ff", "#62c073"]
+	],
+	[
+		6100,
+		5,
+		4,
+		5,
+		["#ff990a", "#f5d90a"]
+	],
+	[
+		6900,
+		18,
+		9,
+		6,
+		["#f75f8f", "#99ceff"]
+	],
+	[
+		8e3,
+		10,
+		3,
+		6,
+		["#62c073", "#99ceff"]
+	],
+	[
+		9100,
+		3,
+		7,
+		5,
+		["#ff6166", "#ff990a"]
+	],
+	[
+		9900,
+		17,
+		5,
+		6,
+		["#f5d90a", "#ff6166"]
+	],
+	[
+		11e3,
+		12,
+		6,
+		7,
+		["#3291ff", "#f75f8f"]
+	],
+	[
+		12e3,
+		4,
+		4,
+		5,
+		["#62c073", "#f5d90a"]
+	],
+	[
+		12900,
+		19,
+		8,
+		5,
+		["#ff990a", "#ff6166"]
+	],
+	[
+		14e3,
+		9,
+		4,
+		6,
+		["#f75f8f", "#f5d90a"]
+	],
+	[
+		15600,
+		3,
+		6,
+		6,
+		["#ff6166", "#f5d90a"]
+	],
+	[
+		15900,
+		18,
+		6,
+		6,
+		["#3291ff", "#99ceff"]
+	],
+	[
+		16200,
+		11,
+		4,
+		7,
+		["#f5d90a", "#62c073"]
+	],
+	[
+		16900,
+		5,
+		10,
+		5,
+		["#f75f8f", "#ff990a"]
+	],
+	[
+		17200,
+		17,
+		11,
+		6,
+		["#62c073", "#99ceff"]
+	],
+	[
+		17600,
+		11,
+		5,
+		8,
+		["#ff6166", "#f5d90a"]
+	]
+];
+const RISE_MS = 450;
+const BURST_MS = 1500;
+/** Draws over the finished picture; the fireworks are behind the cat and all it has. */
+function drawMidnight(frame, midnight, light) {
+	if (midnight.kind === "count") {
+		const digits = [...String(midnight.digit)].map((digit) => DIGITS[Number(digit)]);
+		const left = MIDDLE - (digits.length > 1 ? 5 : 2);
+		digits.forEach((art, n) => art.forEach((line, y) => [...line].forEach((c, x) => {
+			if (c === "x") frame[y * 22 + left + n * 6 + x] = COUNTING[light ? 1 : 0];
+		})));
+		return;
+	}
+	const free = frame.map((color, at) => color === null && at < 572);
+	const put = (x, y, color) => {
+		const [a, b] = [Math.round(x), Math.round(y)];
+		if (a >= 0 && a < 22 && b >= 0 && b < 31 && free[b * 22 + a]) frame[b * 22 + a] = color;
+	};
+	for (const [n, [at, x, y, far, colors]] of SHELLS.entries()) {
+		const t = midnight.t - at;
+		if (t < -450 || t >= BURST_MS) continue;
+		if (t < 0) {
+			const way = 1 + t / RISE_MS;
+			const height = 26 - (26 - y) * (1 - (1 - way) ** 2);
+			put(x, height, "#ff990a");
+			put(x, height + 1, "#da2f35");
+			continue;
+		}
+		const k = t / BURST_MS;
+		const out = 1 - (1 - k) ** 3;
+		for (const [ring, count] of [[1, 12], [.55, 8]]) for (let i = 0; i < count; i++) {
+			if (k > .55 && (i * 7 + n) % count < (k - .55) / .4 * count) continue;
+			const angle = (i + (ring === 1 ? 0 : .5)) / count * 2 * Math.PI;
+			const spark = (share, color) => put(x + Math.cos(angle) * far * ring * share, y + Math.sin(angle) * far * ring * share + 3 * k * k, color);
+			if (ring === 1 && k < .5) spark(out * .75, colors[1]);
+			spark(out, colors[ring === 1 ? 0 : 1]);
+		}
+	}
+}
 // ../../src/cat/things.ts
 const same$2 = (color) => [color, color];
 /** Bright on the black cat, deeper on the white one. */
-const RED = ["#ff6166", "#da2f35"];
+const RED$1 = ["#ff6166", "#da2f35"];
 const PINK = same$2("#f75f8f");
 const ORANGE = same$2("#ff990a");
 const YELLOW = same$2("#f5d90a");
 const GREEN = ["#62c073", "#297c3b"];
-const BLUE = ["#3291ff", "#0070f3"];
+const BLUE$1 = ["#3291ff", "#0070f3"];
 var Thing = class {
-	/** What the settings call it. */
-	title;
 	/** The colour of the nose of whoever wears it. */
 	nose = null;
 	/** The others leave the eyes and the cells around them alone. */
 	coversEyes = false;
-	/** What its first look is called, beside the others. */
-	plain;
+	/** Besides the look it comes with. */
 	variants;
 	/** The picture's first column, from the head's. */
 	x;
 	art;
-	constructor(title, x, art, plain = null, variants = {}) {
-		this.title = title;
+	constructor(x, art, variants = {}) {
 		this.x = x;
 		this.art = art;
-		this.plain = plain;
 		this.variants = variants;
 	}
 	/** `up` is how far above its place it is, while it is put on or taken off. */
@@ -77,8 +334,8 @@ var Thing = class {
 /** On the head. Its last row is in the row `last` of the head: 0 lies between the ears, above it a thing floats. */
 var OnHead = class extends Thing {
 	last;
-	constructor(title, x, art, last = 0, plain, variants) {
-		super(title, x, art, plain, variants);
+	constructor(x, art, last = 0, variants) {
+		super(x, art, variants);
 		this.last = last;
 	}
 	fit() {
@@ -95,8 +352,8 @@ var Antlers = class extends OnHead {
 /** Hangs on the neck, but not over the edge of the keyboard. `folded` is how it looks under a chin. */
 var OnNeck = class extends Thing {
 	folded;
-	constructor(title, x, art, folded, plain, variants) {
-		super(title, x, art, plain, variants);
+	constructor(x, art, folded, variants) {
+		super(x, art, variants);
 		this.folded = folded;
 	}
 	fit({ top, desk, lies }) {
@@ -110,14 +367,87 @@ var OnNeck = class extends Thing {
 var Scarf = class extends OnNeck {
 	coversEyes = true;
 };
+/** For the cinema. They come with a bucket of popcorn (`cat-art.ts`), and when the film is paused they go up on the forehead. */
+var Glasses = class extends Thing {
+	coversEyes = true;
+	fit() {
+		return {
+			art: this.art,
+			y: 4
+		};
+	}
+	draw(stamp, pose, up = 0) {
+		super.draw((art, x, y) => stamp(art, x, y, GLASSES$1), pose, up);
+	}
+};
+/** Over the nose and the mouth. On a chin that lies on the keyboard only its top is seen. */
+var Mask = class extends Thing {
+	fit({ top, desk, lies }) {
+		return {
+			art: this.art.slice(0, lies ? desk - top - MASK_ROW : void 0),
+			y: MASK_ROW
+		};
+	}
+	draw(stamp, pose, up = 0) {
+		super.draw((art, x, y) => stamp(art, x, y, MASK), pose, up);
+	}
+};
+const MASK_ROW = 7;
+const MASK = {
+	b: ["#99ceff", "#99ceff"],
+	B: ["#52a8ff", "#52a8ff"],
+	e: ["#ededed", "#8f8f8f"]
+};
+const GLASSES$1 = {
+	u: ["#ededed", "#454545"],
+	R: same$2("#ff6166"),
+	b: BLUE$1
+};
+const BUCKET = {
+	x: 4,
+	art: [
+		"xrwrwrwrx",
+		"xrwrwrwrx",
+		".xwrwrwx.",
+		".xwrwrwx.",
+		".xxxxxxx."
+	],
+	dye: {
+		x: ["#000000", "#8f8f8f"],
+		r: same$2("#da2f35"),
+		w: same$2("#ffffff")
+	}
+};
+/** The corn over its edge, and one piece of it. */
+const CORN$1 = {
+	art: [".a.cb.bc.", "acbacbacb"],
+	piece: ["ab"],
+	dye: {
+		a: same$2("#ffffff"),
+		b: same$2("#f5d90a"),
+		c: same$2("#ededed")
+	}
+};
 const THINGS = {
-	"santa-hat": new OnHead("Новогодняя шапка", 3, [
+	popcorn: new Glasses(2, [
+		"uuuuuuuuu",
+		"uRRRubbbu",
+		"uRRRubbbu",
+		".uuu.uuu."
+	]),
+	mask: new Mask(1, [
+		"e...bbb...e",
+		".ebbbbbbbe.",
+		"..BBBBBBB..",
+		"...bbbbb..."
+	]),
+	"santa-hat": new OnHead(3, [
 		"...xxx..",
 		"..xhhxx.",
 		".xhhhhwx",
 		".wwwww.."
 	]),
-	"graduation-cap": new OnHead("Шапка выпускника", 1, [
+	"graduation-cap": new OnHead(1, [
 		".....x.....",
 		"...xxCxx...",
 		".xxCCCCCxx.",
@@ -126,7 +456,7 @@ const THINGS = {
 		"...CCCCC.q.",
 		"...CCCCC.qq"
 	]),
-	pumpkin: new OnHead("Тыква", 1, [
+	pumpkin: new OnHead(1, [
 		".....EE....",
 		"..xxxExxx..",
 		".xQQqQQqQx.",
@@ -135,7 +465,7 @@ const THINGS = {
 		".xQQqQqQQx.",
 		"..QQQQQQQ.."
 	]),
-	ushanka: new OnHead("Ушанка", -1, [
+	ushanka: new OnHead(-1, [
 		"....xxxxxxx....",
 		"...xCCCCCCCx...",
 		"..xgggghggggx..",
@@ -147,7 +477,7 @@ const THINGS = {
 		"xggx.......xggx",
 		".xx.........xx."
 	], 5),
-	antlers: new Antlers("Оленьи рога", 0, [
+	antlers: new Antlers(0, [
 		"Q..Q.....Q..Q",
 		"QQ.Q.....Q.QQ",
 		".QQQ.....QQQ.",
@@ -155,7 +485,7 @@ const THINGS = {
 		"...QQ...QQ...",
 		"...QQ...QQ..."
 	]),
-	"bunny-ears": new OnHead("Заячьи ушки", 2, [
+	"bunny-ears": new OnHead(2, [
 		".xx...xx.",
 		"xffx.xffx",
 		"xftx.xtfx",
@@ -165,26 +495,26 @@ const THINGS = {
 		"xffx.xffx",
 		".ff...ff."
 	]),
-	bow: new OnHead("Бантик", 6, [
+	bow: new OnHead(6, [
 		".xx.xx.",
 		"xttxttx",
 		"xtthttx",
 		"xttxttx",
 		".xx.xx."
 	], 2),
-	sprout: new OnHead("Росток", 3, [
+	sprout: new OnHead(3, [
 		"EE...EE",
 		"EEE.EEE",
 		".EExEE.",
 		"...E...",
 		"...E..."
 	]),
-	halo: new OnHead("Нимб", 3, [
+	halo: new OnHead(3, [
 		".qqqqq.",
 		"q.....q",
 		".QQQQQ."
 	], -2),
-	kitten: new OnHead("Мини-котик", 3, [
+	kitten: new OnHead(3, [
 		"xx...xx",
 		"xixxxix",
 		"xiiiiix",
@@ -194,7 +524,7 @@ const THINGS = {
 		"xiiiiix",
 		"xixixix"
 	]),
-	mouse: new OnHead("Мышонок", 2, [
+	mouse: new OnHead(2, [
 		".gg..gg...",
 		"gttggttg..",
 		".gggggg...",
@@ -202,7 +532,7 @@ const THINGS = {
 		".gggtgg..t",
 		"..gggggtt."
 	]),
-	parrot: new OnHead("Попугай", 3, [
+	parrot: new OnHead(3, [
 		"..hhh..",
 		".hwdhh.",
 		"QQhhhh.",
@@ -211,7 +541,7 @@ const THINGS = {
 		".hhhllE",
 		"..hh.EE"
 	]),
-	octopus: new OnHead("Осьминог", 1, [
+	octopus: new OnHead(1, [
 		"...xxxxx...",
 		"..xtttttx..",
 		".xttttwttx.",
@@ -219,51 +549,33 @@ const THINGS = {
 		".xttthtttx.",
 		"xttxtttxttx",
 		"xtx.xtx.xtx"
-	], 1, "Розовый", {
-		red: {
-			title: "Красный",
-			dye: {
-				t: same$2("#da2f35"),
-				h: YELLOW
-			}
-		},
-		orange: {
-			title: "Оранжевый",
-			dye: {
-				t: ORANGE,
-				h: same$2("#da2f35")
-			}
-		},
-		yellow: {
-			title: "Жёлтый",
-			dye: {
-				t: YELLOW,
-				h: ORANGE
-			}
-		},
-		green: {
-			title: "Зелёный",
-			dye: {
-				t: same$2("#62c073"),
-				h: same$2("#297c3b")
-			}
-		},
-		blue: {
-			title: "Синий",
-			dye: {
-				t: same$2("#3291ff"),
-				h: same$2("#0070f3")
-			}
-		},
-		ghost: {
-			title: "Призрак",
-			dye: {
-				t: ["#ededed", "#ffffff"],
-				h: same$2("#a1a1a1")
-			}
-		}
+	], 1, {
+		red: { dye: {
+			t: same$2("#da2f35"),
+			h: YELLOW
+		} },
+		orange: { dye: {
+			t: ORANGE,
+			h: same$2("#da2f35")
+		} },
+		yellow: { dye: {
+			t: YELLOW,
+			h: ORANGE
+		} },
+		green: { dye: {
+			t: same$2("#62c073"),
+			h: same$2("#297c3b")
+		} },
+		blue: { dye: {
+			t: same$2("#3291ff"),
+			h: same$2("#0070f3")
+		} },
+		ghost: { dye: {
+			t: ["#ededed", "#ffffff"],
+			h: same$2("#a1a1a1")
+		} }
 	}),
-	cactus: new OnHead("Кактус", 3, [
+	cactus: new OnHead(3, [
 		"...t...",
 		"..EJE..",
 		"E.EJE..",
@@ -274,14 +586,14 @@ const THINGS = {
 		".QQQQQ.",
 		"..QQQ.."
 	]),
-	sushi: new OnHead("Суши", 1, [
+	sushi: new OnHead(1, [
 		"..HHHJHHH..",
 		".HwHHJHHwH.",
 		"HHwHHJHHwHH",
 		"wwwwwJwwwww",
 		".wwwwJwwww."
 	]),
-	toaster: new OnHead("Тостер", 1, [
+	toaster: new OnHead(1, [
 		"..xQQQQQx..",
 		"..QqqqqqQ..",
 		"..QqqqqqQ..",
@@ -292,7 +604,32 @@ const THINGS = {
 		"xgwgggggggx",
 		".GGGGGGGGG."
 	]),
-	crown: new OnHead("Корона", 3, [
+	wreath: new OnHead(0, [
+		".....tw......",
+		"..wtEqqEtw...",
+		".tqqtJJwqqwt.",
+		".EtwEEJEtwEJ.",
+		"..J...E...J.."
+	], 2),
+	"straw-hat": new OnHead(-1, [
+		"....xxxxxxx....",
+		"...xqqqqqqqx...",
+		"...xqQqQqQqx...",
+		"...xhhhhhhhx...",
+		".xxqQqQqQqQqxx.",
+		"xqqqqqqqqqqqqqx",
+		".xxxxxxxxxxxxx."
+	], 2),
+	"maple-leaf": new OnHead(2, [
+		"....Q....",
+		".Q.QQQ.Q.",
+		"QQQQhQQQQ",
+		".QhQhQhQ.",
+		"..QhhhQ..",
+		".QQQhQQQ.",
+		"....h...."
+	], 1),
+	crown: new OnHead(3, [
 		"x.x.x.x",
 		"xqxqxqx",
 		"xqqqqqx",
@@ -300,21 +637,18 @@ const THINGS = {
 		"xQmlmQx",
 		".xxxxx."
 	], 1),
-	scarf: new Scarf("Шарф", 1, [
+	scarf: new Scarf(1, [
 		"xhhhhhhhhhx",
 		".xhhhhhhhx.",
 		"..xxxxhhhx.",
 		".....xwwwx.",
 		".....xhhhx.",
 		".....xwwwx."
-	], ["xhhhhhhhhhx", ".xhhhhhwwx."], "Красный", { "black-white": {
-		title: "Чёрно-белый",
-		dye: {
-			h: ["#ededed", "#2e2e2e"],
-			w: ["#000000", "#ffffff"]
-		}
-	} }),
-	"bow-tie": new OnNeck("Бабочка", 2, [
+	], ["xhhhhhhhhhx", ".xhhhhhwwx."], { "black-white": { dye: {
+		h: ["#ededed", "#2e2e2e"],
+		w: ["#000000", "#ffffff"]
+	} } }),
+	"bow-tie": new OnNeck(2, [
 		".xx...xx.",
 		"xhhx.xhhx",
 		"xhhhHhhhx",
@@ -324,44 +658,29 @@ const THINGS = {
 		"xhhx.xhhx",
 		"xhhhHhhhx",
 		"xhhx.xhhx"
-	], "Красная", {
-		"black-white": {
-			title: "Чёрно-белая",
-			dye: {
-				h: ["#ededed", "#454545"],
-				H: ["#a1a1a1", "#8f8f8f"]
-			}
-		},
-		pink: {
-			title: "Розовая",
-			dye: {
-				h: PINK,
-				H: same$2("#da2f35")
-			}
-		},
-		yellow: {
-			title: "Жёлтая",
-			dye: {
-				h: YELLOW,
-				H: ORANGE
-			}
-		},
-		green: {
-			title: "Зелёная",
-			dye: {
-				h: GREEN,
-				H: ["#297c3b", "#62c073"]
-			}
-		},
-		blue: {
-			title: "Синяя",
-			dye: {
-				h: BLUE,
-				H: ["#0070f3", "#3291ff"]
-			}
-		}
+	], {
+		"black-white": { dye: {
+			h: ["#ededed", "#454545"],
+			H: ["#a1a1a1", "#8f8f8f"]
+		} },
+		pink: { dye: {
+			h: PINK,
+			H: same$2("#da2f35")
+		} },
+		yellow: { dye: {
+			h: YELLOW,
+			H: ORANGE
+		} },
+		green: { dye: {
+			h: GREEN,
+			H: ["#297c3b", "#62c073"]
+		} },
+		blue: { dye: {
+			h: BLUE$1,
+			H: ["#0070f3", "#3291ff"]
+		} }
 	}),
-	bell: new OnNeck("Колокольчик", 2, [
+	bell: new OnNeck(2, [
 		"xhhhhhhhx",
 		".xxxqxxx.",
 		"..xqwqx..",
@@ -376,36 +695,14 @@ const THINGS = {
 };
 const isThing = (id) => id in THINGS;
 /** They go with the paws. In colour, the cuff stays as it is. */
-const MITTENS = {
-	title: "Варежки",
-	plain: "Чёрно-белые",
-	variants: {
-		red: {
-			title: "Красные",
-			dye: { v: RED }
-		},
-		pink: {
-			title: "Розовые",
-			dye: { v: PINK }
-		},
-		orange: {
-			title: "Оранжевые",
-			dye: { v: ORANGE }
-		},
-		yellow: {
-			title: "Жёлтые",
-			dye: { v: YELLOW }
-		},
-		green: {
-			title: "Зелёные",
-			dye: { v: GREEN }
-		},
-		blue: {
-			title: "Синие",
-			dye: { v: BLUE }
-		}
-	}
-};
+const MITTENS = { variants: {
+	red: { dye: { v: RED$1 } },
+	pink: { dye: { v: PINK } },
+	orange: { dye: { v: ORANGE } },
+	yellow: { dye: { v: YELLOW } },
+	green: { dye: { v: GREEN } },
+	blue: { dye: { v: BLUE$1 } }
+} };
 const LOW = [
 	".................",
 	".....xxxxxxx.....",
@@ -424,7 +721,6 @@ const ROUND = [
 ];
 const HEADPHONES = {
 	mono: {
-		title: "Минимализм",
 		band: LOW,
 		cup: [
 			".xx.",
@@ -440,7 +736,6 @@ const HEADPHONES = {
 		}
 	},
 	max: {
-		title: "AirPods Max",
 		band: [
 			".................",
 			".................",
@@ -466,7 +761,6 @@ const HEADPHONES = {
 		}
 	},
 	marshall: {
-		title: "Marshall",
 		low: true,
 		band: LOW,
 		cup: [
@@ -484,7 +778,6 @@ const HEADPHONES = {
 		}
 	},
 	retro: {
-		title: "Ретро",
 		low: true,
 		band: [
 			".................",
@@ -509,7 +802,6 @@ const HEADPHONES = {
 		}
 	},
 	gaming: {
-		title: "Игровые",
 		low: true,
 		band: LOW,
 		cup: [
@@ -529,7 +821,6 @@ const HEADPHONES = {
 		}
 	},
 	red: {
-		title: "Красные",
 		low: true,
 		band: LOW,
 		cup: ROUND,
@@ -540,7 +831,6 @@ const HEADPHONES = {
 		}
 	},
 	pink: {
-		title: "Розовые",
 		low: true,
 		band: LOW,
 		cup: ROUND,
@@ -551,7 +841,6 @@ const HEADPHONES = {
 		}
 	},
 	blue: {
-		title: "Синие",
 		low: true,
 		band: LOW,
 		cup: [
@@ -563,7 +852,7 @@ const HEADPHONES = {
 			".xx."
 		],
 		dye: {
-			B: BLUE,
+			B: BLUE$1,
 			H: YELLOW,
 			U: ["#ededed", "#454545"]
 		}
@@ -584,6 +873,1108 @@ function split(what) {
 		style: what.slice(id.length + 1)
 	} : { id: what };
 }
+// ../../src/rules.ts
+const isOwn = (id) => id.startsWith("my-");
+// ../../src/cat/desks.ts
+const both$1 = (color) => [color, color];
+const DESKS = {
+	contrast: {
+		o: ["#a1a1a1", "#000000"],
+		k: ["#e5e5e5", "#1a1a1a"],
+		K: ["#ffffff", "#454545"],
+		P: ["#0070f3", "#3291ff"]
+	},
+	retro: {
+		o: both$1("#6b5f4a"),
+		k: both$1("#b8aa8c"),
+		K: both$1("#efe6cf"),
+		P: both$1("#da2f35")
+	},
+	graphite: {
+		o: ["#171717", "#454545"],
+		k: ["#454545", "#666666"],
+		K: ["#8f8f8f", "#a1a1a1"],
+		P: both$1("#ff990a")
+	},
+	blue: {
+		o: ["#002a66", "#0059c2"],
+		k: ["#0059c2", "#3291ff"],
+		K: ["#3291ff", "#99ceff"],
+		P: ["#ffffff", "#f5d90a"]
+	},
+	mint: {
+		o: ["#1d5c47", "#4c9c81"],
+		k: ["#4c9c81", "#8fd3bb"],
+		K: ["#b4ead7", "#e2f8f0"],
+		P: both$1("#f75f8f")
+	},
+	backlit: {
+		o: ["#000000", "#171717"],
+		k: ["#0d0d0d", "#2e2e2e"],
+		P: both$1("#ffffff")
+	}
+};
+/** The light under the keys, from left to right. It stands still: nothing moves while nobody types. */
+const LIGHTS = [
+	"#ff6166",
+	"#ff990a",
+	"#f5d90a",
+	"#62c073",
+	"#52d6c6",
+	"#3291ff",
+	"#8e6cf0",
+	"#f75f8f"
+];
+/** The colour of a cell of the keyboard in its column. */
+const deskInk = (kind, letter, column, light) => kind === "backlit" && letter === "K" ? LIGHTS[Math.min(column >> 1, LIGHTS.length - 1)] : DESKS[kind][letter]?.[light ? 1 : 0] ?? null;
+const isDesk = (id) => id.startsWith("desk-");
+const deskIn = (id) => id.slice(5);
+// ../../src/cat/burning.ts
+/** Embers, smoke and eyes of fire, dark to bright; only the flames have them. On white fur the brightest is the deepest. */
+const RED = [
+	"#da2f35",
+	"#ee5a1c",
+	"#ff990a",
+	"#f5d90a"
+];
+const BLUE = {
+	dark: [
+		"#0070f3",
+		"#3291ff",
+		"#52a8ff",
+		"#ffffff"
+	],
+	light: [
+		"#99ceff",
+		"#52a8ff",
+		"#3291ff",
+		"#0070f3"
+	]
+};
+const embersOf = (kind, light) => kind === "red" ? RED : kind === "blue" ? BLUE[light ? "light" : "dark"] : null;
+// ../../src/cat/coats.ts
+const none = ".............";
+const COATS = {
+	ginger: {
+		o: "#7a3b0c",
+		f: "#f59b3a",
+		s: "#dd7f22",
+		n: "#f75f8f",
+		lid: "#7a3b0c",
+		eye: "#2f8f46",
+		paw: ["#fff1dc", "#f0d5b0"],
+		marks: {
+			d: "#cf6a14",
+			w: "#fff1dc"
+		},
+		head: [
+			none,
+			none,
+			".....d.d.....",
+			"....d.d.d....",
+			"......d......",
+			"..d.......d..",
+			none,
+			"..d..www..d.."
+		],
+		body: [
+			".....www.....",
+			"....wwwww....",
+			"..d.wwwww.d..",
+			".dd.wwwww.dd.",
+			".....www.....",
+			".dd.......dd.",
+			none,
+			"..d.......d.."
+		],
+		back: [
+			"",
+			"",
+			"",
+			".d.d",
+			".d.d.",
+			"..d.d",
+			"..d.d",
+			"",
+			"",
+			"..d..d."
+		],
+		tail: "d..d..d.."
+	},
+	calico: {
+		o: "#6b5a4e",
+		f: "#ffffff",
+		s: "#ece4dc",
+		n: "#f75f8f",
+		lid: "#2e2e2e",
+		eye: "#d98a00",
+		paw: ["#ffffff", "#ece4dc"],
+		marks: {
+			b: "#0f0f0f",
+			r: "#f08c2e"
+		},
+		head: [
+			none,
+			"..bb.....rr..",
+			"..bbb...rrr..",
+			"..bbb....rr..",
+			"..bb......r..",
+			"..b.......r.."
+		],
+		body: [
+			none,
+			none,
+			".........rr..",
+			"........rrrr.",
+			"........rrrr.",
+			".bb......rrr.",
+			".bbb......r..",
+			"..bb........."
+		],
+		back: [
+			"",
+			"",
+			"",
+			"rr..",
+			"rrr..",
+			"rr.bb",
+			"..bbb",
+			"...bb",
+			"",
+			"bbbrrr."
+		],
+		tail: "bbbrrr..."
+	},
+	siamese: {
+		o: "#3d2c22",
+		f: "#f4e8d4",
+		s: "#e2cfb0",
+		n: "#241812",
+		lid: "#241812",
+		eye: "#3291ff",
+		paw: ["#5a4131", "#4a3527"],
+		brush: ["#5a4131", "#4a3527"],
+		marks: {
+			m: "#5a4131",
+			h: "#80604a",
+			l: "#b89c80"
+		},
+		head: [
+			none,
+			"..mm.....mm..",
+			"..m.......m..",
+			none,
+			".....lll.....",
+			"...lhhhhhl...",
+			"...lhhhhhl...",
+			"....hhhhh...."
+		],
+		body: [".....lll....."],
+		back: [
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"",
+			"mmmmmmm"
+		],
+		tail: ""
+	},
+	ragdoll: {
+		o: "#6f6660",
+		f: "#faf6f1",
+		s: "#e6ddd4",
+		n: "#2b2625",
+		lid: "#4a423e",
+		eye: "#3f6fd1",
+		paw: ["#ffffff", "#ebe5df"],
+		brush: ["#6b5f59", "#574c47"],
+		marks: {
+			m: "#4a423e",
+			h: "#8d8682",
+			l: "#cfc8c2",
+			w: "#ffffff",
+			r: "#efe8e0"
+		},
+		head: [
+			none,
+			"..mm.....mm..",
+			"..m.......m..",
+			none,
+			"......l......",
+			".....lhl.....",
+			".....lhl.....",
+			".....hhh....."
+		],
+		body: [
+			none,
+			"....wwwww....",
+			"....wwwww....",
+			"....wwwww....",
+			".....www....."
+		],
+		back: [
+			"",
+			"",
+			"",
+			"",
+			"...r.",
+			"..rrr",
+			"...rr",
+			"",
+			"",
+			"mhhhhhh"
+		],
+		tail: ""
+	},
+	chinchilla: {
+		o: "#8a6238",
+		f: "#e8b978",
+		s: "#d49d58",
+		n: "#c4694f",
+		lid: "#6b4526",
+		eye: "#1f9c8a",
+		paw: ["#f3dcb8", "#e2c194"],
+		marks: {
+			d: "#bf8743",
+			i: "#f3dccb",
+			w: "#fffaf2",
+			l: "#f3dcb8"
+		},
+		head: [
+			none,
+			"..ii.....ii..",
+			"..i..d.d..i..",
+			"....d.d.d....",
+			none,
+			none,
+			"..l..lwl..l..",
+			"..llwwwwwll.."
+		],
+		body: [
+			"....wwwww....",
+			"...lwwwwwl...",
+			"....wwwww....",
+			"....lwwwl....",
+			".....lwl.....",
+			"......l......"
+		],
+		back: [
+			"",
+			"",
+			"",
+			".d..",
+			"..d..",
+			"",
+			"...d.",
+			"",
+			"",
+			"d......"
+		],
+		tail: "dd......."
+	}
+};
+/** The marks of a cat that lies, line by line as it is drawn: its head, and behind it the back; in the last rows the tail. */
+const lyingMarks = ({ head, back }) => Array.from({ length: 11 }, (_, r) => {
+	const from = r === 9 ? 10 : 12;
+	return (head[r] ?? "").slice(0, r > 1 ? from : 13).padEnd(from, ".") + (back[r] ?? "");
+});
+/** Those of one that hangs: the chest between the front legs, and p and q where the hind feet are. */
+const hangingMarks = ({ body }) => [
+	...Array.from({ length: 7 }, (_, r) => r < 3 ? body[r] ?? none : `....${(body[r] ?? none).slice(4, 9)}....`),
+	none,
+	none,
+	none,
+	"...pp...pp...",
+	"...qq...qq..."
+];
+[...Object.keys(COATS)];
+// ../../src/cat/offline.ts
+const TILT = .3;
+const SIGN = [
+	"...3333333...",
+	".33.......33.",
+	"3...........3",
+	"....22222....",
+	"..22.....22..",
+	".....111.....",
+	"....1...1....",
+	".............",
+	".....000....."
+];
+/** For the black cat and for the white one. */
+const INK$1 = {
+	on: ["#0070f3", "#3291ff"],
+	off: ["#a1a1a1", "#666666"],
+	back: ["#62c073", "#62c073"],
+	dead: ["#da2f35", "#da2f35"],
+	dim: ["#7d1a1e", "#7d1a1e"]
+};
+/** Draws into the finished picture, only where `cells` has nothing: it is behind the cat. `crown` is the row of the top of the head. */
+function drawOffline(frame, cells, crown, { lit, tilt, up, fallen, sparks }, light) {
+	const put = (x, y, color) => {
+		const at = y * 22 + x;
+		if (x >= 0 && x < 22 && y >= 0 && at < frame.length && !cells[at]) frame[at] = color;
+	};
+	const middle = 8 + Math.round(fallen);
+	const dot = crown - 2 + Math.round(fallen) - Math.round(up);
+	SIGN.forEach((line, r) => [...line].forEach((c, i) => {
+		if (c !== ".") put(middle - 6 + i, dot - 8 + r + Math.round((i - 6) * tilt), INK$1[lit[Number(c)]][light ? 1 : 0]);
+	}));
+	for (const [lamp, k] of sparks) for (const side of [-1, 1]) put(middle + side * Math.round(lamp * 2 + .7 + k * .7), Math.round(dot - lamp * 1.6 + .2 * k * k), k < 2 ? "#ffd500" : "#ff990a");
+}
+/** As it is by itself: where nothing moves, or before anything does. */
+const LIT = {
+	lit: [
+		"on",
+		"on",
+		"on",
+		"on"
+	],
+	tilt: 0,
+	up: 0,
+	fallen: 0,
+	sparks: []
+};
+const OUT = {
+	lit: [
+		"dead",
+		"off",
+		"off",
+		"off"
+	],
+	tilt: TILT,
+	up: 0,
+	fallen: 1,
+	sparks: []
+};
+/** The sign as one of the things it wears, so many rows above its place. */
+function signOf(wear, lift) {
+	const what = ["wifi", "wifi-off"].find((what) => wear.includes(what));
+	return what ? {
+		...what === "wifi" ? LIT : OUT,
+		up: lift[what] ?? 0
+	} : null;
+}
+// ../../src/cat/props/stick-art.ts
+const STANDS = [
+	".ggg.",
+	".gdg.",
+	"xxxxx",
+	"xbbbx",
+	"xbLbx",
+	"xbbbx",
+	"xxxxx"
+];
+const stickDye = (lit) => ({
+	x: ["#000000", "#8f8f8f"],
+	b: ["#3291ff", "#0070f3"],
+	g: ["#a1a1a1", "#c9c9c9"],
+	d: ["#454545", "#666666"],
+	L: lit ? ["#62c073", "#62c073"] : ["#0070f3", "#99ceff"]
+});
+// ../../src/cat/emotions.ts
+const HEART$1 = [
+	".t.t.",
+	"ttttt",
+	".ttt.",
+	"..t.."
+];
+const SMALL_HEART$1 = [
+	".....",
+	".t.t.",
+	".ttt.",
+	"..t.."
+];
+const both = (color) => [color, color];
+/** Tears, dark and light. */
+const WATER = {
+	b: both("#52a8ff"),
+	B: both("#cce6ff")
+};
+/** Inside of an open mouth, and the tongue. */
+const MOUTH = {
+	d: ["#5c1418", "#5c1418"],
+	p: both("#f75f8f")
+};
+const BLUSH = { r: ["#a8405f", "#ffb8d2"] };
+const MARK = {
+	"!": both("#ff990a"),
+	"?": both("#3291ff"),
+	"#": both("#ff6166"),
+	w: ["#c9c9c9", "#a1a1a1"],
+	"+": both("#ffffff"),
+	q: both("#f5d90a")
+};
+const dots = (letter, places, dye) => places.map(([x, y]) => ({
+	art: [letter],
+	x,
+	y,
+	dye
+}));
+const happy = [{
+	art: [".-.", "-.-"],
+	x: 5,
+	y: 15
+}, {
+	art: [".-.", "-.-"],
+	x: 9,
+	y: 15
+}];
+const smile = {
+	art: ["-...-", ".---."],
+	x: 6,
+	y: 18
+};
+const cheeks = [{
+	art: ["rr"],
+	x: 4,
+	y: 17,
+	dye: BLUSH
+}, {
+	art: ["rr"],
+	x: 11,
+	y: 17,
+	dye: BLUSH
+}];
+/** Wide open, in the letters of its eyes: so they have their colour, and burn as they do. */
+const wide = ["2", "4"].map((c, i) => ({
+	art: [
+		c.repeat(3),
+		`${c}d${c}`,
+		c.repeat(3)
+	],
+	x: 5 + i * 4,
+	y: 14,
+	dye: { d: both("#171717") }
+}));
+const gasp = {
+	art: [
+		".d.",
+		"dRd",
+		".d."
+	],
+	x: 7,
+	y: 18,
+	dye: {
+		d: both("#171717"),
+		R: both("#da2f35")
+	}
+};
+/** Closed and at peace. */
+const shut = [5, 9].map((x) => ({
+	art: ["-.-", ".-."],
+	x,
+	y: 15
+}));
+const LOVE = {
+	o: ["#7d1a1e", "#a8203a"],
+	r: both("#f75f8f"),
+	l: both("#ffb8d2")
+};
+const BIG_HEART = [
+	".oo...oo.",
+	"orro.orro",
+	"olrrorrro",
+	"orrrrrrro",
+	".orrrrro.",
+	"..orrro..",
+	"...ooo..."
+];
+const HUGGED = [
+	".oo...oo.",
+	"olrroorro",
+	"orrrrrrro",
+	".orrrrro.",
+	"..orrro..",
+	"...ooo..."
+];
+const CHINA = {
+	o: ["#171717", "#454545"],
+	w: ["#ededed", "#ffffff"],
+	g: both("#c9c9c9"),
+	t: both("#a35829"),
+	r: both("#f75f8f")
+};
+const MUG = [
+	"ooooooooo",
+	"ottttttto",
+	"owwwwwwgo",
+	"owwrwrwgo",
+	"owwrrrwgo",
+	"owwwrwwgo",
+	".ooooooo."
+];
+const HORN = {
+	q: both("#f5d90a"),
+	t: both("#f75f8f"),
+	Q: both("#ff990a")
+};
+/** Shut as tight as it can. */
+const squeezed = [{
+	art: [
+		"-..",
+		".--",
+		"-.."
+	],
+	x: 5,
+	y: 14
+}, {
+	art: [
+		"..-",
+		"--.",
+		"..-"
+	],
+	x: 9,
+	y: 14
+}];
+const PAPERS = [
+	"#f75f8f",
+	"#f5d90a",
+	"#3291ff",
+	"#62c073",
+	"#ff990a"
+].map((color) => ({ a: both(color) }));
+/** The same for the same numbers, 0 to 1. */
+const chance$2 = (n) => {
+	const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+	return v - Math.floor(v);
+};
+/** Fire, from the middle to the edge. */
+const BLAST = {
+	a: both("#ffffff"),
+	b: both("#f5d90a"),
+	c: both("#ff990a"),
+	e: both("#ff6166")
+};
+/** The cloud, in the rows from CLOUD to the top of the head, with its stem; `p` is from 0 to 1. */
+const CLOUD = 5;
+function cloudAt(p, t) {
+	const [half, tall, middle] = [
+		3 + 4 * p,
+		1.4 + 1.2 * p,
+		10 - 2.5 * p
+	];
+	return {
+		art: Array.from({ length: 8 }, (_, r) => Array.from({ length: 17 }, (_, x) => {
+			const y = CLOUD + r;
+			const far = Math.hypot((x - 8) / half, (y - middle) / tall) + (chance$2(x * 3 + y * 7 + (t >> 1)) - .5) * .3;
+			if (far < 1) return far < .35 ? "a" : far < .6 ? "b" : far < .85 ? "c" : "e";
+			return y > middle && Math.abs(x - 8) <= (y >= 11 ? 2 : 1) ? "bce"[(x + y + t) % 3] : ".";
+		}).join("")),
+		x: 0,
+		y: CLOUD,
+		dye: BLAST
+	};
+}
+/** Whatever falls or flies in a round of `every` ticks, how far it is, 0 to 1. */
+const round = (t, every, late = 0) => (t + late) % every / every;
+const EMOTIONS = {
+	joy: { at: (t) => {
+		const up = t % 8 < 3;
+		return {
+			tail: up ? "up" : "curl",
+			low: up ? -1 : 0,
+			eyes: happy,
+			mouth: [smile, ...cheeks]
+		};
+	} },
+	laugh: { at: (t) => {
+		const tear = (x, way, late) => {
+			const k = (t + late) % 8;
+			return {
+				art: ["b", "b"],
+				x: x + way * Math.floor(k / 3),
+				y: 15 + k,
+				dye: WATER
+			};
+		};
+		return {
+			tail: "up",
+			low: t % 4 < 2 ? -1 : 0,
+			eyes: happy,
+			mouth: [{
+				art: [
+					"ddddd",
+					"ddddd",
+					".ppp."
+				],
+				x: 6,
+				y: 18,
+				dye: MOUTH
+			}],
+			over: [tear(3, -1, 0), tear(13, 1, 3)]
+		};
+	} },
+	love: { at: (t) => {
+		const art = t % 6 < 3 ? [
+			"#.#",
+			"###",
+			".#."
+		] : [
+			"...",
+			"#.#",
+			".#."
+		];
+		const hearts = [
+			0,
+			14,
+			7
+		].flatMap((x, i) => {
+			const p = round(t, 24, i * 8);
+			return p < .75 ? [{
+				art: p < .1 || p > .65 ? SMALL_HEART$1 : HEART$1,
+				x: x + Math.floor(p * 10) % 2,
+				y: Math.round(9 - p * 12)
+			}] : [];
+		});
+		return {
+			tail: t % 12 < 6 ? "up" : "curl",
+			eyes: [5, 9].map((x) => ({
+				art,
+				x,
+				y: 14,
+				dye: { "#": ["#ff6166", "#da2f35"] }
+			})),
+			mouth: [smile, ...cheeks],
+			over: hearts
+		};
+	} },
+	sad: { at: (t) => {
+		const k = t >> 1;
+		return {
+			tail: "still",
+			ears: [true, true],
+			eyes: [
+				...dots("2", [[6, 16]]),
+				...dots("4", [[10, 16]]),
+				...dots("-", [
+					[5, 15],
+					[6, 14],
+					[10, 14],
+					[11, 15]
+				])
+			],
+			mouth: [{
+				art: [".-.", "-.-"],
+				x: 7,
+				y: 18
+			}],
+			over: k < 9 ? [{
+				art: k > 1 ? ["B", "b"] : ["b"],
+				x: 5,
+				y: k > 1 ? 16 + k : 17 + k,
+				dye: WATER,
+				face: true
+			}] : []
+		};
+	} },
+	cry: { at: (t) => {
+		const streams = Array.from({ length: 9 }, (_, r) => [..."bb.....bb"].map((c, x) => c === "." || (r + 24 - t + x) % 3 ? c : "B").join(""));
+		const wave = (odd) => Array.from({ length: 17 }, (_, x) => ((t >> 1) + x) % 2 === odd ? (x + t) % 4 ? "b" : "B" : ".").join("");
+		const drops = [
+			0,
+			1,
+			2,
+			3
+		].map((i) => {
+			const k = (t + i * 6) % 12;
+			return {
+				art: ["b"],
+				x: i % 2 ? Math.min(19, 13 + (k >> 1)) : Math.max(0, 3 - (k >> 2)),
+				y: Math.round(24 - k * .8 + .08 * k * k),
+				dye: WATER
+			};
+		});
+		return {
+			tail: "still",
+			ears: [true, true],
+			eyes: [...shut, {
+				art: [streams[0]],
+				x: 4,
+				y: 17,
+				dye: WATER
+			}],
+			mouth: [{
+				art: t % 4 < 2 ? [".ddd.", "ddddd"] : [
+					".ddd.",
+					"ddddd",
+					".ppp."
+				],
+				x: 6,
+				y: 18,
+				dye: MOUTH
+			}],
+			over: [
+				{
+					art: streams,
+					x: 4,
+					y: 17,
+					dye: WATER
+				},
+				{
+					art: [wave(0), wave(1)],
+					x: 0,
+					y: 26,
+					dye: WATER
+				},
+				...drops
+			]
+		};
+	} },
+	anger: { at: (t) => {
+		const steam = [0, 1].flatMap((side) => [0, 4].map((late) => {
+			const p = round(t, 8, late);
+			return {
+				art: p < .4 ? [".ww.", ".ww."] : [
+					".ww.",
+					"wwww",
+					".ww."
+				],
+				x: side ? 14 + Math.round(p * 3) : 0,
+				y: Math.round(9 - p * 8),
+				dye: MARK
+			};
+		}));
+		const PEN = { p: ["#ffffff", "#171717"] };
+		return {
+			tail: "up",
+			ears: [true, true],
+			shake: t % 2,
+			flushed: true,
+			nose: "#ff6166",
+			eyes: [
+				...dots("2", [
+					[5, 15],
+					[6, 15],
+					[6, 16]
+				]),
+				...dots("4", [
+					[10, 15],
+					[11, 15],
+					[10, 16]
+				]),
+				...dots("p", [
+					[5, 13],
+					[6, 14],
+					[7, 15],
+					[9, 15],
+					[10, 14],
+					[11, 13]
+				], PEN)
+			],
+			mouth: [{
+				art: [".p.p.", "p.p.p"],
+				x: 6,
+				y: 18,
+				dye: PEN
+			}],
+			over: [...steam, ...t % 6 < 4 ? [{
+				art: [
+					"#.#",
+					"...",
+					"#.#"
+				],
+				x: 18,
+				y: 12,
+				dye: MARK
+			}] : []]
+		};
+	} },
+	wow: { at: (t) => ({
+		tail: "up",
+		air: [
+			0,
+			1,
+			2,
+			2,
+			1
+		][t] ?? 0,
+		eyes: wide,
+		mouth: [gasp],
+		over: t < 20 ? [17, 19].map((x) => ({
+			art: [
+				"!",
+				"!",
+				"!",
+				"!",
+				".",
+				"!"
+			],
+			x,
+			y: t < 2 ? 3 : 2,
+			dye: MARK
+		})) : []
+	}) },
+	mind: { at: (t) => {
+		const boom = t - 7;
+		if (boom < 0) return {
+			tail: "still",
+			shake: t % 2,
+			eyes: wide,
+			mouth: [{
+				art: ["---"],
+				x: 7,
+				y: 18
+			}]
+		};
+		const p = Math.min(1, (boom + 1) / 4);
+		const sparks = Array.from({ length: 10 }, (_, i) => {
+			const way = i % 2 ? 1 : -1;
+			const x = Math.round(8 + way * (3 + boom * (.7 + chance$2(i) * .5)));
+			const y = Math.round(9 - boom * (.5 + chance$2(i + 20) * .5) + .09 * boom * boom);
+			return x >= 0 && x < 22 && y >= CLOUD && y < 26 ? [{
+				art: ["bce"[i % 3]],
+				x,
+				y,
+				dye: BLAST
+			}] : [];
+		}).flat();
+		return {
+			tail: "up",
+			eyes: wide,
+			mouth: [gasp],
+			cloud: {
+				art: cloudAt(p, t),
+				throws: Math.round(6 * p)
+			},
+			over: sparks
+		};
+	} },
+	cool: {
+		still: 10,
+		at: (t) => {
+			const glint = t >= 8 && t < 13 ? t === 8 || t === 12 ? [
+				".+.",
+				"+++",
+				".+."
+			] : [
+				"..+..",
+				"..+..",
+				"+++++",
+				"..+..",
+				"..+.."
+			] : null;
+			return {
+				tail: t % 12 < 6 ? "curl" : "right",
+				eyes: [...dots("2", [[6, 15], [6, 16]]), ...dots("4", [[10, 15], [10, 16]])],
+				mouth: [{
+					art: ["...-", "---."],
+					x: 7,
+					y: 18
+				}],
+				over: [{
+					art: [
+						"dddddddddddd",
+						".dwdddddwdd.",
+						".ddwddddddw.",
+						"..ddd..ddd.."
+					],
+					x: 3,
+					y: Math.min(14, 4 + t * 2),
+					dye: {
+						d: ["#000000", "#171717"],
+						w: both("#ffffff")
+					},
+					face: true
+				}, ...glint ? [{
+					art: glint,
+					x: 13 - (glint.length >> 1),
+					y: 14 - (glint.length >> 1),
+					dye: MARK,
+					face: true
+				}] : []]
+			};
+		}
+	},
+	what: { at: (t) => {
+		const down = t % 4 < 2;
+		return {
+			tail: "right",
+			ears: [false, down],
+			eyes: [...dots("2", [[7, 14], [7, 15]]), ...dots("4", [[11, 14], [11, 15]])],
+			mouth: [{
+				art: ["---"],
+				x: 7,
+				y: 18
+			}],
+			paws: [[6, 25], [13, down ? 14 : 15]],
+			over: [{
+				art: [
+					".???.",
+					"??.??",
+					"...??",
+					"..??.",
+					".....",
+					"..??."
+				],
+				x: 0,
+				y: t % 8 < 4 ? 2 : 3,
+				dye: MARK
+			}]
+		};
+	} },
+	wink: {
+		still: 10,
+		at: (t) => {
+			const k = t - 6;
+			const size = k < 2 || k > 8 ? 0 : k < 4 ? 1 : 2;
+			const star = size > 1 ? [
+				"..q..",
+				"..q..",
+				"qq+qq",
+				"..q..",
+				"..q.."
+			] : size ? [
+				".q.",
+				"q+q",
+				".q."
+			] : ["q"];
+			return {
+				tail: "curl",
+				low: k > 0 && k < 10 ? 1 : 0,
+				eyes: [...dots("2", [[6, 15], [6, 16]]), ...k >= 0 && k < 12 ? [{
+					art: [
+						"..-",
+						"--.",
+						"..-"
+					],
+					x: 9,
+					y: 14
+				}] : dots("4", [[10, 15], [10, 16]])],
+				mouth: [smile, ...cheeks],
+				over: k >= 0 && k < 11 ? [{
+					art: star,
+					x: Math.round(13 + k * .6 - size),
+					y: Math.round(14 - k * .8 - size),
+					dye: MARK,
+					face: true
+				}] : []
+			};
+		}
+	},
+	like: { at: (t) => {
+		const up = t % 8 < 2 ? 1 : 0;
+		return {
+			tail: "curl",
+			eyes: happy,
+			mouth: [smile],
+			thumb: {
+				x: 0,
+				y: 17 - up
+			},
+			over: t % 8 > 2 && t % 8 < 6 ? dots("!", [
+				[0, 14],
+				[2, 12],
+				[5, 14]
+			], MARK) : []
+		};
+	} },
+	hug: {
+		still: 6,
+		at: (t) => {
+			const tight = t >= 12 && t < 21;
+			const hearts = [0, 12].flatMap((late, i) => {
+				const p = round(t, 24, late);
+				return p < .7 ? [{
+					art: SMALL_HEART$1,
+					x: i ? 16 : 0,
+					y: Math.round(11 - p * 9)
+				}] : [];
+			});
+			return {
+				tail: "curl",
+				low: tight ? 1 : 0,
+				eyes: tight ? shut : [...dots("2", [[6, 15], [6, 16]]), ...dots("4", [[10, 15], [10, 16]])],
+				mouth: [smile, ...cheeks],
+				holds: {
+					art: tight ? HUGGED : BIG_HEART,
+					x: 4,
+					y: tight ? 21 : 20,
+					dye: LOVE
+				},
+				paws: tight ? [[4, 25], [11, 25]] : [[3, 25], [12, 25]],
+				over: hearts
+			};
+		}
+	},
+	tea: { at: (t) => {
+		const sips = t >= 15 && t < 21;
+		const up = sips ? 1 : 0;
+		const steam = [0, 6].map((late, i) => {
+			const k = Math.floor((t + late) % 12 / 2);
+			return {
+				art: k % 2 ? [
+					"w.",
+					".w",
+					"w."
+				] : [
+					".w",
+					"w.",
+					".w"
+				],
+				x: i ? 17 : 0,
+				y: 16 - k,
+				dye: MARK
+			};
+		});
+		return {
+			tail: t % 12 < 6 ? "curl" : "right",
+			eyes: sips ? shut : happy,
+			mouth: [smile, ...cheeks],
+			holds: {
+				art: MUG,
+				x: 4,
+				y: 20 - up,
+				dye: CHINA
+			},
+			paws: [[3, 25 - up], [12, 25 - up]],
+			over: sips ? [] : steam
+		};
+	} },
+	party: {
+		still: 4,
+		at: (t) => {
+			const long = [
+				0,
+				2,
+				4,
+				6,
+				6,
+				6,
+				4,
+				2,
+				0,
+				0,
+				0,
+				0
+			][t % 12];
+			const horn = [`q${"tq".repeat(4).slice(0, long + 1)}`, `Q${"qt".repeat(4).slice(0, long + 1)}`];
+			const confetti = Array.from({ length: 22 }, (_, i) => ({
+				art: [(t + i) % 4 < 2 ? "aa" : "a"],
+				x: i * 9 % 21,
+				y: Math.round((chance$2(i) * 24 + t) % 24),
+				dye: PAPERS[i % PAPERS.length]
+			})).filter(({ x, y }) => y < 9 || x < 1 || x > 17);
+			return {
+				tail: long > 3 ? "up" : "curl",
+				eyes: long > 2 ? squeezed : happy,
+				mouth: [{
+					art: horn,
+					x: 8,
+					y: 18,
+					dye: HORN
+				}, ...cheeks],
+				paws: [[6, 25], [9, 22]],
+				over: confetti
+			};
+		}
+	}
+};
 // ../../src/cat/gift-art.ts
 /** When the box falls, lands on the head, shakes and bursts; when the cat leaps, has the thing on, and sits again. In ms. */
 const [DROP$1, HIT, SHAKE, POP, LEAP$1, CAUGHT, SETTLED] = [
@@ -604,7 +1995,7 @@ const SPLENDOUR = {
 		rays: 0
 	},
 	rare: {
-		ribbon: BLUE,
+		ribbon: BLUE$1,
 		confetti: [
 			"#3291ff",
 			"#0070f3",
@@ -650,7 +2041,7 @@ const BOX = [
 	".wwwrwww.",
 	".wwwrwww."
 ];
-const PAPER = {
+const PAPER$1 = {
 	w: ["#ededed", "#454545"],
 	v: ["#a1a1a1", "#2e2e2e"]
 };
@@ -743,6 +2134,73 @@ const FLARE = {
 	c: ["#99ceff", "#99ceff"],
 	d: ["#ffffff", "#ffffff"]
 };
+const BOLTS = [[
+	"..aaaa..",
+	".aaaaaa.",
+	"aabbbbbb",
+	".bbbbbb.",
+	"..d.cc..",
+	"...cc..d",
+	".d.cccc.",
+	"....cc..",
+	"...c...."
+], [
+	"..eeee..",
+	".eeeeee.",
+	"eeaaaaaa",
+	".aaaaaa.",
+	"..d.ff..",
+	"...ff..d",
+	".d.ffff.",
+	"....ff..",
+	"...f...."
+]];
+const THUNDER = {
+	a: ["#a1a1a1", "#8f8f8f"],
+	b: ["#666666", "#666666"],
+	c: ["#a64dff", "#8a2be2"],
+	d: ["#52a8ff", "#3291ff"],
+	e: ["#c9c9c9", "#a1a1a1"],
+	f: ["#d9a6ff", "#a64dff"]
+};
+const CODE = [
+	"c..a..b",
+	"b..b.a.",
+	"a.dc.bd",
+	".dca..c",
+	".cb.d.b",
+	"abad..a",
+	"...c.d.",
+	"d..b.c."
+];
+const GREENS = {
+	a: ["#297c3b", "#8ed39b"],
+	b: ["#3f8f50", "#62c073"],
+	c: ["#62c073", "#297c3b"],
+	d: ["#ffffff", "#0f3d1c"]
+};
+/** A keyboard from above, its keys by their columns. */
+const KEYBOARD = [
+	"ooooooooooo",
+	"o1k2k3k4k5o",
+	"okkkkkkkkko",
+	"o1k33333k5o",
+	"ooooooooooo"
+];
+const KEYS$1 = (kind) => {
+	const inks = (letter, column = 0) => [deskInk(kind, letter, column, false), deskInk(kind, letter, column, true)];
+	return {
+		o: inks("o"),
+		k: inks("k"),
+		...Object.fromEntries([
+			1,
+			2,
+			3,
+			4,
+			5
+		].map((n) => [n, inks("K", n * 3 - 2)]))
+	};
+};
 function iconOf(gift, t) {
 	if (gift === "airpods") return {
 		art: BUDS,
@@ -758,6 +2216,18 @@ function iconOf(gift, t) {
 	if (gift === "fire-snow") return {
 		art: FLAKES[Math.floor(t / 300) % 2],
 		dye: FROST
+	};
+	if (gift === "fire-storm") return {
+		art: BOLTS[Math.floor(t / 130) % 8 < 2 ? 1 : 0],
+		dye: THUNDER
+	};
+	if (gift === "fire-matrix") return {
+		art: CODE.map((_, y) => CODE[(y + CODE.length - Math.floor(t / 130) % CODE.length) % CODE.length]),
+		dye: GREENS
+	};
+	if (isDesk(gift)) return {
+		art: KEYBOARD,
+		dye: KEYS$1(deskIn(gift))
 	};
 	if (gift.startsWith("fire-")) return {
 		art: FLAMES[Math.floor(t / 120) % 2],
@@ -819,7 +2289,7 @@ function drawGift(frame, cat, crown, { id, rarity, t }, light) {
 		const shakes = shaking(t);
 		const side = shakes ? Math.floor(t / 80) % 2 ? 1 : -1 : 0;
 		const dye = {
-			...PAPER,
+			...PAPER$1,
 			r: ribbon
 		};
 		stamp(BOX, 4 + side, y + LID.length, dye);
@@ -852,6 +2322,21 @@ function drawGift(frame, cat, crown, { id, rarity, t }, light) {
 }
 /** The box shakes by fits. */
 const shaking = (t) => t >= SHAKE && t < POP && (t - SHAKE) % 520 < 330;
+// ../../src/cat/parcel-art.ts
+/** Light on the black cat, dark on the white one, as the mittens. */
+const PAPER = {
+	x: ["#000000", "#8f8f8f"],
+	u: ["#ededed", "#454545"],
+	U: ["#a1a1a1", "#2e2e2e"],
+	v: ["#8f8f8f", "#a1a1a1"],
+	w: ["#ffffff", "#ffffff"],
+	g: ["#a1a1a1", "#a1a1a1"],
+	b: ["#3291ff", "#0070f3"],
+	B: ["#52a8ff", "#52a8ff"],
+	q: ["#f5d90a", "#f5d90a"],
+	Q: ["#ff990a", "#ff990a"],
+	G: ["#62c073", "#297c3b"]
+};
 // ../../src/cat/cat-art.ts
 /** o outline, y whiskers, f fur, s its shade. The last row stands on the keyboard. The front paws are apart, see PAW. */
 const SITTING = [
@@ -886,6 +2371,21 @@ const MITTEN = [
 	"xvvx"
 ];
 const HEAD_ROWS = 8;
+/** The columns of the eyes, from the head's; their upper cell is five rows below its top. */
+const EYES = [4, 8];
+const aroundEye = (x, y) => [
+	[0, -1],
+	[-1, 0],
+	[0, 0],
+	[1, 0],
+	[-1, 1],
+	[0, 1],
+	[1, 1],
+	[0, 2]
+].map(([dx, dy]) => (y + dy) * 22 + x + dx);
+const PAW_HOOKS = ["paw-left", "paw-right"];
+/** The right ear's first column, from the head's. */
+const EAR_RIGHT = 8;
 /** The top of the head with the ears held down. */
 const EARS_DOWN = [
 	".............",
@@ -1004,8 +2504,11 @@ const NOD = [
 	0,
 	1,
 	1,
+	1,
 	1
 ];
+/** Then its head goes down a row in so many ticks. */
+const SINK = 3;
 const TAIL_LEFT = 14;
 /** The keyboard: eight keys, and a row with the space bar under them. */
 const BOARD = [
@@ -1017,6 +2520,8 @@ const BOARD = [
 ];
 const KEYS = 8;
 const COLS_OF_BOARD = BOARD[0].length;
+/** Lifted so high, as things are when they are put on, nothing of another keyboard is seen yet. */
+const DESK_UP = 12;
 /** The keys of the bottom row by their column; Cmd is where Alt is. */
 const BOTTOM = {
 	ctrl: 1,
@@ -1095,6 +2600,9 @@ const WHITE = {
 	G: "#8f8f8f",
 	J: "#62c073"
 };
+/** So much lower its head is when it lies. */
+const LOWER_LYING = 27 - LYING.length - 10;
+EYES.flatMap((x) => aroundEye(2 + x, 15));
 /** The value at a time between those given, by whole cells. */
 function at(frames, t) {
 	const next = frames.findIndex(([when]) => when > t);
@@ -1103,38 +2611,47 @@ function at(frames, t) {
 	const [[t0, a], [t1, b]] = [frames[next - 1], frames[next]];
 	return Math.round(a + (b - a) * (t - t0) / (t1 - t0));
 }
+/** A row takes the head so many ticks at the least: a little more than there are between two frames, or a row would be skipped. */
+const ROW = .36;
+/** Woken it gets up this many times faster than it lay down, then leaps: how much lower than sitting its head is, below zero it is in the air. */
+const GET_UP = 8;
 const LEAP = [
 	[0, 1],
 	[.5, 0],
-	[1.1, -2],
-	[1.8, -3],
-	[2.6, -3],
+	[1.25, -2],
+	[1.9, -3],
+	[2.5, -3],
 	[3.3, -1],
 	[3.7, 0],
-	[4.3, 2],
-	[5, 1],
+	[4.5, 2],
+	[5.1, 1],
 	[5.8, 0]
 ];
 /** The leap by itself, without getting up, */
 const leapAct = (t) => ({
 	kind: "startle",
 	from: 27,
-	t: 1.5 + t
+	t: 15 / GET_UP + t
 });
 /** and how much lower than sitting its head is then. */
 const leapAt = (t) => at(LEAP, t);
 /** After the fall, which takes a tick, it sits down deep and gets up. */
 const SQUASH = [
 	[1, 1],
-	[1.4, 3],
+	[1.75, 3],
 	[2.2, 3],
 	[3, 2],
 	[3.8, 1],
 	[4.8, 0]
 ];
 SQUASH.at(-1)[0];
-/** Taken from its sleep it first sits up, for so many ticks. */
-const SIT_UP = .7;
+/** From above the window it falls this long before that, */
+const HIGH$1 = 2.5;
+/** from so many rows up. It comes into the picture falling already, and goes faster and faster until it sits. */
+const ABOVE = 27;
+const fallen = (share) => ABOVE * (.35 * share + .65 * share ** 2);
+/** Taken from its sleep it first sits up as when it is woken: after so many ticks it hangs. */
+const hangsAfter = ({ from = 0, low = 0 }) => from >= SETTLE ? (from - SETTLE) / GET_UP : Math.max(0, low) * ROW;
 /** Below the head: held by the scruff, all four legs hang. */
 const HANG = [
 	"..osfffffso..",
@@ -1169,82 +2686,6 @@ const HANG_TAIL = [
 	"...offo",
 	"...osso",
 	"....oo."
-];
-/** The hind half of a cat that stretches. */
-const RUMP = [
-	"....oooo..",
-	"...offffo.",
-	"..offffffo",
-	".offfffffo",
-	"offfffffso",
-	"offfffffso",
-	"offffffsso",
-	"offfsfffso",
-	"offsosffso",
-	"ooo.osffso",
-	"....osffso",
-	"....osssso",
-	"....oooooo"
-];
-const bows = (times, head, back, paws) => Array(times).fill({
-	head,
-	back,
-	paws
-});
-/** Up to here it goes down, from there it comes back. */
-const DOWN = [
-	...bows(2, 1, 0, 0),
-	...bows(2, 2, 0, 0),
-	...bows(1, 2, 5, .5),
-	...bows(1, 3, 6, 1),
-	...bows(1, 3, 7, 1.5),
-	...bows(1, 4, 8, 2),
-	...bows(1, 5, 10, 2.5),
-	...bows(1, 6, 11, 3),
-	...bows(1, 6, 12, 3),
-	...bows(3, 7, 13, 3),
-	...bows(6, 8, 13, 3),
-	...bows(2, 7, 13, 3)
-];
-const BACK$1 = [
-	...bows(1, 6, 12, 3),
-	...bows(1, 5, 11, 2.5),
-	...bows(1, 5, 9, 2),
-	...bows(1, 4, 8, 1.5),
-	...bows(1, 3, 6, 1),
-	...bows(1, 2, 5, .5),
-	...bows(1, 1, 0, 0),
-	...bows(1, 0, 0, 0),
-	...bows(3, -1, 0, 0),
-	...bows(1, 0, 0, 0)
-];
-const STRETCH = [...DOWN, ...BACK$1];
-DOWN.length + BACK$1.findIndex((b) => b.head === 0);
-function bowAt(t) {
-	const i = Math.min(Math.floor(t), STRETCH.length - 1);
-	const [a, b] = [STRETCH[i], STRETCH[i + 1] ?? STRETCH[i]];
-	const between = (x, y) => x + (y - x) * Math.min(1, t - i);
-	const back = a.back && b.back ? Math.round(between(a.back, b.back)) : a.back;
-	return {
-		head: Math.round(between(a.head, b.head)),
-		back,
-		paws: between(a.paws, b.paws)
-	};
-}
-/** Where the two paws are then, from the cat's left edge. */
-const BOW_PAWS = [
-	[4, 7],
-	[2, 8],
-	[1, 9],
-	[0, 11]
-];
-const RUMP_TAIL = [
-	".oo.",
-	"offo",
-	"offo",
-	".offo",
-	".offo",
-	".sfo."
 ];
 const HEART = [
 	".t.t.",
@@ -1282,20 +2723,55 @@ function keyPlace(code) {
 }
 /** Where the paws stand, a cell higher than on a key. */
 const REST$1 = [6, 9];
-/** The paws where they belong with these keys down, and the keys by their columns. */
-function pawPlaces(press, second = null) {
-	const column = (key) => typeof key === "string" ? BOTTOM[key] : 1 + 2 * Math.round(key * 7);
-	const keys = [press, second].filter((key) => key !== null).map((key) => ({
+const RESTING = [[REST$1[0], 25], [REST$1[1], 25]];
+const AT_BUCKET = [[BUCKET.x - 1, 24], [BUCKET.x + 8, 24]];
+/** The paw goes for a piece, takes it to the mouth and comes back, so far to the left and up. */
+const BITE = [
+	[0, 0],
+	[250, 2],
+	[350, 2],
+	[550, 3],
+	[750, 3],
+	[1e3, 0]
+];
+BITE.at(-1)[0];
+/** Not where the keyboard goes down or the paws are elsewhere. */
+const hasBucket = ({ wear, act, state, gift, hands }) => wear.includes("popcorn") && state !== "rest" && !gift && !hands && (!act || act.kind === "pet" || act.kind === "yawn");
+/** Where the paws are when they have nothing to do. */
+function standing(view, bucket = hasBucket(view)) {
+	if (view.hands) return view.hands;
+	if (!bucket) return RESTING;
+	const [left, [x, y]] = AT_BUCKET;
+	const hand = at(BITE, view.film?.bite ?? 0);
+	return [left, [x - hand, y - hand]];
+}
+/** The column of the cat's keyboard that a key is in. */
+const columnOf = (key) => typeof key === "string" ? BOTTOM[key] : 1 + 2 * Math.round(key * 7);
+/** By itself such a key is the left paw's. */
+const isLeft = (key) => columnOf(key) < KEYS;
+/** The paws where they belong with these keys down, else they `stand`; and the keys. What is `kept` is the only key and does not change its paw. */
+function pawPlaces(press, second = null, stand = RESTING, kept = null) {
+	if (kept) {
+		const { paw, at } = kept;
+		const [[left, y], [right, z]] = stand;
+		return {
+			places: paw ? [[Math.min(left, at[0] - 3), y], at] : [at, [Math.max(right, at[0] + 3), z]],
+			keys: [kept]
+		};
+	}
+	const keys = [press, second].flatMap((key, n) => key === null ? [] : [{
 		key,
-		hit: column(key)
-	})).sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key));
+		n,
+		hit: columnOf(key)
+	}]);
+	keys.sort((a, b) => a.hit - b.hit || Number(a.key) - Number(b.key) || (isLeft(a.key) ? b.n - a.n : a.n - b.n));
 	if (keys.length === 2 && keys[0].hit === keys[1].hit && typeof keys[0].key === "number" && typeof keys[1].key === "number") {
 		if (keys[1].hit + 2 < COLS_OF_BOARD) keys[1].hit += 2;
 		else keys[0].hit -= 2;
 	}
 	/** Right above the key; the space bar is hit from the upper row, like the letters. */
 	const above = (key) => typeof key === "string" && key !== "space" ? 28 : 26;
-	const places = [[REST$1[0], 25], [REST$1[1], 25]];
+	const places = [...stand];
 	if (keys.length === 2) {
 		const [a, b] = keys;
 		if (b.hit - a.hit >= 4) {
@@ -1308,18 +2784,76 @@ function pawPlaces(press, second = null) {
 		}
 	} else if (keys.length === 1) {
 		const [{ key, hit }] = keys;
-		if (hit < KEYS) places[0] = [Math.min(hit, REST$1[0]), above(key)];
+		if (isLeft(key)) places[0] = [Math.min(hit, REST$1[0]), above(key)];
 		else places[1] = [Math.max(hit - 1, REST$1[1]), above(key)];
 	}
 	return {
 		places,
-		keys
+		keys: keys.map((it, i) => {
+			const paw = keys.length > 1 ? i : isLeft(it.key) ? 0 : 1;
+			return {
+				...it,
+				paw,
+				at: places[paw]
+			};
+		})
 	};
 }
+/** The left paw with its thumb up. */
+const THUMB = [
+	".xx...",
+	".xux..",
+	".xuxxx",
+	"xuuuux",
+	"xvuuux",
+	"xvvvux",
+	".xxxx."
+];
+/** The same in a mitten: the wool, and the cuff under it. */
+const THUMB_MITTEN = [
+	".xx...",
+	".xvx..",
+	".xvxxx",
+	"xvvvvx",
+	"xvvvvx",
+	"xuuuux",
+	".xxxx."
+];
+/** How red it is with anger. */
+const FLUSH = .25;
+/** A colour on its way to another. */
+const mix = (from, to, share) => {
+	const part = (color, i) => parseInt(color.slice(1 + 2 * i, 3 + 2 * i), 16);
+	return `#${[
+		0,
+		1,
+		2
+	].map((i) => Math.round(part(from, i) + (part(to, i) - part(from, i)) * share).toString(16).padStart(2, "0")).join("")}`;
+};
 /** For how many ticks it has been lying down, or as if it had, when it gets up. */
-function depthOf({ act, state, since }) {
-	if (act?.kind === "startle") return Math.max(0, (act.from ?? 27) - act.t * 10);
+function depthOf({ act, state, since = 0 }) {
+	if (act?.kind === "startle") return Math.max(0, (act.from ?? 27) - act.t * GET_UP);
+	if (act?.kind === "carry") return act.from && act.from >= SETTLE ? Math.max(0, act.from - act.t * GET_UP) : 0;
 	return state === "rest" && !act ? since : 0;
+}
+/** How much lower than sitting its head belongs, below zero it is higher. */
+function lowOf(view) {
+	const { act } = view;
+	const depth = depthOf(view);
+	if (depth >= 27) return LOWER_LYING;
+	if (depth >= SETTLE) return Math.floor((depth - SETTLE) / SINK) + 1;
+	switch (act?.kind) {
+		case "startle": {
+			const from = act.from ?? 27;
+			return from >= 27 ? at(LEAP, act.t - (from - SETTLE) / GET_UP) : 0;
+		}
+		case "land":
+			if (act.t >= 1) return at(SQUASH, act.t);
+			return act.high ? -26 + Math.round(fallen((act.t + HIGH$1) / 3.5)) : act.t < .65 ? 0 : 1;
+		case "pet": return act.touch ? 0 : -1;
+		case "yawn": return act.t >= 2 && act.t < 12 ? -1 : 0;
+	}
+	return NOD[Math.round(depth)];
 }
 /** When it blinks, in ticks of a round: not by the clock, and once twice in a row. */
 const BLINK_ROUND = 223;
@@ -1336,13 +2870,9 @@ function eyesOf(view) {
 	switch (act?.kind) {
 		case "pet": return "happy";
 		case "yawn": return act.t < 2 ? "open" : act.t < 13 ? "yawn" : "half";
-		case "stretch": {
-			const { head, back } = bowAt(act.t);
-			return back > 0 ? "happy" : head ? "squint" : "open";
-		}
 		case "land": return act.t >= 1 && act.t < 3.8 ? "squint" : "open";
 		case "startle": return depthOf(view) > SETTLE ? "shut" : "open";
-		case "carry": return "open";
+		case "carry": return depthOf(view) > SETTLE ? "shut" : "open";
 	}
 	if (state === "rest") return "shut";
 	const blink = BLINKS.map((at) => tick % BLINK_ROUND - at).find((t) => t >= 0 && t < 3);
@@ -1352,51 +2882,86 @@ function tailOf({ act, state, tick, kind }) {
 	switch (act?.kind) {
 		case "pet": return act.t % 12 < 6 ? "up" : "curl";
 		case "yawn": return "curl";
-		case "stretch": return bowAt(act.t).head === 1 ? "still" : "up";
 		case "land": return act.t < 3.8 ? "up" : "still";
 		case "startle": return depthOf({ act }) > SETTLE ? "still" : "up";
+		case "carry": if (depthOf({ act }) > SETTLE) return "still";
 	}
 	return state === "rest" ? "still" : SWAY[Math.floor(tick / (state === "flow" && !isCold(kind) ? 2 : 4)) % SWAY.length];
 }
 function cellsOf(view) {
-	const { state, tick, look: [lookX, lookY], press, second = null, ears, wear, lift = {}, act } = view;
+	const { state, look: [lookX, lookY], press, second = null, wear, lift = {}, act } = view;
+	const felt = view.emotion ? EMOTIONS[view.emotion.id].at(view.emotion.t) : null;
+	const ears = felt ? felt.ears ?? [false, false] : view.ears;
 	const cells = Array(682).fill(null);
+	/** Where a coat has another colour than the letter says. The letter stays: by it fire and snow know the fur. */
+	const tints = Array(682).fill(null);
+	const coat = view.coat ? COATS[view.coat] : null;
+	const marked = coat ? {
+		...coat.marks,
+		p: coat.paw[0],
+		q: coat.paw[1]
+	} : {};
 	const eyes = [];
-	const put = (x, y, c) => {
-		if (c !== "." && x >= 0 && x < 22 && y >= 0 && y < 31) cells[y * 22 + x] = c;
+	const put = (x, y, c, tint = null) => {
+		if (c === "." || x < 0 || x >= 22 || y < 0 || y >= 31) return;
+		cells[y * 22 + x] = c;
+		tints[y * 22 + x] = tint;
 	};
 	/** A cell of a dyed picture is a colour already, the others are letters. */
 	const dyed = (c, dye) => dye?.[c]?.[view.light ? 1 : 0] ?? c;
 	const stamp = (art, x, y, dye) => art.forEach((line, r) => [...line].forEach((c, i) => put(x + i, y + r, dyed(c, dye))));
+	/** A part of the cat itself: `marks` are its coat's, `own` the colours of a part that is not like the rest. */
+	const fur = (art, x, y, marks = [], own) => art.forEach((line, r) => [...line].forEach((c, i) => {
+		const isFur = c === "f" || c === "s";
+		put(x + i, y + r, c, coat && isFur ? marked[marks[r]?.[i]] ?? own?.[c === "f" ? 0 : 1] ?? null : null);
+	}));
+	const brush = (row) => (coat?.tail[row] ?? ".").repeat(7);
+	/** The tail that stands beside the cat. */
+	const wag = (art, x, y) => fur(art, x, y, art.map((_, r) => brush(r)), coat?.brush);
 	const desk = 26;
-	const sunk = act?.kind === "carry" ? at([[0, 1], [1.2, BOARD.length]], act.t) : act?.kind === "land" && !act.high ? at([[0, 4], [.9, 0]], act.t) : 0;
-	stamp(BOARD, 0, desk + sunk);
+	const hung = act?.kind === "carry" ? act.t - hangsAfter(act) : -1;
+	const hangs = hung >= 0;
+	const sunk = hangs ? at([[0, 1], [1.2, BOARD.length]], hung) : act?.kind === "land" && !act.high ? at([[0, 4], [.9, 0]], act.t) : 0;
+	/** Another keyboard is laid over the usual one from the left, and taken away again. */
+	const other = wear.find((what) => isDesk(what) || isOwn(what) && view.own?.[what]?.desk);
+	const laid = other ? COLS_OF_BOARD * (1 - Math.min(1, (lift[other] ?? 0) / DESK_UP)) : 0;
+	const plate = (x, c) => other && x < laid ? isDesk(other) ? deskInk(deskIn(other), c, x, view.light) : view.own[other].dye[c]?.[view.light ? 1 : 0] ?? null : null;
+	BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, plate(i, c) ?? (coat && c === "o" ? (view.light ? WHITE : BLACK).o : null))));
 	const depth = depthOf(view);
 	const lying = depth >= 27;
 	const art = lying ? LYING : SITTING;
-	const left = 2;
+	const left = 2 + (felt?.shake ?? 0);
 	let top = 27 - art.length;
 	let nod = 0;
-	const tail = TAILS[view.tail ?? tailOf(view)];
+	const tail = TAILS[felt?.tail ?? view.tail ?? tailOf(view)];
+	const folded = coat ? lyingMarks(coat) : [];
 	const worn = wear.map((what) => ({
 		...split(what),
 		up: lift[what] ?? 0
 	}));
 	const mitten = worn.find(({ id }) => id === "mittens");
 	const wool = mitten?.style && MITTENS.variants[mitten.style]?.dye;
+	/** What the user's own things have behind the cat: cells and colours. */
+	const behind = [];
+	let hang = () => {};
 	/** Which paw has its mitten: they are put on one after the other. */
 	const mittens = [0, 1].map((i) => mitten !== void 0 && mitten.up <= (i ? 0 : 6));
-	/** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. */
-	const paw = (i, x, y) => stamp(mittens[i] ? MITTEN : PAW$1, x - 1, y - 2, mittens[i] ? wool : void 0);
-	const headAt = (x, y, down = ears) => stamp(SITTING.slice(0, HEAD_ROWS).map((line, r) => {
+	/** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. `up`: not on the keyboard, whose edge is else the outline below it. */
+	const paw = (i, x, y, up = false) => {
+		if (up) stamp([mittens[i] ? ".xx." : ".oo."], x - 1, y + 1, mittens[i] ? wool : void 0);
+		if (mittens[i]) stamp(MITTEN, x - 1, y - 2, wool);
+		else fur(PAW$1, x - 1, y - 2, [], coat?.paw);
+		hang(PAW_HOOKS[i], x - 1, y - 2);
+	};
+	const headAt = (x, y, down = ears) => fur(SITTING.slice(0, HEAD_ROWS).map((line, r) => {
 		const low = EARS_DOWN[r] ?? line;
 		return (down[0] ? low : line).slice(0, 6) + (down[1] ? low : line).slice(6);
-	}), x, y);
+	}), x, y, coat?.head);
 	/** Sits with the head that much lower, or a little higher. */
 	const sit = (low) => {
 		nod = low;
-		stamp(tail, TAIL_LEFT, top + 8);
-		stamp(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS);
+		wag(tail, TAIL_LEFT, top + 8);
+		fur(SITTING.slice(HEAD_ROWS), left, top + HEAD_ROWS, coat?.body);
 		for (let y = top; y < top + HEAD_ROWS + low; y++) for (let x = 0; x < TAIL_LEFT; x++) cells[y * 22 + x] = null;
 		if (low < 0) stamp([".osfffffffso."], left, top + HEAD_ROWS - 1);
 		headAt(left, top + low);
@@ -1404,87 +2969,77 @@ function cellsOf(view) {
 	/** Draws the front paws, when everything else is there: nothing it wears lies over them. */
 	let front = () => {};
 	/** Hangs with the legs that many cells shorter than they are. */
-	const hang = (short, swing) => {
+	const dangle = (short, swing) => {
 		const lag = (r) => Math.round(Math.max(-2, Math.min(2, swing / 2)) * Math.max(0, r - 2) / 5);
-		HANG_TAIL.forEach((line, r) => stamp([line], 12 + lag(r), top + 13 - short + r));
-		stamp(HANG.filter((_, r) => r < 11 - short || r > 10), left, top + HEAD_ROWS);
+		HANG_TAIL.forEach((line, r) => fur([line], left + 10 + lag(r), top + 13 - short + r, [brush(HANG_TAIL.length - 1 - r)], coat?.brush));
+		const kept = (_, r) => r < 11 - short || r > 10;
+		fur(HANG.filter(kept), left, top + HEAD_ROWS, coat ? hangingMarks(coat).filter(kept) : []);
 		front = () => {
 			for (const [i, x] of [0, 9].entries()) {
-				stamp(HANG.slice(3, 6).map((line) => line.slice(x, x + 4)), left + x, top + HEAD_ROWS + 3);
+				fur(HANG.slice(3, 6).map((line) => line.slice(x, x + 4)), left + x, top + HEAD_ROWS + 3, [
+					"....",
+					".pp.",
+					".qq."
+				]);
 				if (mittens[i]) stamp(["uu", "vv"], left + x + 1, top + HEAD_ROWS + 4, wool);
+				hang(PAW_HOOKS[i], left + x, top + HEAD_ROWS + 3);
 			}
 		};
 		headAt(left, top);
 	};
-	const bow = bowAt(act?.kind === "stretch" ? act.t : 0);
 	const falling = act?.kind === "land" && act.t < 1;
 	/** In the air: how much higher than it sits. */
 	let air = 0;
-	if (act?.kind === "carry") {
-		const t = act.t - ((act.from ?? 0) >= SETTLE ? SIT_UP : 0);
-		if (t < 0) sit(at([[-.7, 4], [0, 1]], t));
-		else hang(at([[0, 3], [1.2, 0]], t), act.swing);
-	} else if (act?.kind === "stretch" && bow.back > 0) {
-		nod = bow.head;
-		const back = [...RUMP.slice(0, bow.back > 7 ? 7 : 3), ...RUMP.slice(RUMP.length - (bow.back > 7 ? bow.back - 7 : bow.back - 3))];
-		const x = 11 - Math.ceil((RUMP.length - bow.back) / 2);
-		stamp(RUMP_TAIL, x + (bow.back > 7 ? 5 : 6) + (act.t % 6 >= 3 ? 1 : 0), 27 - back.length - 5);
-		stamp(back, x, 27 - back.length);
-		for (let y = top + nod + HEAD_ROWS; y < desk; y++) stamp([".osfffffffso."], left, y);
-		stamp(["..ooooooooo.."], left, desk);
-		headAt(left, top + nod);
-	} else if (falling && !act.high && act.t < .35) hang(at([[0, 1], [.35, 3]], act.t), 0);
-	else if (falling) {
-		top += act.t < 0 ? -Math.round(4.2 * act.t ** 2) : act.t < .65 ? 0 : 1;
-		stamp(TAILS.up, 13, top + 3);
-		stamp(FALL, left, top + HEAD_ROWS);
+	const low = view.low ?? lowOf(view);
+	if (act?.kind === "carry" && hangs) {
+		top += low;
+		dangle(at([[0, 3], [1.2, 0]], hung), act.swing);
+	} else if (falling && !act.high && act.t < .35) {
+		top += low;
+		dangle(at([[0, 1], [.35, 3]], act.t), 0);
+	} else if (falling) {
+		top += low;
+		wag(TAILS.up, 13, top + 3);
+		fur(FALL, left, top + HEAD_ROWS, coat?.body);
 		headAt(left, top);
 		front = () => {
-			for (const x of [1, 8]) stamp(PAW$1, left + x, top + 13);
-			paw(0, 1, top + 11);
-			paw(1, 14, top + 11);
+			for (const x of [1, 8]) fur(PAW$1, left + x, top + 13, [], coat?.paw);
+			paw(0, left - 1, top + 11);
+			paw(1, left + 12, top + 11);
 		};
-	} else if (lying) stamp(LYING, left, top);
+	} else if (lying) fur(LYING, left, top, folded);
 	else if (depth >= 21) {
-		nod = Math.floor((depth - SETTLE) / 3) + 1;
+		nod = low;
 		const floor = 27 - LYING.length;
 		const side = at([[21, 5], [27, 0]], depth);
-		const low = at([[21, 8], [27, 13]], depth);
-		TAILS.still.forEach((line, r) => top + low + r < desk && stamp([line], TAIL_LEFT, top + low + r));
-		LYING.forEach((line, r) => stamp([line.slice(8)], 10 - side, floor + r));
-		LYING.slice(8).forEach((line, r) => stamp([line.slice(0, 11)], left, floor + 8 + r));
+		const down = at([[21, 8], [27, 13]], depth);
+		wag(TAILS.still.slice(0, Math.max(0, desk - top - down)), TAIL_LEFT, top + down);
+		fur(LYING.map((line) => line.slice(8)), left + 8 - side, floor, folded.map((line) => line.slice(8)));
+		fur(LYING.slice(8).map((line) => line.slice(0, 11)), left, floor + 8, folded.slice(8));
 		for (let y = top + nod + HEAD_ROWS; y < floor + 9; y++) stamp([".osfffffffso"], left, y);
 		headAt(left, top + nod);
-	} else if (depth >= SETTLE) sit(Math.floor((depth - SETTLE) / 3) + 1);
-	else if (act?.kind === "startle") {
-		const from = act.from ?? 27;
-		const leap = from >= 27 ? at(LEAP, act.t - (from - SETTLE) / 10) : 0;
-		air = Math.max(0, -leap);
+	} else if (depth >= SETTLE) sit(low);
+	else if (felt) {
+		air = felt.air ?? 0;
 		top -= air;
-		sit(Math.max(0, leap));
-	} else if (act?.kind === "stretch") sit(bow.head);
-	else if (act?.kind === "land") sit(at(SQUASH, act.t));
-	else if (act?.kind === "pet") sit(act.touch ? 0 : -1);
-	else if (act?.kind === "yawn") sit(act.t >= 2 && act.t < 12 ? -1 : 0);
-	else sit(state === "rest" ? NOD[Math.floor(depth)] : 0);
+		sit(felt.low ?? 0);
+	} else {
+		if (low < (act?.kind === "pet" || act?.kind === "yawn" ? -1 : 0)) air = -low;
+		top -= air;
+		sit(low + air);
+	}
 	const crown = top + nod;
 	const mood = view.eyes ?? eyesOf(view);
 	const [fx, fy] = mood === "open" || mood === "half" || mood === "blink" ? [lookX, lookY] : [0, 0];
 	/** The cells of the open eyes and those beside, above and under them, not the corners. A blink changes nothing here, or what it wears would flicker. */
 	const nearEyes = /* @__PURE__ */ new Set();
-	for (const [i, column] of [4, 8].entries()) {
+	const raised = felt ? 4 : view.film?.up ?? 0;
+	const shaded = !raised && worn.some(({ id, up }) => id === "popcorn" && !up);
+	for (const [i, column] of EYES.entries()) {
 		const x = left + column + fx;
 		const y = crown + 5 + fy;
-		for (const [dx, dy] of [
-			[0, -1],
-			[-1, 0],
-			[0, 0],
-			[1, 0],
-			[-1, 1],
-			[0, 1],
-			[1, 1],
-			[0, 2]
-		]) nearEyes.add((y + dy) * 22 + x + dx);
+		for (const at of aroundEye(x, y)) nearEyes.add(at);
+		if (shaded || felt) continue;
 		if (mood === "happy") {
 			const middle = x + (i ? 1 : -1);
 			put(middle, y, "-");
@@ -1507,17 +3062,34 @@ function cellsOf(view) {
 			eyes.push((y + r) * 22 + x);
 		}
 	}
-	const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13;
+	/** A part of the face: it goes with the head. On a coat the pen is that of its shut eyes. */
+	const pen = coat ? coat.lid : view.light ? WHITE["-"] : "#c9c9c9";
+	const sketch = ({ art, x, y, dye }, dx = 0, dy = 0) => art.forEach((line, r) => [...line].forEach((c, i) => {
+		put(x + i + dx, y + r + dy, c === "-" ? pen : dye?.[c]?.[view.light || coat ? 1 : 0] ?? c);
+	}));
+	const [aside, down] = [left - 2, crown - 10];
 	const things = worn.flatMap(({ id, style, up }) => {
 		if (!isThing(id)) return [];
 		const thing = THINGS[id];
 		return [{
 			thing,
-			up,
+			up: up + (id === "popcorn" ? raised : 0),
 			dye: style && thing.variants[style]?.dye
 		}];
 	});
-	put(8 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0), things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n");
+	const onTheNeck = wear.some((id) => isOwn(id) && view.own?.[id]?.pieces.some(({ on, behind }) => on === "neck" && !behind));
+	/** With something on the neck the whole face moves up a row: there is no room for a mouth under it. */
+	const tight = felt && (things.some(({ thing }) => thing instanceof OnNeck) || onTheNeck) ? 1 : 0;
+	for (const part of felt?.eyes ?? []) {
+		sketch(part, aside, down - tight);
+		part.art.forEach((line, r) => [...line].forEach((c, i) => {
+			const at = (part.y + r + down - tight) * 22 + part.x + i + aside;
+			if (c !== ".") nearEyes.add(at);
+			if (c === "2" || c === "4") eyes.push(at);
+		}));
+	}
+	const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13;
+	put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n");
 	if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t");
 	const dress = (art, x, y, dye) => art.forEach((line, r) => [...line].forEach((c, i) => {
 		if (!nearEyes.has((y + r) * 22 + x + i)) put(x + i, y + r, dyed(c, dye));
@@ -1528,31 +3100,62 @@ function cellsOf(view) {
 		desk,
 		lies: depth >= 21
 	};
+	const theirs = wear.filter(isOwn).flatMap((id) => view.own?.[id] ? [{
+		...view.own[id],
+		up: lift[id] ?? 0
+	}] : []);
+	/** Hangs the pieces of the user's own things on this, with its corner there: nothing below the row `floor`. */
+	hang = (hook, x, y, floor = 31) => {
+		for (const { pieces, dye, up } of theirs) for (const { on, art, lying: folded, behind: isBehind, ...piece } of pieces) {
+			if (on !== hook) continue;
+			const seen = pose.lies && folded ? folded.slice(0, Math.max(0, floor + 1 - y - piece.y)) : art.slice(0, Math.max(0, floor - y - piece.y));
+			if (!isBehind) dress(seen, x + piece.x, y + piece.y - up, dye);
+			else seen.forEach((line, r) => [...line].forEach((c, i) => {
+				const [col, row] = [x + piece.x + i, y + piece.y - up + r];
+				if (c !== "." && col >= 0 && col < 22 && row >= 0 && row < 31) behind.push([row * 22 + col, dyed(c, dye)]);
+			}));
+		}
+	};
 	const [onNeck, onHead] = [true, false].map((neck) => things.filter(({ thing }) => thing instanceof OnNeck === neck));
-	const putOn = ({ thing, up, dye }) => thing.draw((art, x, y) => (thing.coversEyes ? stamp : dress)(art, x, y, dye), pose, up);
+	const putOn = ({ thing, up, dye }) => thing.draw((art, x, y, own = dye) => (thing.coversEyes ? stamp : dress)(art, x, y, own || void 0), pose, up);
 	onNeck.forEach(putOn);
+	hang("neck", left, crown + 8, desk);
 	if (yawns) {
 		const mouth = act.t >= 4 && act.t < 11 ? [
 			"hhh",
 			"hhh",
 			"ttt"
 		] : ["hhh"];
-		if (onNeck.length) stamp([...mouth.map(() => "fffff"), ".ooo."], 6, crown + 7);
-		stamp(mouth, 7, crown + 7);
+		if (onNeck.length || onTheNeck) stamp([...mouth.map(() => "fffff"), ".ooo."], left + 4, crown + 7);
+		stamp(mouth, left + 5, crown + 7);
+	}
+	if (felt) {
+		if (tight) {
+			const tall = Math.max(...felt.mouth.map(({ art, y }) => y + art.length)) - 10 - HEAD_ROWS - tight;
+			fur([...Array(Math.max(1, tall)).fill("fffffff"), ".ooooo."], left + 3, crown + HEAD_ROWS);
+		}
+		for (const part of felt.mouth) sketch(part, aside, down - tight);
+		if (felt.cloud) sketch(felt.cloud.art, 0, down);
+	}
+	for (const hat of onHead) if (felt?.cloud) hat.up += Math.min(felt.cloud.throws, Math.max(0, crown + hat.thing.fit(pose).y - hat.up));
+	if (felt?.cloud) for (const hat of theirs) {
+		const highest = Math.min(...hat.pieces.map(({ on, y }) => on === "head" ? y : 31));
+		if (highest < 0) hat.up += Math.min(felt.cloud.throws, Math.max(0, crown + highest - hat.up));
 	}
 	onHead.forEach(putOn);
+	hang("head", left, crown, desk);
 	const headphones = worn.find(({ id }) => id === "headphones");
 	const phones = headphones && HEADPHONES[headphones.style];
 	if (headphones && phones) {
 		const crown = top + nod - headphones.up + (phones.low ? 1 : 0);
 		phones.band.forEach((line, y) => [...line].forEach((c, x) => {
-			if (!cells[(crown - 4 + y) * 22 + left - 2 + x]) dress([c], 0 + x, crown - 4 + y, phones.dye);
+			if (!cells[(crown - 4 + y) * 22 + left - 2 + x]) dress([c], left - 2 + x, crown - 4 + y, phones.dye);
 		}));
 		const rod = phones.band.at(-1).slice(0, 4);
 		for (const [side, folded] of ears.entries()) {
 			const down = folded && act?.kind !== "pet";
 			const flip = (art) => side ? mirror(art) : art;
-			const x = side ? 13 : 0;
+			const x = side ? left + 11 : left - 2;
 			const y = crown + 2;
 			if (down) dress(flip(Array(CUP_DOWN).fill(rod)), x, y, phones.dye);
 			dress(flip(phones.cup), x, y + (down ? CUP_DOWN : 0), phones.dye);
@@ -1562,66 +3165,131 @@ function cellsOf(view) {
 	}
 	const [downL, downR] = ears.map(Number);
 	const away = (bud) => Math.ceil((lift[bud] ?? 0) / 3);
-	if (wear.includes("airpod-left")) dress(AIRPOD, 4 - downL - away("airpod-left"), crown + 2 + downL);
-	if (wear.includes("airpod-right")) dress(mirror(AIRPOD), 11 + downR + away("airpod-right"), crown + 2 + downR);
-	if (lying) for (const late of [0, 22]) {
-		const phase = (tick + late) % 44;
-		const dim = phase < 3 || phase >= 27;
-		if (phase < 30) stamp(dim ? Z.map((line) => line.replaceAll("z", "c")) : Z, 15 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4));
+	if (wear.includes("airpod-left")) dress(AIRPOD, left + 2 - downL - away("airpod-left"), crown + 2 + downL);
+	if (wear.includes("airpod-right")) dress(mirror(AIRPOD), left + 9 + downR + away("airpod-right"), crown + 2 + downR);
+	hang("ear-left", left - downL, crown + downL, desk);
+	hang("ear-right", left + EAR_RIGHT + downR, crown + downR, desk);
+	if (lying && state === "rest" && !act) {
+		const lain = Math.round(view.since - 27);
+		for (const late of [0, 22]) {
+			if (lain < late) continue;
+			const phase = (lain - late) % 44;
+			const dim = phase < 3 || phase >= 27;
+			if (phase < 30) stamp(dim ? Z.map((line) => line.replaceAll("z", "c")) : Z, left + 13 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4));
+		}
 	}
 	const tips = lying ? [] : [ears[0] ? (crown + 2) * 22 + left : crown * 22 + left + 1, ears[1] ? (crown + 2) * 22 + left + 12 : crown * 22 + left + 11];
 	if (!lying && !act) {
 		for (let r = 0; tips.length < 3; r++) if (tail[r].includes("o")) tips.push((top + 8 + r) * 22 + TAIL_LEFT + tail[r].indexOf("o"));
 	}
+	const bucket = view.film?.bucket ?? (hasBucket(view) ? 8 : 0);
+	if (bucket) {
+		const row = 27 - bucket + sunk;
+		stamp(CORN$1.art.slice(0, bucket), BUCKET.x, row, CORN$1.dye);
+		stamp(BUCKET.art.slice(0, Math.max(0, bucket - 2)), BUCKET.x, row + 2, BUCKET.dye);
+	}
+	for (const { art, x, y, front, dye = PAPER, beside } of view.parcel?.pieces ?? []) if (front) stamp(beside ? art : art.slice(0, Math.max(0, 27 - y)), x, y, dye);
+	if (wear.includes("usb")) stamp(STANDS, 17, 31 - STANDS.length - (lift.usb ?? 0), stickDye(true));
+	hang("side", 17, desk);
 	front();
-	if (depth >= 21 || falling || act?.kind === "carry") return {
+	if (depth >= 21 || falling || hangs) return {
 		cells,
+		tints,
 		eyes,
 		tips,
 		crown,
-		top
+		top,
+		behind
 	};
-	if (act?.kind === "stretch" && bow.back > 0) {
-		const i = Math.min(2, Math.floor(bow.paws));
-		BOW_PAWS[i].forEach((x, side) => paw(side, left + Math.round(x + (BOW_PAWS[i + 1][side] - x) * (bow.paws - i)), bow.paws > 1 ? desk : 25));
+	if (felt) {
+		if (felt.holds) sketch(felt.holds);
+		const places = felt.paws ?? standing(view);
+		for (const i of [1, 0]) if (i || !felt.thumb) {
+			const y = places[i][1] - air;
+			paw(i, places[i][0], y, y + 1 < desk);
+		}
+		if (felt.thumb) {
+			const { x, y } = felt.thumb;
+			const bare = coat ? {
+				x: [coat.o, coat.o],
+				u: [coat.paw[0], coat.paw[0]],
+				v: [coat.paw[1], coat.paw[1]]
+			} : {
+				u: ["#ffffff", "#454545"],
+				v: ["#c9c9c9", "#2e2e2e"]
+			};
+			stamp(mittens[0] ? THUMB_MITTEN : THUMB, x, y, mittens[0] ? wool : bare);
+		}
+		for (const part of felt.over ?? []) sketch(part, 0, part.face ? -tight : 0);
 		return {
 			cells,
+			tints,
 			eyes,
 			tips,
 			crown,
-			top
+			top,
+			behind
 		};
 	}
 	if (act?.kind === "pet" || air > 0) {
-		REST$1.forEach((x, i) => paw(i, x, 25 - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0)));
+		for (const [i, [x, y]] of (view.paws ?? standing(view)).entries()) paw(i, x, y - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0));
 		return {
 			cells,
+			tints,
 			eyes,
 			tips,
 			crown,
-			top
+			top,
+			behind
 		};
 	}
-	const { places, keys } = pawPlaces(press, second);
-	const order = places[0][0] === REST$1[0] && places[0][1] < desk ? [0, 1] : [1, 0];
+	const { places, keys } = pawPlaces(press, second, standing(view), view.kept);
+	const order = places[0][1] < desk ? [0, 1] : [1, 0];
 	for (const i of order) paw(i, ...(view.paws ?? places)[i]);
-	for (const { key, hit } of keys) if (key === "space") for (let x = 5; x <= 11; x++) put(x, 29, "P");
-	else put(hit, desk + (typeof key === "string" ? 3 : 1), "P");
+	if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, 27, "P", plate(x, "P"));
+	const bite = view.film?.bite ?? null;
+	if (bite !== null && hasBucket(view)) {
+		const [x, y] = (view.paws ?? places)[1];
+		if (bite >= 300 && bite < 700) stamp(CORN$1.piece, x - 1, y - 3, CORN$1.dye);
+		if (bite >= 550 && bite < 800) put(left + 6, crown + 8, "h");
+	}
+	for (const { key, hit } of keys) if (key === "space") for (let x = 5; x <= 11; x++) put(x, 29, "P", plate(x, "P"));
+	else put(hit, desk + (typeof key === "string" ? 3 : 1), "P", plate(hit, "P"));
 	return {
 		cells,
+		tints,
 		eyes,
 		tips,
 		crown,
-		top
+		top,
+		behind
 	};
 }
 /** The colour of every cell in one frame. */
 function frameOf(view) {
-	const { cells, eyes, tips, crown, top } = cellsOf(view);
+	const { cells, tints, eyes, tips, crown, top, behind } = cellsOf(view);
 	const { fire, tick, state, light, kind = "red", heart = null } = view;
-	const ink = light ? WHITE : BLACK;
+	for (const { art, x, y, front } of view.parcel?.pieces ?? []) if (!front) art.forEach((line, r) => [...line].forEach((c, i) => {
+		const at = (y + r) * 22 + x + i;
+		if (c !== "." && x + i >= 0 && x + i < 22 && y + r <= 26) cells[at] ??= PAPER[c][light ? 1 : 0];
+	}));
+	for (const [at, color] of behind) cells[at] ??= color;
+	const theme = light ? WHITE : BLACK;
+	const coat = view.coat ? COATS[view.coat] : null;
+	const ink = coat ? {
+		...theme,
+		o: coat.o,
+		f: coat.f,
+		s: coat.s,
+		n: coat.n,
+		y: "#a1a1a1",
+		"-": coat.lid,
+		"2": coat.eye,
+		"4": coat.eye
+	} : theme;
 	const FIRE = embersOf(kind, light);
-	let frame = cells.map((c) => c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (ink[c] ?? c));
+	let frame = cells.map((c, at) => c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (tints[at] ?? ink[c] ?? c));
+	if (view.emotion && EMOTIONS[view.emotion.id].at(view.emotion.t).flushed) frame = frame.map((color, at) => color && "fs".includes(cells[at]) && at < (crown + HEAD_ROWS) * 22 && at % 22 < 16 ? mix(color, "#ff4040", FLUSH) : color);
 	const dot = (at, color) => {
 		if (at >= 0) frame[at] = color;
 	};
@@ -1654,11 +3322,14 @@ function frameOf(view) {
 		crown,
 		tick
 	}, kind, light);
+	const sign = view.offline ?? signOf(view.wear, view.lift ?? {});
+	if (sign) drawOffline(frame, cells, crown, sign, light);
 	if (heart !== null && heart < 16) {
 		const [x, y] = [11 + (heart % 8 >= 4 ? 1 : 0), top - 5 - Math.floor(heart / 3)];
 		(heart < 1.5 || heart >= 14.5 ? SMALL_HEART : HEART).forEach((line, r) => [...line].forEach((c, i) => c !== "." && x + i < 22 && dot((y + r) * 22 + x + i, ink[c])));
 	}
 	if (view.gift) drawGift(frame, cells, crown, view.gift, light);
+	if (view.midnight) drawMidnight(frame, view.midnight, light);
 	return frame;
 }
 function paint$1(ctx, frame) {
@@ -1676,12 +3347,17 @@ function drawCat(ctx, view) {
 /** A paw is on its key by the second frame, and takes its time coming back. */
 const HIT_MS = 45;
 const BACK_MS = 110;
-/** Two paws side by side share an outline. */
-const PAW_COLS = 3;
+/** Off a key it stays at least so long, or the next press of the same one would not be seen. A little less than a frame: a timer may be early. */
+const LIFT_MS = 25;
 /** Each step of the lids, the eyes and the tail. */
 const LID_MS = 60;
 const LOOK_MS = 45;
 const TAIL_MS = 70;
+/** The bucket of popcorn goes up and down by a cell, and the glasses to the forehead and back. */
+const BUCKET_MS = 30;
+const GLASSES_MS = 60;
+/** The head goes a row in each frame, whatever moves it. */
+const LOW_MS = 30;
 /** What it wears comes from this many cells above, and goes up there. */
 const HIGH = 12;
 const ON_MS = 280;
@@ -1706,10 +3382,21 @@ function createMotion() {
 	let eyes = "open";
 	let look = [0, 0];
 	let tail = "still";
+	let low = 0;
+	/** In a hand: how low the head was when it was taken, and if it hangs already. */
+	let taken = null;
+	let hung = true;
+	/** When the last key was pressed. */
+	let struck = -1e400;
+	/** The keys that are down, with their paws. */
+	let down = [];
 	const changed = {
 		eyes: 0,
 		look: 0,
-		tail: 0
+		tail: 0,
+		low: 0,
+		bucket: 0,
+		glasses: 0
 	};
 	const rest = pawPlaces(null).places;
 	const paws = rest.map((at) => ({
@@ -1717,26 +3404,54 @@ function createMotion() {
 		at,
 		to: at,
 		began: 0,
-		ms: 0
+		ms: 0,
+		free: 0
 	}));
-	/** `up` is how high each was when it began to come or to go. */
+	/** `up` is how high each is drawn. */
 	const worn = /* @__PURE__ */ new Map();
 	let hot = -1e400;
+	let bucket = 0;
+	let glasses = 0;
 	/** One step at a time, and no sooner than after `ms`. */
 	const step = (what, ms, now, move) => {
 		if (now - changed[what] < ms) return;
 		changed[what] = now;
 		move();
 	};
-	return (view, now) => {
+	return (given, now) => {
+		let view = given;
+		if (view.act?.kind === "carry") {
+			taken ??= low;
+			view = {
+				...view,
+				act: {
+					...view.act,
+					low: taken
+				}
+			};
+			hung = view.act.t >= hangsAfter(view.act);
+		} else {
+			taken = null;
+			if (view.act?.kind !== "land") hung = true;
+			else if (!hung) view = {
+				...view,
+				act: null
+			};
+		}
 		const { act, state } = view;
-		let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "stretch" || act?.kind === "carry" || !!view.gift;
+		let moving = act?.kind === "startle" || act?.kind === "land" || act?.kind === "carry" || !!view.gift || !!view.parcel?.moving;
 		const lids = view.eyes ?? eyesOf(view);
 		const swish = view.tail ?? tailOf(view);
+		const lower = lowOf(view);
+		const bucketGoes = hasBucket(view) ? 8 : 0;
+		const glassesGo = view.film?.paused ? 4 : 0;
 		if (first) {
+			bucket = bucketGoes;
+			glasses = glassesGo;
 			eyes = lids;
 			tail = swish;
 			look = view.look;
+			low = lower;
 			for (const what of view.wear) worn.set(what, {
 				since: -1e400,
 				leaving: false,
@@ -1747,25 +3462,52 @@ function createMotion() {
 		if (eyes !== lids) step("eyes", LID_MS, now, () => eyes = eyes !== "half" && lids !== "half" && closed(eyes) !== closed(lids) ? "half" : lids);
 		if (tail !== swish) step("tail", TAIL_MS, now, () => tail = toward(tail, swish));
 		if (!same$1(look, view.look)) step("look", LOOK_MS, now, () => look = [look[0] + Math.sign(view.look[0] - look[0]), look[1] + Math.sign(view.look[1] - look[1])]);
-		moving ||= eyes !== lids || tail !== swish || !same$1(look, view.look);
-		pawPlaces(view.press, view.second).places.forEach((to, i) => {
+		if (act?.kind === "land" && act.high) low = lower;
+		if (low !== lower) step("low", LOW_MS, now, () => low += Math.sign(lower - low));
+		if (bucket !== bucketGoes) step("bucket", act?.kind === "carry" ? BUCKET_MS / 3 : BUCKET_MS, now, () => bucket += Math.sign(bucketGoes - bucket));
+		if (glasses !== glassesGo) step("glasses", GLASSES_MS, now, () => glasses += Math.sign(glassesGo - glasses));
+		moving ||= bucket !== bucketGoes || glasses !== glassesGo || (view.film?.bite ?? null) !== null;
+		moving ||= low !== lower || eyes !== lids || tail !== swish || !same$1(look, view.look);
+		const stand = standing(view, bucketGoes > 0 && bucket === 8);
+		const since = view.struck?.[0] ?? -1e400;
+		const again = since > struck;
+		const kept = !again && view.press !== null && (view.second ?? null) === null && down.find((it) => it.since === since && it.key === view.press) || null;
+		const { places, keys } = pawPlaces(view.press, view.second, stand, kept);
+		struck = Math.max(struck, since);
+		down = keys.map((it) => ({
+			...it,
+			n: 0,
+			since: view.struck?.[it.n]
+		}));
+		places.forEach((to, i) => {
 			const paw = paws[i];
-			if (!same$1(paw.to, to)) Object.assign(paw, {
+			const key = keys.find((it) => it.paw === i);
+			if (same$1(paw.to, to) ? again && key?.n === 0 && same$1(paw.at, to) : paw.at[1] > to[1]) paw.free = now + LIFT_MS;
+			if (!same$1(paw.to, to) && paw.at[0] === to[0] && Math.abs(paw.at[1] - to[1]) === 1) Object.assign(paw, {
+				to,
+				ms: 0
+			});
+			else if (!same$1(paw.to, to)) Object.assign(paw, {
 				from: paw.at,
 				to,
 				began: now,
-				ms: same$1(to, rest[i]) ? BACK_MS : HIT_MS
+				ms: !key && !view.film?.bite && !view.hands ? BACK_MS : HIT_MS
 			});
 			const p = paw.ms ? Math.min(1, (now - paw.began + 16.5) / paw.ms) : 1;
 			const eased = 1 - (1 - p) ** 2;
 			const [x, y] = [0, 1].map((axis) => Math.round(paw.from[axis] + (paw.to[axis] - paw.from[axis]) * eased));
-			paw.at = p === 1 ? paw.to : [x, paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))];
+			const lifted = Math.min(paw.from[1], paw.to[1]) >= rest[i][1];
+			paw.at = p === 1 ? paw.to : [x, !lifted || paw.from[0] === paw.to[0] ? y : Math.max(rest[i][1], Math.min(y, paw.to[1] - 1))];
 			moving ||= p < 1;
+			if (p === 1 && now < paw.free && key) {
+				paw.at = [to[0], to[1] - 1];
+				moving = true;
+			}
 		});
 		const [a, b] = paws;
-		if (b.at[0] - a.at[0] < PAW_COLS) {
-			if (b.at === b.to) a.at = [b.at[0] - PAW_COLS, a.at[1]];
-			else b.at = [a.at[0] + PAW_COLS, b.at[1]];
+		if (b.at[0] - a.at[0] < 3) {
+			if (b.at === b.to) a.at = [b.at[0] - 3, a.at[1]];
+			else b.at = [a.at[0] + 3, b.at[1]];
 		}
 		const lift = {};
 		for (const what of view.wear) if (view.lift?.[what] !== void 0) worn.set(what, {
@@ -1774,9 +3516,14 @@ function createMotion() {
 			up: view.lift[what]
 		});
 		for (const [what, it] of worn) {
+			const share = Math.min(1, it.up / HIGH);
 			if (!it.leaving && !view.wear.includes(what)) Object.assign(it, {
 				leaving: true,
-				since: now
+				since: now - OFF_MS * Math.sqrt(share)
+			});
+			else if (it.leaving && view.wear.includes(what)) Object.assign(it, {
+				leaving: false,
+				since: now - ON_MS * Math.sqrt(1 - share)
 			});
 			if (it.leaving && now - it.since >= OFF_MS) worn.delete(what);
 		}
@@ -1789,9 +3536,8 @@ function createMotion() {
 		}
 		for (const [what, it] of worn) {
 			const p = Math.min(1, (now - it.since) / (it.leaving ? OFF_MS : ON_MS));
-			const up = view.lift?.[what] ?? Math.round(it.leaving ? it.up + (HIGH - it.up) * p * p : it.up * (1 - p * p));
-			if (up) lift[what] = up;
-			if (!it.leaving && p === 1) it.up = up;
+			it.up = view.lift?.[what] ?? Math.round(HIGH * (it.leaving ? p * p : 1 - p * p));
+			if (it.up) lift[what] = it.up;
 			moving ||= it.leaving || p < 1;
 		}
 		if (state === "warm" || state === "flow") hot = now;
@@ -1801,9 +3547,18 @@ function createMotion() {
 				eyes,
 				tail,
 				look,
+				low,
+				kept,
 				paws: [paws[0].at, paws[1].at],
 				wear: [...worn.keys()],
 				lift,
+				film: {
+					paused: false,
+					bite: null,
+					...view.film,
+					bucket,
+					up: glasses
+				},
 				cooled: (now - hot) / 100
 			},
 			moving
@@ -1834,7 +3589,7 @@ const INK = {
 const grid = (art, light, ink = INK) => art.map((line) => [...line].map((c) => c === "." ? null : ink[c][light ? 1 : 0]));
 const FILES = [
 	{
-		title: "Лист",
+		title: "Sheet",
 		art: [
 			"xxxxx..",
 			"xwwwgx.",
@@ -1847,7 +3602,7 @@ const FILES = [
 		]
 	},
 	{
-		title: "Контрастный",
+		title: "Contrasting",
 		art: [
 			"xxxxx..",
 			"xuuuUx.",
@@ -1860,7 +3615,7 @@ const FILES = [
 		]
 	},
 	{
-		title: "С лапкой",
+		title: "With a paw",
 		art: [
 			"xxxxx..",
 			"xwwwgx.",
@@ -1873,7 +3628,7 @@ const FILES = [
 		]
 	},
 	{
-		title: "С ярлыком",
+		title: "With a label",
 		art: [
 			"xxxxx..",
 			"xwwwgx.",
@@ -1889,7 +3644,7 @@ const FILES = [
 /** In a note T is its text: a blank one has none. */
 const NOTES = [
 	{
-		title: "Стикер",
+		title: "Sticky note",
 		base: "q",
 		text: "Q",
 		art: [
@@ -1904,7 +3659,7 @@ const NOTES = [
 		]
 	},
 	{
-		title: "Блокнот",
+		title: "Notebook",
 		base: "w",
 		text: "g",
 		art: [
@@ -1919,7 +3674,7 @@ const NOTES = [
 		]
 	},
 	{
-		title: "Свиток",
+		title: "Scroll",
 		base: "w",
 		text: "g",
 		art: [
@@ -1934,7 +3689,7 @@ const NOTES = [
 		]
 	},
 	{
-		title: "Буква А",
+		title: "Letter A",
 		base: "u",
 		text: "V",
 		art: [
@@ -1950,10 +3705,10 @@ const NOTES = [
 	}
 ];
 const STACKS = [
-	{ title: "Стопка листов" },
-	{ title: "Веером" },
-	{ title: "Перевязанная" },
-	{ title: "В папке" }
+	{ title: "A stack of sheets" },
+	{ title: "A fan" },
+	{ title: "Tied up" },
+	{ title: "In a folder" }
 ];
 const PILE = [
 	"..xxxxxxx..",
@@ -2048,7 +3803,7 @@ function stackOf(n, file, light) {
 /** Popcorn: `top` is where the corn begins above the container, `x` its left edge. */
 const CORN = [
 	{
-		title: "Красное ведро",
+		title: "Red bucket",
 		x: 4,
 		art: [
 			"xrwrwrwrx",
@@ -2059,7 +3814,7 @@ const CORN = [
 		]
 	},
 	{
-		title: "Чёрно-белое ведро",
+		title: "Black and white bucket",
 		x: 4,
 		art: [
 			"xUwUwUwUx",
@@ -2070,7 +3825,7 @@ const CORN = [
 		]
 	},
 	{
-		title: "Миска",
+		title: "Bowl",
 		x: 3,
 		art: [
 			"xuuuuuuuuux",
@@ -2081,7 +3836,7 @@ const CORN = [
 		]
 	},
 	{
-		title: "Пакет и газировка",
+		title: "Bag and soda",
 		x: 3,
 		soda: true,
 		art: [
@@ -2104,7 +3859,7 @@ const SODA = [
 ];
 const GLASSES = [
 	{
-		title: "3D-очки",
+		title: "3D glasses",
 		art: [
 			"uuuuuuuuu",
 			"uRRRubbbu",
@@ -2113,7 +3868,7 @@ const GLASSES = [
 		]
 	},
 	{
-		title: "Тёмные очки",
+		title: "Dark glasses",
 		art: [
 			"kkkkkkkkk",
 			"kwkk.kwkk",
@@ -2126,11 +3881,11 @@ const GLASSES = [
 		}
 	},
 	{
-		title: "Без очков",
+		title: "No glasses",
 		art: null
 	},
 	{
-		title: "Без очков",
+		title: "No glasses",
 		art: null
 	}
 ];
@@ -2356,18 +4111,19 @@ const add = (id, title, stage, length, events, variants, more = {}) => animation
 	...more
 });
 /** How many cells of popcorn fly, where the mouth is and how the glasses sit. */
-function cinema(s, { view = {}, low = 0, hands = [[0, 0], [0, 0]], glasses = 0, before = () => {}, after = () => {}, arrive = true, lay = null }) {
+function cinema(s, { view = {}, low = 0, hands = [[0, 0], [0, 0]], glasses = 0, before = () => {}, after = () => {}, arrive = true, lay = null, together = false }) {
 	const { t, pick } = s;
 	const corn = CORN[pick.corn], look = GLASSES[pick.glasses ?? pick.corn];
 	const from = arrive ? phase(t, 150, 550) : 1;
-	const y = 21 + Math.round(-24 * (1 - fall(from)));
+	const y = 21 + Math.round(together ? 9 * (1 - rise(from)) : -24 * (1 - fall(from)));
+	const seen = (at) => !together || at <= 26;
 	s.cat({
 		wear: ["headphones-mono"],
 		tail: Math.floor(t / 900) % 3 === 0 ? "up" : Math.floor(t / 900) % 3 === 1 ? "curl" : "still",
 		...view
 	});
 	before();
-	if (look.art) s.stamp(grid(look.art, s.light, look.ink), [4, 14 + low + glasses + Math.round(-18 * (1 - fall(arrive ? phase(t, 0, 400) : 1)))]);
+	if (look.art) s.stamp(grid(look.art, s.light, look.ink), [4, 14 + low + glasses + Math.round(-18 * (1 - fall(together ? from : arrive ? phase(t, 0, 400) : 1)))]);
 	const w = corn.art[0].length;
 	const seeds = [
 		"#ffffff",
@@ -2375,8 +4131,8 @@ function cinema(s, { view = {}, low = 0, hands = [[0, 0], [0, 0]], glasses = 0, 
 		"#ededed"
 	];
 	const box = corn.soda ? 1 : 0;
-	for (let i = box ? 1 : 0; i < w - (box ? 1 : 0); i++) for (let r = 0; r < 2; r++) if (r || i % 3 !== 1 && i > 0 && i < w - 1) s.put(corn.x + i, y - 2 + r, seeds[(i * 2 + r) % 3]);
-	s.stamp(grid(corn.art, s.light), [corn.x, y]);
+	for (let i = box ? 1 : 0; i < w - (box ? 1 : 0); i++) for (let r = 0; r < 2; r++) if (seen(y - 2 + r) && (r || i % 3 !== 1 && i > 0 && i < w - 1)) s.put(corn.x + i, y - 2 + r, seeds[(i * 2 + r) % 3]);
+	s.stamp(grid(corn.art, s.light), [corn.x, y], { clip: together });
 	if (corn.soda) s.stamp(grid(SODA, s.light), [11, y - 4 + Math.min(0, hands[1][1])]);
 	const base = corn.soda ? [[3, 25], [13, 25]] : [[Math.max(2, corn.x - 1), 24], [Math.min(13, corn.x + w - 1), 24]];
 	after(base);
@@ -2417,10 +4173,10 @@ const bites = [
 		9500
 	]
 ];
-add("film", "Кино: ест попкорн", WINDOW, 11e3, [[0, "Видео на весь экран"], [1500, "Ест изредка и через разное время"]], [
+add("film", "Films: eats popcorn", WINDOW, 11e3, [[0, "A full-screen video"], [1500, "Eats now and then, not evenly"]], [
 	[
-		"Лапкой",
-		"берёт по одной и кладёт в рот",
+		"With a paw",
+		"takes one at a time and puts it in the mouth",
 		(s) => {
 			const at = bites[0].findLast((b) => s.t >= b) ?? -9999;
 			const hand = byPaw(s.t, at);
@@ -2434,8 +4190,8 @@ add("film", "Кино: ест попкорн", WINDOW, 11e3, [[0, "Видео н
 		}
 	],
 	[
-		"Ловит ртом",
-		"подбрасывает зёрнышко и ловит",
+		"Catches with the mouth",
+		"tosses a kernel and catches it",
 		(s) => {
 			const at = bites[1].findLast((b) => s.t >= b) ?? -9999;
 			const p = phase(s.t, at + 100, at + 900);
@@ -2451,8 +4207,8 @@ add("film", "Кино: ест попкорн", WINDOW, 11e3, [[0, "Видео н
 		}
 	],
 	[
-		"Носом в миску",
-		"ныряет, жуёт, зёрнышко остаётся на носу",
+		"Nose in the bowl",
+		"dives, chews, a kernel stays on the nose",
 		(s) => {
 			const at = bites[2].findLast((b) => s.t >= b) ?? -9999;
 			const since = last(s.t - at, [
@@ -2500,8 +4256,8 @@ add("film", "Кино: ест попкорн", WINDOW, 11e3, [[0, "Видео н
 		}
 	],
 	[
-		"Языком и трубочкой",
-		"слизывает зёрнышко, а иногда пьёт",
+		"Tongue and straw",
+		"licks up a kernel, and sometimes drinks",
 		(s) => {
 			const at = bites[3].findLast((b) => s.t >= b) ?? -9999;
 			const k = s.t - at;
@@ -2536,14 +4292,14 @@ add("film", "Кино: ест попкорн", WINDOW, 11e3, [[0, "Видео н
 ], { sprites: "corn" });
 const STOP = 1900;
 const GO = 6300;
-add("film-pause", "Кино на паузе", WINDOW, 8e3, [
-	[0, "Кино идёт"],
-	[STOP, "Пауза (может длиться минуты)"],
-	[GO, "Идёт дальше"]
+add("film-pause", "A film on a pause", WINDOW, 8e3, [
+	[0, "The film plays"],
+	[STOP, "Pause (it can last minutes)"],
+	[GO, "Goes on"]
 ], [
 	[
-		"Очки на лоб",
-		"и смотрит на тебя: ну что там?",
+		"Glasses to the forehead",
+		"and looks at you: well, what is it?",
 		(s) => {
 			cinema(s, {
 				arrive: false,
@@ -2566,8 +4322,8 @@ add("film-pause", "Кино на паузе", WINDOW, 8e3, [
 		}
 	],
 	[
-		"Прячет ведро",
-		"обнимает и косится: моё",
+		"Hides the bucket",
+		"hugs it and looks askance: mine",
 		(s) => {
 			const paused = during(s.t, 2e3, GO);
 			const hug = way(s.t, [
@@ -2606,8 +4362,8 @@ add("film-pause", "Кино на паузе", WINDOW, 8e3, [
 		}
 	],
 	[
-		"Замер",
-		"фильм стоит, и он стоит, зёрнышко висит в воздухе",
+		"Froze",
+		"the film stands still and so does the cat, a kernel hangs in the air",
 		(s) => {
 			const t = s.t < STOP ? s.t : s.t < GO ? STOP : s.t - 4400;
 			const real = s.t;
@@ -2631,8 +4387,8 @@ add("film-pause", "Кино на паузе", WINDOW, 8e3, [
 		}
 	],
 	[
-		"Ждёт",
-		"изредка постукивает лапкой по клавиатуре",
+		"Waits",
+		"taps the keyboard with a paw now and then",
 		(s) => {
 			const k = (s.t - STOP) % 1900;
 			const paused = during(s.t, 2100, GO);
@@ -2677,10 +4433,10 @@ const pointer = (t) => way(t, [
 const bring = (s, pic, at = pointer(s.t)) => s.stamp(pic, [at[0] - pic[0].length + 1, at[1] - pic.length + 1]);
 const watches = (t) => t < 300 ? [0, 0] : t < 900 ? [1, -1] : t < 1800 ? [0, -1] : [0, 0];
 const hand = (s) => during(s.t, 100, 2700) && s.cursor(pointer(s.t));
-add("take-file", "Перетащили файл", WIDE, 4600, [[0, "Тащишь файл на котика"], [DROP, "Отпускаешь: файл скопирован"]], [
+add("take-file", "A file dropped on it", WIDE, 4600, [[0, "You drag a file onto the cat"], [DROP, "You let go: the file is copied"]], [
 	[
-		"Ловит в лапки",
-		"подставляет их и чуть приседает",
+		"Catches in the paws",
+		"holds them out and crouches a little",
 		(s, pic, becomes = pic) => {
 			const { t } = s, end = inHands(becomes), landed = 2e3;
 			s.cat({
@@ -2709,8 +4465,8 @@ add("take-file", "Перетащили файл", WIDE, 4600, [[0, "Тащишь
 		}
 	],
 	[
-		"Прыгает за ним",
-		"хватает на лету",
+		"Jumps after it",
+		"grabs it in flight",
 		(s, pic, becomes = pic) => {
 			const { t } = s, at = 1650, air = up(t, at), end = inHands(becomes);
 			s.cat({
@@ -2735,8 +4491,8 @@ add("take-file", "Перетащили файл", WIDE, 4600, [[0, "Тащишь
 		}
 	],
 	[
-		"В зубы",
-		"потом перекладывает в лапки",
+		"In the teeth",
+		"then moves it to the paws",
 		(s, pic, becomes = pic) => {
 			const { t } = s, end = inHands(becomes), teeth = [end[0], 18], got = 1950;
 			const open = during(t, 1100, got);
@@ -2769,8 +4525,8 @@ add("take-file", "Перетащили файл", WIDE, 4600, [[0, "Тащишь
 		}
 	],
 	[
-		"На голову",
-		"падает между ушек, сползает в лапки",
+		"On the head",
+		"falls between the ears, slides into the paws",
 		(s, pic, becomes = pic) => {
 			const { t } = s, end = inHands(becomes), hit = 1850, slides = 2650;
 			s.cat({
@@ -2825,14 +4581,14 @@ const fromKeys = (t, at, stops, kind = "copy") => paws(t, [
 	[at + 160, onKeys(...keysOf(kind))],
 	...stops
 ]);
-add("copy-file", "Скопировали файл: Cmd+C", WINDOW, 3800, [
-	[0, "Файл выделен"],
+add("copy-file", "A file copied: Cmd+C", WINDOW, 3800, [
+	[0, "The file is selected"],
 	[COPY, "Cmd+C"],
-	[1300, "Файл в лапках"]
+	[1300, "The file is in the paws"]
 ], [
 	[
-		"Из клавиатуры",
-		"выскакивает, как тост",
+		"Out of the keyboard",
+		"jumps out like toast",
 		(s) => {
 			const { t, item } = s, end = inHands(item);
 			s.cat({
@@ -2857,8 +4613,8 @@ add("copy-file", "Скопировали файл: Cmd+C", WINDOW, 3800, [
 		}
 	],
 	[
-		"Падает сверху",
-		"котик ловит",
+		"Falls from above",
+		"the cat catches it",
 		(s) => {
 			const { t, item } = s, end = inHands(item), hit = 1050;
 			s.cat({
@@ -2884,8 +4640,8 @@ add("copy-file", "Скопировали файл: Cmd+C", WINDOW, 3800, [
 		}
 	],
 	[
-		"Щёлк",
-		"вспышка, и снимок файла проявляется",
+		"Click",
+		"a flash, and the snapshot of the file comes out",
 		(s) => {
 			const { t, item, light } = s, end = inHands(item), flash = 800;
 			const shake = during(t, 1200, 1900) ? Math.floor(t / 90) % 2 ? 1 : 0 : 0;
@@ -2909,8 +4665,8 @@ add("copy-file", "Скопировали файл: Cmd+C", WINDOW, 3800, [
 		}
 	],
 	[
-		"Прилетает сбоку",
-		"кувыркаясь, прямо с экрана",
+		"Flies in from the side",
+		"tumbling, straight from the screen",
 		(s) => {
 			const { t, item } = s, end = inHands(item), hit = 1150, p = phase(t, 720, hit);
 			s.cat({
@@ -2935,14 +4691,14 @@ add("copy-file", "Скопировали файл: Cmd+C", WINDOW, 3800, [
 const one = (s) => fileOf(s.pick.file, s.light);
 /** One, two, and then the whole stack. */
 const grown = (s, n) => n === 1 ? one(s) : n === 2 ? twoOf(s.pick.file, s.light) : s.item;
-add("copy-stack", "Скопировали несколько файлов", WINDOW, 4600, [
-	[0, "Выделено несколько файлов"],
+add("copy-stack", "Several files copied", WINDOW, 4600, [
+	[0, "Several files are selected"],
 	[COPY, "Cmd+C"],
-	[2700, "Стопка в лапках"]
+	[2700, "The stack is in the paws"]
 ], [
 	[
-		"По одному",
-		"падают в лапки, с каждым он чуть приседает",
+		"One by one",
+		"fall into the paws, it crouches a little with each",
 		(s) => {
 			const { t } = s, hits = [
 				1050,
@@ -2973,8 +4729,8 @@ add("copy-stack", "Скопировали несколько файлов", WIND
 		}
 	],
 	[
-		"Всё сразу",
-		"тяжело: приседает, качается и выпрямляется",
+		"All at once",
+		"heavy: it crouches, sways and straightens up",
 		(s) => {
 			const { t, item } = s, hit = 1050, end = inHands(item);
 			const sway = during(t, 1450, 2350) ? last((t - 1450) % 450, [
@@ -3007,8 +4763,8 @@ add("copy-stack", "Скопировали несколько файлов", WIND
 		}
 	],
 	[
-		"Из клавиатуры",
-		"выскакивают друг за другом",
+		"Out of the keyboard",
+		"jump out one after another",
 		(s) => {
 			const { t } = s, pops = [
 				780,
@@ -3037,8 +4793,8 @@ add("copy-stack", "Скопировали несколько файлов", WIND
 		}
 	],
 	[
-		"Жонглирует",
-		"потом собирает в стопку",
+		"Juggles",
+		"then gathers them into a stack",
 		(s) => {
 			const { t, item } = s, from = 850, to = 2650, small = grid([
 				"xxxx.",
@@ -3099,14 +4855,14 @@ add("copy-stack", "Скопировали несколько файлов", WIND
 const rows = 2;
 const written = (s, n) => noteOf(s.pick.note, s.light, n);
 const linesIn = (s) => s.pick.note === 3 ? 4 : rows;
-add("copy-text", "Скопировали текст: Cmd+C", WINDOW, 4400, [
-	[0, "Текст выделен"],
+add("copy-text", "Text copied: Cmd+C", WINDOW, 4400, [
+	[0, "The text is selected"],
 	[COPY, "Cmd+C"],
-	[2500, "Заметка в лапках"]
+	[2500, "The note is in the paws"]
 ], [
 	[
-		"Записывает",
-		"карандашом, строка за строкой",
+		"Writes it down",
+		"with a pencil, line by line",
 		(s) => {
 			const { t, item } = s, end = inHands(item), [from, to] = [1050, 2300];
 			const n = Math.floor(phase(t, from, to) * linesIn(s) * 2) / 2, k = Math.floor(t / 70) % 4;
@@ -3155,8 +4911,8 @@ add("copy-text", "Скопировали текст: Cmd+C", WINDOW, 4400, [
 		}
 	],
 	[
-		"Печатает",
-		"выползает из клавиатуры по строчке",
+		"Prints",
+		"crawls out of the keyboard line by line",
 		(s) => {
 			const { t, item } = s, end = inHands(item), from = 850;
 			const shown = Math.min(item.length, Math.floor((t - from) / 190) + 1), torn = from + item.length * 190;
@@ -3177,8 +4933,8 @@ add("copy-text", "Скопировали текст: Cmd+C", WINDOW, 4400, [
 		}
 	],
 	[
-		"Буквы слетаются",
-		"с клавиш на пустой листок",
+		"Letters fly together",
+		"from the keys onto an empty sheet",
 		(s) => {
 			const { t, item } = s, end = inHands(item), from = 1e3, to = 2300;
 			s.cat({
@@ -3201,8 +4957,8 @@ add("copy-text", "Скопировали текст: Cmd+C", WINDOW, 4400, [
 		}
 	],
 	[
-		"Разворачивает",
-		"свёрток раскатывается сверху вниз",
+		"Unrolls",
+		"a scroll unrolls from top to bottom",
 		(s) => {
 			const { t, item } = s, end = inHands(item), from = 950, to = 1750;
 			const shown = Math.max(1, Math.round(rise(phase(t, from, to)) * item.length)), open = shown >= item.length;
@@ -3239,10 +4995,10 @@ add("copy-text", "Скопировали текст: Cmd+C", WINDOW, 4400, [
 		"note"
 	]
 });
-add("take-text", "Перетащили выделенный текст", WIDE, 5e3, [[0, "Тащишь текст на котика"], [DROP, "Отпускаешь: текст скопирован"]], [
+add("take-text", "Selected text dropped on it", WIDE, 5e3, [[0, "You drag text onto the cat"], [DROP, "You let go: the text is copied"]], [
 	[
-		"Ловит и складывает",
-		"кусок текста сжимается в заметку",
+		"Catches and folds",
+		"a piece of text shrinks into a note",
 		(s) => {
 			const { t, item, light } = s, pic = picked(light), caught = 2e3, done = 2500;
 			const p = phase(t, 2150, done);
@@ -3263,8 +5019,8 @@ add("take-text", "Перетащили выделенный текст", WIDE, 5
 		}
 	],
 	[
-		"Жуёт и печатает",
-		"съел строчку, изо рта выползла заметка",
+		"Chews and prints",
+		"ate a line, a note crawled out of the mouth",
 		(s) => {
 			const { t, item, light } = s, pic = picked(light), eaten = 2050, out = 2950, whole = 3800;
 			const open = during(t, 1100, eaten);
@@ -3300,8 +5056,8 @@ add("take-text", "Перетащили выделенный текст", WIDE, 5
 		}
 	],
 	[
-		"Хлоп!",
-		"ловит между лапками, как комара",
+		"Clap!",
+		"catches it between the paws like a mosquito",
 		(s) => {
 			const { t, item, light } = s, pic = picked(light), clap = 1980, show = 2530;
 			s.cat({
@@ -3338,8 +5094,8 @@ add("take-text", "Перетащили выделенный текст", WIDE, 5
 		}
 	],
 	[
-		"Подставляет листок",
-		"буквы сыплются на него и ложатся строчками",
+		"Holds out a sheet",
+		"letters pour onto it and settle in lines",
 		(s) => {
 			const { t, item, light } = s, pic = picked(light), full = 3e3;
 			s.cat({
@@ -3450,15 +5206,15 @@ const innocent = [
 	(t) => ({ tail: t > 1500 ? "curl" : void 0 }),
 	(t) => during(t, 2e3, 2500) ? { look: [0, -1] } : {}
 ];
-add("hide", "Прячет за спину", WINDOW, 4800, [
-	[0, "Скопировано, прошло несколько секунд"],
-	[HIDE, "Прячет: лапки снова свободны"],
-	[2900, "Печатаешь как обычно"]
+add("hide", "Hides behind the back", WINDOW, 4800, [
+	[0, "Copied, a few seconds have passed"],
+	[HIDE, "Hides: the paws are free again"],
+	[2900, "You type as usual"]
 ], [
-	["Сбоку", "слева выглядывает краешек"],
-	["Совсем", "через голову за спину, не видно ничего"],
-	["На хвосте", "лежит на хвосте справа, видно лучше всего"],
-	["Над головой", "торчит из-за макушки, как закладка"]
+	["At the side", "an edge peeps out at the left"],
+	["Completely", "over the head behind the back, nothing is seen"],
+	["On the tail", "lies on the tail at the right, seen best of all"],
+	["Above the head", "sticks out from behind the head like a bookmark"]
 ].map(([a, b], n) => [
 	a,
 	b,
@@ -3488,20 +5244,20 @@ const spot = (t) => way(t, [
 	[3300, [11, 21]],
 	[3900, [26, 12]]
 ]);
-add("hover", "Наводишь курсор: достаёт", [
+add("hover", "You point: takes it out", [
 	0,
 	0,
 	23,
 	30
 ], 4700, [
-	[0, "Курсор подходит к лапкам"],
-	[1e3, "Достаёт, можно брать"],
-	[3300, "Курсор ушёл: снова прячет"]
+	[0, "The pointer comes to the paws"],
+	[1e3, "Takes it out, you can have it"],
+	[3300, "The pointer is gone: hides it again"]
 ], [
-	["Достаёт сбоку", "протягивает тебе"],
-	["Через голову", "подбрасывает из-за спины и ловит"],
-	["Хвостом", "хвост подаёт, лапки берут"],
-	["Нехотя", "не сразу и дуется"]
+	["Takes it out at the side", "holds it out to you"],
+	["Over the head", "tosses it from behind the back and catches it"],
+	["With the tail", "the tail passes it, the paws take it"],
+	["Unwillingly", "not at once, and sulks"]
 ].map(([a, b], n) => [
 	a,
 	b,
@@ -3547,15 +5303,15 @@ const paperOf = (s) => s.kind === "note" ? [
 	"w",
 	"u"
 ][s.pick.note] : s.kind === "stack" && s.pick.stack === 3 ? "B" : s.pick.file === 1 ? "u" : "w";
-add("paste", "Cmd+V: отдаёт", WINDOW, 4700, [
-	[0, "Файл за спиной"],
+add("paste", "Cmd+V: gives it", WINDOW, 4700, [
+	[0, "The file is behind the back"],
 	[600, "Cmd+V"],
-	[1600, "Буфер не пустеет, за спиной ещё есть"],
+	[1600, "The clipboard is not emptied, there is more behind the back"],
 	[2500, "Cmd+V Cmd+V Cmd+V"]
 ], [
 	[
-		"Кидает вверх",
-		"подбрасывает, улетает кувыркаясь",
+		"Throws it up",
+		"tosses it, it flies away tumbling",
 		0,
 		(s, at) => {
 			const { t, item } = s, k = t - at, h = heldAt(item);
@@ -3574,8 +5330,8 @@ add("paste", "Cmd+V: отдаёт", WINDOW, 4700, [
 		])
 	],
 	[
-		"Самолётик",
-		"складывает и запускает",
+		"A paper plane",
+		"folds it and launches it",
 		1,
 		(s, at) => {
 			const { t, item, light } = s, k = t - at, h = heldAt(item);
@@ -3602,8 +5358,8 @@ add("paste", "Cmd+V: отдаёт", WINDOW, 4700, [
 		}
 	],
 	[
-		"Хвостом",
-		"катапультой, лапки на клавишах",
+		"With the tail",
+		"like a catapult, the paws are on the keys",
 		2,
 		(s, at) => {
 			const { t, item } = s, k = t - at;
@@ -3615,8 +5371,8 @@ add("paste", "Cmd+V: отдаёт", WINDOW, 4700, [
 		}
 	],
 	[
-		"Впечатывает",
-		"хлопает прямо в клавиатуру",
+		"Stamps it in",
+		"slaps it right into the keyboard",
 		3,
 		(s, at) => {
 			const { t, item } = s, k = t - at, h = heldAt(item);
@@ -3772,8 +5528,8 @@ const goes = (s, n) => {
 /** The common part: it offers, the pointer takes, it goes with the pointer. */
 const gives = [
 	[
-		"Отдаёт",
-		"отпускает, провожает взглядом и машет",
+		"Gives it",
+		"lets go, follows it with its eyes and waves",
 		(s, scene) => {
 			const { t, item } = s;
 			scene(s);
@@ -3796,8 +5552,8 @@ const gives = [
 		}
 	],
 	[
-		"Не отдаёт",
-		"тянет на себя, потом уступает и дуется",
+		"Does not give it",
+		"pulls it back, then gives in and sulks",
 		(s, scene) => {
 			const { t, item } = s;
 			scene(s);
@@ -3821,8 +5577,8 @@ const gives = [
 		}
 	],
 	[
-		"Подбрасывает",
-		"кидает прямо в курсор",
+		"Tosses it",
+		"throws it right at the pointer",
 		(s, scene) => {
 			const { t, item } = s, h = heldAt(item);
 			scene(s);
@@ -3842,8 +5598,8 @@ const gives = [
 		}
 	],
 	[
-		"Достаёт ещё",
-		"отдал и тут же вынул такой же: буфер не пустеет",
+		"Takes out another",
+		"gave it and at once took out the same: the clipboard is not emptied",
 		(s, scene) => {
 			const { t, item } = s;
 			scene(s);
@@ -3872,10 +5628,10 @@ const until = (play) => (s, scene) => {
 	play(s, scene);
 	s.stamp = stamp;
 };
-add("give-files", "Берёшь файлы из лапок", FAR, 4600, [
-	[0, "Нажимаешь на файл"],
-	[TAKE, "Тащишь, как из Finder"],
-	[LET, "Отпускаешь в папке"]
+add("give-files", "You take files from the paws", FAR, 4600, [
+	[0, "You press on the file"],
+	[TAKE, "You drag it, as from Finder"],
+	[LET, "You let go in a folder"]
 ], gives.map(([a, b, play]) => [
 	a,
 	b,
@@ -3919,14 +5675,14 @@ function page(s, shown) {
 }
 const all = 32;
 const quick = (s) => page(s, Math.round(all * phase(s.t, LET, 2850)));
-add("give-text", "Берёшь заметку из лапок", FAR, 5e3, [
-	[0, "Нажимаешь на заметку"],
-	[TAKE, "Тащишь в любое поле"],
-	[LET, "Отпускаешь: текст на месте"]
+add("give-text", "You take a note from the paws", FAR, 5e3, [
+	[0, "You press on the note"],
+	[TAKE, "You drag it into any field"],
+	[LET, "You let go: the text is in place"]
 ], [
 	[
-		"Отдаёт",
-		"отпускает, провожает взглядом и машет",
+		"Gives it",
+		"lets go, follows it with its eyes and waves",
 		(s) => {
 			const { stamp, item } = s;
 			s.stamp = (pic, at, more) => s.t >= LET && pic === item && at[0] > 20 ? void 0 : stamp(pic, at, more);
@@ -3937,8 +5693,8 @@ add("give-text", "Берёшь заметку из лапок", FAR, 5e3, [
 		}
 	],
 	[
-		"Отрывает листок",
-		"верхний отдаёт, такой же остаётся в лапках",
+		"Tears off a sheet",
+		"gives the top one, the same one stays in the paws",
 		(s) => {
 			const { t, item } = s;
 			quick(s);
@@ -3955,8 +5711,8 @@ add("give-text", "Берёшь заметку из лапок", FAR, 5e3, [
 		}
 	],
 	[
-		"Диктует",
-		"читает вслух, а текст печатается",
+		"Dictates",
+		"reads aloud, and the text is typed",
 		(s) => {
 			const { t, item } = s, from = 2600, to = 4e3;
 			const talks = during(t, from, to);
@@ -3979,8 +5735,8 @@ add("give-text", "Берёшь заметку из лапок", FAR, 5e3, [
 		}
 	],
 	[
-		"Сдувает буквы",
-		"дует на листок, и они летят на место",
+		"Blows the letters off",
+		"blows on the sheet, and they fly to their place",
 		(s) => {
 			const { t, item, light } = s, from = 2600, to = 3900;
 			page(s, Math.round(all * phase(t, 2950, to)));
@@ -4021,22 +5777,22 @@ const el = (tag, props = {}, ...kids) => {
 	return e;
 };
 const LISTS = {
-	file: ["Файл", FILES],
-	stack: ["Стопка", STACKS],
-	note: ["Заметка", NOTES],
-	corn: ["Попкорн", CORN],
-	glasses: ["Очки", GLASSES.slice(0, 3)],
-	kind: ["Что в лапках", [
+	file: ["File", FILES],
+	stack: ["Stack", STACKS],
+	note: ["Note", NOTES],
+	corn: ["Popcorn", CORN],
+	glasses: ["Glasses", GLASSES.slice(0, 3)],
+	kind: ["What is in the paws", [
 		{
-			title: "Файл",
+			title: "File",
 			id: "file"
 		},
 		{
-			title: "Стопка",
+			title: "Stack",
 			id: "stack"
 		},
 		{
-			title: "Заметка",
+			title: "Note",
 			id: "note"
 		}
 	]]
@@ -4064,20 +5820,20 @@ const tell = () => {
 		const s = NEEDS[a.sprites].filter((k) => pick[k] !== void 0).map((k) => LISTS[k][1].find((x, i) => (k === "kind" ? x.id : i) === pick[k])?.title.toLowerCase());
 		return `${n + 1} «${a.variants[n].title}»${s.length ? ` (${s.join(", ")})` : ""}`;
 	}).join(", "));
-	out.textContent = lines.length ? lines.join("; ") : "Нажимай на то, что нравится: выбор соберётся здесь.";
+	out.textContent = lines.length ? lines.join("; ") : "Click what you like: the choice is gathered here.";
 	return lines.join("\n");
 };
 const theme = el("button", { className: "chip" });
 const paint = () => {
 	document.documentElement.className = light ? "" : "dark";
-	theme.textContent = light ? "Показать чёрного" : "Показать белого";
+	theme.textContent = light ? "Show the black one" : "Show the white one";
 };
 theme.onclick = () => {
 	light = !light;
 	paint();
 	for (const a of animations) a.cards.forEach((c) => c.frames = null);
 };
-main.append(el("h1", { textContent: "Что оставить" }), el("p", { textContent: "По умолчанию у каждого варианта свой спрайт. Кнопками можно поставить один на все четыре." }), el("p", {}, theme));
+main.append(el("h1", { textContent: "What to keep" }), el("p", { textContent: "By default each variant has a sprite of its own. The buttons put one on all four." }), el("p", {}, theme));
 theme.style.marginTop = "10px";
 paint();
 for (const a of animations) {
@@ -4087,7 +5843,7 @@ for (const a of animations) {
 	const sprites = el("div", { className: "sprites" });
 	for (const key of NEEDS[a.sprites]) {
 		const box = el("div", {}, el("span", { textContent: LISTS[key][0] }));
-		const chips = [{ title: "разные" }, ...LISTS[key][1]].map((x, i) => {
+		const chips = [{ title: "any" }, ...LISTS[key][1]].map((x, i) => {
 			const value = i === 0 ? void 0 : key === "kind" ? x.id : i - 1;
 			const chip = el("button", {
 				className: "chip",
@@ -4135,9 +5891,9 @@ for (const a of animations) {
 }
 tell();
 document.querySelector("#copy").onclick = async (e) => {
-	await navigator.clipboard.writeText(tell() || "Ничего не выбрано");
-	e.target.textContent = "Скопировано";
-	setTimeout(() => e.target.textContent = "Скопировать выбор", 1500);
+	await navigator.clipboard.writeText(tell() || "Nothing is chosen");
+	e.target.textContent = "Copied";
+	setTimeout(() => e.target.textContent = "Copy the choice", 1500);
 };
 const DEFAULT = (n) => ({
 	file: n,

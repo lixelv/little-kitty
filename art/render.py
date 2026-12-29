@@ -7,8 +7,8 @@ W, H = data["0"]["cols"], data["0"]["rows"]  # in half cells
 PAD, BAR = 4, 24
 FONT = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial.ttf" if sys.platform == "darwin" else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
 PANELS = (("0", "#26262b"), ("1", "#e9e9ee"))
-PHONES = (("минимализм", "headphones-mono"), ("AirPods Max", "headphones-max"))
-SMALL = (("ничего", "none"), ("AirPods", "airpods"), ("AirPods + шапка", "airpods+santa-hat"), ("шапка", "santa-hat"), ("корона", "crown"))
+PHONES = (("minimal", "headphones-mono"), ("AirPods Max", "headphones-max"))
+SMALL = (("nothing", "none"), ("AirPods", "airpods"), ("AirPods + hat", "airpods+santa-hat"), ("hat", "santa-hat"), ("crown", "crown"))
 
 def panel(cells, page, scale):
     im = Image.new("RGB", (W + 2 * PAD, H + PAD), page)
