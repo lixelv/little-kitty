@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "name": "Lamp",
+  "parts": ["top"],
+  "colors": {
+    "a": ["#f5d90a", "#ff990a"],
+    "d": ["#666666", "#d4d4d4"],
+    "x": ["#a1a1a1", "#666666"]
+  },
+  "looks": [
+    {
+      "id": "usual",
+      "name": "Usual",
+      "pieces": [
+        { "on": "head", "x": 4, "y": -5, "frames": [[".aaa.", "aaaaa", "aaaaa", ".aaa.", ".xxx."]] }
+      ]
+    },
+    {
+      "id": "off",
+      "name": "Out",
+      "pieces": [
+        { "on": "head", "x": 4, "y": -5, "frames": [[".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."]] }
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "id": "goes-out", "from": "usual", "to": "off",
+      "pieces": [
+        {
+          "on": "head", "x": 4, "y": -5,
+          "frames": [
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."],
+            [".aaa.", "aaaaa", "aaaaa", ".aaa.", ".xxx."],
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."],
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."],
+            [".aaa.", "aaaaa", "aaaaa", ".aaa.", ".xxx."]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blink",
+      "pieces": [
+        {
+          "on": "head", "x": 4, "y": -5,
+          "frames": [
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."],
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."],
+            [".aaa.", "aaaaa", "aaaaa", ".aaa.", ".xxx."],
+            [".aaa.", "aaaaa", "aaaaa", ".aaa.", ".xxx."],
+            [".ddd.", "ddddd", "ddddd", ".ddd.", ".xxx."]
+          ]
+        }
+      ]
+    }
+  ]
+}

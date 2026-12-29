@@ -1,5 +1,5 @@
 import { activeEvents } from "@app/rules"
-import { Check } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 import { useCallback, useState, type ReactNode } from "react"
 
 import { version } from "../../package.json"
@@ -13,15 +13,17 @@ import { Pockets } from "@/components/pockets"
 import { Skins } from "@/components/skins"
 import { Switches } from "@/components/switches"
 import { Theatre } from "@/components/theatre"
+import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Workshop } from "@/components/workshop"
 import { downloadUrl } from "@/lib/download"
 import { fittingOf, outfit } from "@/lib/fitting"
+import { chooseSystem, HERE, SYSTEMS, useSystem, type System } from "@/lib/system"
 import { useLight } from "@/lib/theme"
-import { t } from "@/texts"
+import { lang, t } from "@/texts"
 import { cn } from "cn"
 
-const MAC = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
-const WINDOWS = downloadUrl(import.meta.env.VITE_WINDOWS_DOWNLOAD_URL)
+const FILES: Record<System, string | null> = { mac: downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL), windows: downloadUrl(import.meta.env.VITE_WINDOWS_DOWNLOAD_URL) }
 const NEWS = "https://github.com/lixelv/little-kitty/releases/latest"
 const WIDTH = "mx-auto w-full max-w-5xl px-5 sm:px-8"
 
@@ -40,16 +42,20 @@ function Hero() {
 
   return (
     <header className="relative">
-      <Switches className={cn(WIDTH, "absolute inset-x-0 top-3")} />
+      <Switches className={cn(WIDTH, "absolute inset-x-0 top-3")}>
+        <Button asChild variant="ghost">
+          <a href={`/${lang}/docs/`}>{t.docs}</a>
+        </Button>
+      </Switches>
       {/* The line under this block is the desk the cat sits at. */}
       <div className="border-b">
-        <div className={cn(WIDTH, "grid items-end gap-x-12 pt-14 md:min-h-[min(78svh,44rem)] md:grid-cols-[1fr_auto]")}>
+        <div className={cn(WIDTH, "grid items-end gap-x-12 pt-20 sm:pt-14 md:min-h-[min(78svh,44rem)] md:grid-cols-[1fr_auto]")}>
           <div className="md:self-center md:pb-8">
             <h1 className="text-5xl font-semibold tracking-[-0.03em] sm:text-7xl lg:text-8xl">LittleKitty</h1>
             <p className="mt-4 max-w-md text-xl text-balance text-muted-foreground sm:text-2xl">{t.lead}</p>
-            <Downloads />
+            <Downloads of={HERE} />
             <p className="mt-4 text-sm text-muted-foreground">
-              {t.needs}
+              {t.needs[HERE ?? "either"]}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
               {t.version(version)}{" "}
@@ -138,6 +144,22 @@ function Fitting() {
   )
 }
 
+function Extend() {
+  return (
+    <Section title={t.extend.title} lead={t.extend.lead}>
+      <Workshop />
+      <p className="mt-4 mb-12 max-w-prose text-sm text-muted-foreground">{t.extend.more}</p>
+      <Facts of={t.extend.facts} className="sm:grid-cols-2" />
+      <Button asChild size="lg" className="mt-10">
+        <a href={`/${lang}/docs/`}>
+          {t.extend.docs}
+          <ArrowRight aria-hidden data-icon="inline-end" />
+        </a>
+      </Button>
+    </Section>
+  )
+}
+
 function Prizes() {
   return (
     <Section title={t.prizes.title} lead={t.prizes.lead}>
@@ -170,14 +192,11 @@ function Facts({ of, className }: { of: readonly { title: string; text: string }
   )
 }
 
-const SYSTEMS = { mac: "macOS", windows: "Windows" }
-type System = keyof typeof SYSTEMS
-
 function Install() {
-  const [system, setSystem] = useState<System>(() => (/Windows/.test(navigator.userAgent) ? "windows" : "mac"))
+  const system = useSystem()
   return (
     <Section title={t.install.title} lead={t.install.lead}>
-      <ToggleGroup type="single" variant="outline" spacing={0} aria-label={t.install.system} value={system} onValueChange={(next) => next && setSystem(next as System)} className="mb-6">
+      <ToggleGroup type="single" variant="outline" spacing={0} aria-label={t.install.system} value={system} onValueChange={(next) => next && chooseSystem(next as System)} className="mb-6">
         {Object.entries(SYSTEMS).map(([id, name]) => (
           <ToggleGroupItem key={id} value={id}>
             {name}
@@ -195,16 +214,19 @@ function Install() {
           </li>
         ))}
       </ol>
-      <Downloads />
+      <Downloads of={system} />
     </Section>
   )
 }
 
-function Downloads() {
+/** Only the file for this system. A phone has neither, so there both are named. */
+function Downloads({ of }: { of: System | null }) {
+  const systems = of ? [of] : (["mac", "windows"] as const)
   return (
     <div className="mt-8 flex flex-wrap gap-3">
-      <DownloadButton system="Mac" url={MAC} />
-      <DownloadButton system="Windows" url={WINDOWS} />
+      {systems.map((system) => (
+        <DownloadButton key={system} system={system} url={FILES[system]} />
+      ))}
     </div>
   )
 }
@@ -230,6 +252,7 @@ export function App() {
       <Films />
       <Clipboard />
       <Fitting />
+      <Extend />
       <Prizes />
       <More />
       <Privacy />

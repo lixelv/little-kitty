@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "name": "Party hat",
+  "parts": ["top"],
+  "colors": {
+    "p": ["#ff6fb5", "#d6317f"],
+    "y": ["#f5d90a", "#ff990a"]
+  },
+  "looks": [
+    {
+      "id": "usual",
+      "name": "Usual",
+      "pieces": [
+        {
+          "on": "head", "x": 4, "y": -5,
+          "frames": [
+            ["..y..",
+             "..p..",
+             ".ppp.",
+             ".yyy.",
+             "ppppp",
+             "ppppp"]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "name": "Battery",
+  "parts": ["top"],
+  "colors": {
+    "x": ["#ededed", "#666666"],
+    "e": ["#171717", "#ededed"],
+    "r": ["#ff6166", "#da2f35"],
+    "g": ["#62c073", "#297c3b"]
+  },
+  "looks": [
+    {
+      "id": "usual",
+      "name": "Usual",
+      "by": "fill",
+      "pieces": [
+        {
+          "on": "head", "x": 2, "y": -4,
+          "frames": [
+            ["xxxxxxxx.", "xeeeeeexx", "xeeeeeexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xreeeeexx", "xreeeeexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xrreeeexx", "xrreeeexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xgggeeexx", "xgggeeexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xggggeexx", "xggggeexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xgggggexx", "xgggggexx", "xxxxxxxx."],
+            ["xxxxxxxx.", "xggggggxx", "xggggggxx", "xxxxxxxx."]
+          ]
+        }
+      ]
+    }
+  ],
+  "moves": []
+}

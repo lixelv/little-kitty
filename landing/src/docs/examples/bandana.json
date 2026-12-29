@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "name": "Bandana",
+  "parts": ["neck"],
+  "colors": {
+    "a": ["#ff6166", "#da2f35"],
+    "w": ["#ffffff", "#ffffff"]
+  },
+  "looks": [
+    {
+      "id": "red",
+      "name": "Red",
+      "pieces": [
+        {
+          "on": "neck", "x": 3, "y": 1,
+          "frames": [
+            ["aaaaaaa",
+             "awawawa",
+             ".aaaaa.",
+             "..awa..",
+             "...a..."]
+          ],
+          "lying": ["aaaaaaaa"]
+        }
+      ]
+    },
+    {
+      "id": "blue",
+      "name": "Blue",
+      "pieces": [
+        {
+          "on": "neck", "x": 3, "y": 1,
+          "frames": [
+            ["aaaaaaa",
+             "awawawa",
+             ".aaaaa.",
+             "..awa..",
+             "...a..."]
+          ],
+          "lying": ["aaaaaaaa"]
+        }
+      ],
+      "colors": { "a": ["#3291ff", "#0070f3"] }
+    },
+    {
+      "id": "green",
+      "name": "Green",
+      "pieces": [
+        {
+          "on": "neck", "x": 3, "y": 1,
+          "frames": [
+            ["aaaaaaa",
+             "awawawa",
+             ".aaaaa.",
+             "..awa..",
+             "...a..."]
+          ],
+          "lying": ["aaaaaaaa"]
+        }
+      ],
+      "colors": { "a": ["#62c073", "#297c3b"] }
+    }
+  ]
+}

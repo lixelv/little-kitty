@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "name": "Propeller cap",
+  "parts": ["top"],
+  "colors": {
+    "r": ["#ff6166", "#da2f35"],
+    "b": ["#3291ff", "#0070f3"],
+    "y": ["#f5d90a", "#ff990a"],
+    "g": ["#ededed", "#a1a1a1"]
+  },
+  "looks": [
+    {
+      "id": "usual",
+      "name": "Usual",
+      "pieces": [
+        {
+          "on": "head", "x": 2, "y": -3,
+          "frames": [
+            ["..rrybb..",
+             ".rrrybbb.",
+             ".rrrybbb.",
+             ".ggggggg."]
+          ]
+        },
+        {
+          "on": "head", "x": 2, "y": -5,
+          "frames": [
+            ["rrrr.bbbb", "....g...."],
+            ["..rr.bb..", "....g...."],
+            ["....g....", "....g...."],
+            ["..bb.rr..", "....g...."],
+            ["bbbb.rrrr", "....g...."],
+            ["..bb.rr..", "....g...."],
+            ["....g....", "....g...."],
+            ["..rr.bb..", "....g...."]
+          ]
+        }
+      ]
+    }
+  ],
+  "moves": []
+}

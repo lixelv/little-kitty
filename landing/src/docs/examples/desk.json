@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "name": "Night",
+  "parts": ["desk"],
+  "colors": {
+    "o": ["#000000", "#171717"],
+    "k": ["#171717", "#2e2e2e"],
+    "K": ["#8e6cf0", "#8e6cf0"],
+    "P": ["#f5d90a", "#f5d90a"]
+  },
+  "looks": [{ "id": "usual", "name": "Usual" }]
+}

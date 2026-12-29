@@ -119,7 +119,7 @@ trigger("Late and music plays", function()
 end)
 ```
 
-A script controls only the cat: it does not see your keys, files, clipboard or network.
+A script controls only the cat: it does not see your keys, files, clipboard or network. All that it can do, the format of things and examples are in the [documentation](https://little.lixelv.com/docs/).
 
 Claude Code can draw too. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat.
 

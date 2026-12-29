@@ -79,7 +79,7 @@ end)
 
 - system.clock: year, month, day, hour, minute, second, weekday (1 is Monday), uptime
 - system.network.online; system.media.playback "none" | "playing" | "paused", .medium "sound" | "video", .fullscreen
-- system.apps.running(id), system.apps.front: ids like "com.spotify.client" on macOS, "Spotify.exe" on Windows
+- system.apps.running(id), system.apps.front: ids like "com.spotify.client" on macOS, "spotify.exe" on Windows (always in small letters)
 - system.battery: level 0 to 1 and charging, nil without one; system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot (for 10 seconds after one was made): true, false or nil if unknown
 - on(event, function): app.opened, app.closed (with the id of the app), network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked
 - after(seconds, function): once, later
