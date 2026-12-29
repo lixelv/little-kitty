@@ -44,7 +44,7 @@ Left, the user is needed:
 8. **Emotions.** Drag a sticker into Finder and into Telegram (it has to come as a transparent sticker, not as a file), close with a click elsewhere and with Escape, open at every edge of the screen, with fire and a hat.
 9. **New in 0.5.0.** Turn off the network for more than 5 s, plug in a real USB stick and click it, take a screenshot and drag it out, turn on Do Not Disturb, pet the cat in silence, with music and in a call (does the Mac not pull the AirPods away from the phone), an outfit from the menu, `?now=` for midnight and April 1.
 10. **New in 0.6.0.** The trigger "An app is open" by the form and one's own in Lua, draw a thing with the mouse, save a `.kitty` file, open it with a double click and drop it on the settings window, connect Claude Code with the command from "Advanced" and ask it to draw a thing.
-11. **New in 0.6.3.** Choose each language in the menu and in the settings: the menu, the settings, the palette and a sticker's name change at once. Input Monitoring has to survive the update from 0.6.2 by "Update". The permission prompts are in the language of macOS.
+11. **New in 0.6.3.** Checked on 2026-12-29 in a trial build with a folder of its own: with the system in German the app is in English, in Russian it is in Russian; the language changes at once from the settings and from `config.json`; the menu, the palette and the names of the stickers follow; "Open everything at once" and back. Left: choose a language in the menu itself. Input Monitoring has to survive the update from 0.6.2 by "Update". The permission prompts are in the language of macOS.
 12. Go through "Done when" at the bottom, write here what was learned, and update the status.
 
 ### Fixed in 0.5.0, not checked by hand
