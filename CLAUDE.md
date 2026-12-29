@@ -38,7 +38,7 @@ Left, the user is needed:
 2. **One AirPod.** In the settings press "Allow" in the AirPods row, allow Bluetooth and take one out: the badge has to change to "left one on" or "right one on", and the cat has to take off the same one. Without the permission both are drawn. If AirPods are not heard while they play, go back to the user.
 3. **The window.** The cat is seen over a full-screen Safari and on all desktops. If not, go back to the user.
 4. **The live cat.** Typing in another app moves the paws. Hold a key and go to a password field: the paw goes up within a second. Try system shortcuts such as Ctrl+arrow: if macOS keeps the release for itself, the paw sticks. YouTube puts on the headphones in 2–3 s, a call and a notification do not. AirPods are worn without music. Dragging between screens of different density. Unplug an external screen: the cat comes back to a visible one.
-5. **The box, burning and the settings.** A real box with a new thing, all four ways of burning from typing, the tiles of the main page, the secret in "Advanced": not tried in the app, only on a page with made-up data.
+5. **The box, burning and the settings.** A real box with a new thing, all four ways of burning from typing, the tiles of the main page, "Open everything at once" in "Advanced": not tried in the app, only on a page with made-up data.
 6. **The menu and the settings.** A right click on the cat opens the palette of emotions, with the button "Menu" in it (the menu itself and the settings on a second start are checked, a real click is not). The items of the menu work, the check mark at "Let clicks through" agrees with the settings. Dragging rows (up and down), conditions, colour and exceptions are saved.
 7. **Films and the clipboard.** A full-screen film in Safari and Chrome puts on the glasses and popcorn, music the headphones. Copy a file, several files and text, point at the cat's paws, drag out of the paws into Finder and into a text field, drop a file and selected text on the cat. Cmd+V several times in a row.
 8. **Emotions.** Drag a sticker into Finder and into Telegram (it has to come as a transparent sticker, not as a file), close with a click elsewhere and with Escape, open at every edge of the screen, with fire and a hat.
@@ -284,23 +284,24 @@ The user's request of 2026-12-28. Off by default (`mcp` in `config.json`); the c
 
 ### Achievements
 
-The user's request of 2026-12-25; they agreed to the categories and hours on 2026-12-26.
+The user's request of 2026-12-25; they agreed to the categories on 2026-12-26. On 2026-12-29 they made it milder: 28 hours instead of 100, AirPods open from the start, a button instead of the secret.
 
 | Category | Things | Open |
 |---|---|---|
-| at once | Santa hat, mittens (red ones too), scarf, graduation cap, pumpkin, headphones `mono`, red flame, snow, Wi‑Fi sign, USB stick | from the start: what is seasonal is there for all |
-| common | bow, sprout, bow tie, bell, cactus, the contrast and blue keyboards | after 15 minutes to 9 hours |
-| rare | mouse, sushi, bunny ears, antlers, ushanka, the mint and retro keyboards | after 4 to 29 hours |
-| epic | parrot, toaster, halo, mini kitty, blue flame, thunderstorm, the graphite and backlit keyboards | after 20 to 65 hours |
-| legendary | crown, Matrix, octopus, AirPods, ice (100 hours) | after 70 to 100 hours |
+| at once | Santa hat, mittens (red ones too), scarf, graduation cap, pumpkin, headphones `mono`, AirPods, red flame, snow, Wi‑Fi sign, USB stick | from the start: what comes by itself is there for all |
+| common | bow, sprout, bow tie, bell, cactus, the contrast and blue keyboards | after 15 minutes to 7 hours |
+| rare | mouse, sushi, bunny ears, antlers, ushanka, the mint and retro keyboards | after 4 to 13 hours |
+| epic | parrot, toaster, halo, mini kitty, blue flame, thunderstorm, the graphite and backlit keyboards | after 11 to 19 hours |
+| legendary | crown, Matrix, octopus, ice (28 hours) | after 20 to 28 hours |
 
-- These are hours of active typing: 20 presses a minute and more are a whole minute, 10 are half of it, and nobody earns more than a minute in a minute. The minute runs from the first press, a held key counts once (mine). At two hours a day everything is open in some 50 days.
-- Colours and looks come separately, about every two hours, and only for things that are open. The whole ladder is `PRIZES` (`cat-core/src/progress.rs`); two prizes never come together.
+- These are hours of active typing: 20 presses a minute and more are a whole minute, 10 are half of it, and nobody earns more than a minute in a minute. The minute runs from the first press, a held key counts once (mine). At two hours a day everything is open in two weeks.
+- Colours and looks come separately, on the half hour, and only for things that are open. The whole ladder is `PRIZES` (`cat-core/src/progress.rs`); two prizes never come together.
 - Only the minutes, to a tenth, and what is open are written to the disk, in `progress.json` beside `config.json`. Neither the presses nor their number are written: this does not bring back the counter of 0.2.0.
-- The cat does not wear what is locked. While AirPods are locked, it wears ordinary headphones for music even if AirPods are connected. A locked look is drawn as the first look of the same thing.
+- The cat does not wear what is locked. A locked look is drawn as the first look of the same thing.
 - **The box** (the user's request: "a fun animation", approved by `art/rewards/new.gif`): what was earned falls on the cat's head in a box, the box shakes, the thing flies out and hangs above it, the cat jumps and catches it. The rarer the thing, the more confetti. The drawing is in `gift-art.ts`, the cat under it in `gift.ts`.
 - The box waits until nobody has typed or petted the cat for 2 s, and does not come to a sleeping one. One can type under it. If the cat is picked up, the box vanishes and comes again. A thing is open only when the cat has shown it. Then the cat wears it for 30 s and dresses as usual (mine).
-- **The secret** opens everything at once; it is entered in "Advanced", and there one can go back to what was earned (mine). The code has only its SHA-256; never write the secret itself anywhere: the repository is open.
+- **"Open everything at once"** (the user's request, 2026-12-29) is a button in "Advanced", where the field for the secret was; the secret is gone from the code. The same button brings the boxes back. Minutes are counted meanwhile, and what they earned is open afterwards without boxes (mine).
+- If several prizes are earned when the app starts, as after an update that shortens the ladder, one comes in a box and the rest are simply open (mine, `open_quietly`).
 
 ### Settings
 
@@ -309,7 +310,7 @@ The user's request of 2026-12-25; they agreed to the categories and hours on 202
 - Only one thing can be "always" on a part of the body, the others lose it (the user's request).
 - "What to wear when": the former list. The order is changed by dragging, a click on a row opens its conditions and looks; if there are several conditions, a look is chosen for each. Under the name it says when the thing is worn or will open. What is below "Nothing" is grey.
 - "Triggers" and "My things": pages of their own, see "Triggers of one's own" and "Things of one's own".
-- "Advanced": exceptions for sound, Claude Code and the secret.
+- "Advanced": exceptions for sound, Claude Code and "Open everything at once".
 - At the left is a picture: the cat in this thing, of the same colour as on the screen (the user's request, `preview.tsx`).
 - A row follows the pointer, its neighbours make room on a spring (`use-sliding.ts`), checkboxes change at once, without waiting for the app. The window is black and white, without a yellow accent (mine, to the user's taste).
 - The main page also has the colour of the cat in pictures, the language, "Let clicks through", "Start with the system", "Show the clipboard", "Purr out loud", the size (small, normal, large: 3, 4 and 6 points a cell) and "Hide the cat from others" (it is not in recordings and shared screens, off by default), the state of the permission and updates.
@@ -426,7 +427,7 @@ src/cat/              cat-art.ts the drawing, things.ts things and their looks, 
                       own.ts things of one's own, poses.ts poses for the editor and MCP
 src/editor/           the editor of one's own things: session.ts saving and undo, entry.ts a thing as a line for THINGS (npm run entry)
 src/palette/          the palette of emotions, drawn by emotions.ts, sticker.ts, webp.ts and gif.ts of src/cat
-src/settings/         the settings window in React: wardrobe.tsx parts of the body, accessory-list.tsx the list with conditions, advanced.tsx Claude Code and the secret, triggers.tsx, trigger-form.tsx, combo.tsx, things.tsx,
+src/settings/         the settings window in React: wardrobe.tsx parts of the body, accessory-list.tsx the list with conditions, advanced.tsx Claude Code and "Open everything at once", triggers.tsx, trigger-form.tsx, combo.tsx, things.tsx,
                       names.ts names, edit.ts edits of the list, spring.ts and use-sliding.ts the movement of rows
 art/                  making GIFs and icons from src/cat/cat-art.ts, finished pictures in art/gif/; bundle.mjs builds the code of the cat for them
 landing/              the site: en/ and ru/ its pages, index.html leads to one of them, App.tsx the page, components/cat.tsx the cat on the page, switches.tsx language and theme, emotions.tsx emotions, skins.tsx, theatre.tsx and pockets.tsx what was new in 0.4.0, fitting-room.tsx the fitting room,
@@ -460,7 +461,7 @@ art/reel-4/           the fourth video, "We are working": Vivaldi's "Winter", wi
                       the script is in docs/superpowers/plans/2026-12-29-reel-4.md, not published yet
 ```
 
-- Rust sends the pages the event `state` (`AppState`), and the window `cat` also `input` and `pointer`. The commands: `get_state`, `save_config`, `request_input`, `request_bluetooth`, `show_menu`, `purr` (petted or no longer), `instant_shots`, `request_shots`, `check_update`, `install_update`, `open_releases`, `open_drive` (open the USB stick), `grab`, `give` (something is dragged out of the paws; how it ended comes as the event `given`), `open_palette`, `palette_look`, `show_palette`, `close_palette`, `feel`, `keep_sticker`, `give_sticker` (emotions), `take_prize` (the cat has shown a thing), `open_all` (the secret; without it back to what was earned), `wears` (what is worn, for the triggers), `read_trigger`, `write_template`, `save_trigger`, `delete_trigger`, `known_apps`, `save_thing`, `delete_thing`, `try_on` (try on for 30 s), `kept`, `restore_thing`, `restore_trigger`, `export_thing`, `opened_kitty`, `read_kitty`, `look_at_kitty`, `add_kitty`, `mcp_command`, `shot`.
+- Rust sends the pages the event `state` (`AppState`), and the window `cat` also `input` and `pointer`. The commands: `get_state`, `save_config`, `request_input`, `request_bluetooth`, `show_menu`, `purr` (petted or no longer), `instant_shots`, `request_shots`, `check_update`, `install_update`, `open_releases`, `open_drive` (open the USB stick), `grab`, `give` (something is dragged out of the paws; how it ended comes as the event `given`), `open_palette`, `palette_look`, `show_palette`, `close_palette`, `feel`, `keep_sticker`, `give_sticker` (emotions), `take_prize` (the cat has shown a thing), `open_all` (everything at once, or back to what was earned), `wears` (what is worn, for the triggers), `read_trigger`, `write_template`, `save_trigger`, `delete_trigger`, `known_apps`, `save_thing`, `delete_thing`, `try_on` (try on for 30 s), `kept`, `restore_thing`, `restore_trigger`, `export_thing`, `opened_kitty`, `read_kitty`, `look_at_kitty`, `add_kitty`, `mcp_command`, `shot`.
 - `Config` is described twice: `crates/cat-core/src/config.rs` and `src/rules.ts`. Change them together. `gift.test.ts` compares the names of the prizes in `PRIZES` with the drawings.
 
 ## Commands
