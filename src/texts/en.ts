@@ -316,9 +316,9 @@ export const en = {
   },
   /** How a trigger is called if the user gives it no name. */
   naming: {
-    open: (app: string) => `${app} is open`.trim(),
-    closed: (app: string) => `${app} is closed`.trim(),
-    front: (app: string) => `${app} is in front`.trim(),
+    open: (app: string) => `${app || "An app"} is open`,
+    closed: (app: string) => `${app || "An app"} is closed`,
+    front: (app: string) => `${app || "An app"} is in front`,
     time: (from: string, to: string, days: readonly number[]) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", weekdays" : days.join() === "6,7" ? ", weekends" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `${from} to ${to}${which}`
