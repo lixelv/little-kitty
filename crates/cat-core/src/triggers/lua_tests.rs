@@ -172,7 +172,8 @@ fn whatever_never_ends_is_stopped() {
             } else {
                 assert!(script.is_err_and(|error| error.contains("50 мс")), "{text}");
             }
-            assert!(start.elapsed() < Duration::from_secs(4), "{:?}: {text}", start.elapsed());
+            // A second in the app. Not optimised and on a busy machine of GitHub's it has taken four.
+            assert!(start.elapsed() < Duration::from_secs(20), "{:?}: {text}", start.elapsed());
         }
     }
 }
