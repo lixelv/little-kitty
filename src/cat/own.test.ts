@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import type { AllOrders } from "../rules"
 import { frameOf, LAND, LIES, type Act, type CatView, type Look } from "./cat-art"
-import { EMOTIONS, feeling, type EmotionId } from "./emotions"
+import { EMOTION_TICKS, EMOTIONS, feeling, type EmotionId } from "./emotions"
 import { COLS, DESK, ROWS } from "./grid"
 import { createMotion } from "./motion"
 import { createOwn, moveAt, stillOf, type Hook, type OwnThing } from "./own"
@@ -165,8 +165,10 @@ test("a keyboard of one's own is the usual one in other colours", () => {
 test("stickers and faces have it", () => {
   const view = cat({ wear: ["my-a"], own: { "my-a": stillOf(thing()) } })
   for (const id of Object.keys(EMOTIONS) as EmotionId[]) {
-    expect(inked(feeling(view, id, 5)).length, id).toBe(3)
-    expect(stickerFrames(JSON.parse(JSON.stringify(appearanceOf(view))), id)[5].filter((color) => color === INK).length, id).toBe(3)
+    // Glasses or confetti may pass before it, but not all the time.
+    const [faces, stickers] = [Array.from({ length: EMOTION_TICKS }, (_, t) => inked(feeling(view, id, t)).length), stickerFrames(JSON.parse(JSON.stringify(appearanceOf(view))), id).map((frame) => frame.filter((color) => color === INK).length)]
+    expect(Math.max(...faces), id).toBe(3)
+    expect(stickers, id).toEqual(faces)
   }
 })
 

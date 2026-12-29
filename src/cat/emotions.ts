@@ -63,7 +63,7 @@ const WATER: Dye = { b: both("#52a8ff"), B: both("#cce6ff") }
 /** Inside of an open mouth, and the tongue. */
 const MOUTH: Dye = { d: ["#5c1418", "#5c1418"], p: both("#f75f8f") }
 const BLUSH: Dye = { r: ["#a8405f", "#ffb8d2"] }
-const MARK: Dye = { "!": both("#ff990a"), "?": both("#3291ff"), "#": both("#ff6166"), w: ["#c9c9c9", "#a1a1a1"], "+": both("#ffffff") }
+const MARK: Dye = { "!": both("#ff990a"), "?": both("#3291ff"), "#": both("#ff6166"), w: ["#c9c9c9", "#a1a1a1"], "+": both("#ffffff"), q: both("#f5d90a") }
 
 const dots = (letter: string, places: readonly (readonly [number, number])[], dye?: Dye): Sketch[] => places.map(([x, y]) => ({ art: [letter], x, y, dye }))
 const happy: Sketch[] = [{ art: [".-.", "-.-"], x: 5, y: 15 }, { art: [".-.", "-.-"], x: 9, y: 15 }]
@@ -80,6 +80,9 @@ const BIG_HEART = [".oo...oo.", "orro.orro", "olrrorrro", "orrrrrrro", ".orrrrro
 const HUGGED = [".oo...oo.", "olrroorro", "orrrrrrro", ".orrrrro.", "..orrro..", "...ooo..."]
 const CHINA: Dye = { o: ["#171717", "#454545"], w: ["#ededed", "#ffffff"], g: both("#c9c9c9"), t: both("#a35829"), r: both("#f75f8f") }
 const MUG = ["ooooooooo", "ottttttto", "owwwwwwgo", "owwrwrwgo", "owwrrrwgo", "owwwrwwgo", ".ooooooo."]
+const HORN: Dye = { q: both("#f5d90a"), t: both("#f75f8f"), Q: both("#ff990a") }
+/** Shut as tight as it can. */
+const squeezed: Sketch[] = [{ art: ["-..", ".--", "-.."], x: 5, y: 14 }, { art: ["..-", "--.", "..-"], x: 9, y: 14 }]
 const PAPERS: readonly Dye[] = ["#f75f8f", "#f5d90a", "#3291ff", "#62c073", "#ff990a"].map((color) => ({ a: both(color) }))
 
 /** The same for the same numbers, 0 to 1. */
@@ -233,22 +236,35 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
   },
   what: {
     title: "Не понял",
-    at: (t) => ({
-      tail: "curl",
-      ears: [t >= 12, false],
-      eyes: [...dots("2", [[6, 15], [6, 16]]), ...dots("4", [[10, 16]]), ...dots("-", [[5, 13], [6, 13], [9, 14], [10, 14], [11, 14]])],
-      mouth: [{ art: [".--", "-.."], x: 7, y: 18 }],
-      over: [{ art: [".???.", "?...?", "...?.", "..?..", ".....", "..?.."], x: 16, y: t % 8 < 4 ? 2 : 3, dye: MARK }],
-    }),
+    // It scratches its head.
+    at: (t) => {
+      const down = t % 4 < 2
+      return {
+        tail: "right",
+        ears: [false, down],
+        eyes: [...dots("2", [[7, 14], [7, 15]]), ...dots("4", [[11, 14], [11, 15]])],
+        mouth: [{ art: ["---"], x: 7, y: 18 }],
+        paws: [[6, 25], [13, down ? 14 : 15]],
+        over: [{ art: [".???.", "??.??", "...??", "..??.", ".....", "..??."], x: 0, y: t % 8 < 4 ? 2 : 3, dye: MARK }],
+      }
+    },
   },
   wink: {
     title: "Подмигнул",
-    still: 5,
-    at: (t) => ({
-      tail: "curl",
-      eyes: [...dots("2", [[6, 15], [6, 16]]), ...(t % 12 >= 3 && t % 12 < 9 ? [happy[1]] : dots("4", [[10, 15], [10, 16]]))],
-      mouth: [{ art: ["-----", "..pp.", "..pp."], x: 6, y: 18, dye: MOUTH }, ...cheeks],
-    }),
+    still: 10,
+    at: (t) => {
+      // A star flies out of the eye.
+      const k = t - 6
+      const size = k < 2 || k > 8 ? 0 : k < 4 ? 1 : 2
+      const star = size > 1 ? ["..q..", "..q..", "qq+qq", "..q..", "..q.."] : size ? [".q.", "q+q", ".q."] : ["q"]
+      return {
+        tail: "curl",
+        low: k > 0 && k < 10 ? 1 : 0,
+        eyes: [...dots("2", [[6, 15], [6, 16]]), ...(k >= 0 && k < 12 ? [{ art: ["..-", "--.", "..-"], x: 9, y: 14 }] : dots("4", [[10, 15], [10, 16]]))],
+        mouth: [smile, ...cheeks],
+        over: k >= 0 && k < 11 ? [{ art: star, x: Math.round(13 + k * 0.6 - size), y: Math.round(14 - k * 0.8 - size), dye: MARK }] : [],
+      }
+    },
   },
   like: {
     title: "Класс",
@@ -305,14 +321,20 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
   },
   party: {
     title: "Ура",
+    still: 4,
     at: (t) => {
-      const up = [0, 1, 2, 2, 1, 0][t % 8] ?? 0
+      // A paper horn rolls out of its mouth and back.
+      const long = [0, 2, 4, 6, 6, 6, 4, 2, 0, 0, 0, 0][t % 12]
+      const horn = [`q${"tq".repeat(4).slice(0, long + 1)}`, `Q${"qt".repeat(4).slice(0, long + 1)}`]
       // Not over the face, and as much of it at any moment.
-      const confetti = Array.from({ length: 22 }, (_, i): Sketch => {
-        const x = (i * 9 + ((t + i * 5) % 12 < 6 ? 0 : 1)) % 22
-        return { art: ["aa", "a"].slice((t + i) % 4 < 2 ? 0 : 1, (t + i) % 4 < 2 ? 1 : 2), x: Math.min(20, x), y: (Math.floor(chance(i) * 24) + t) % 24, dye: PAPERS[i % PAPERS.length] }
-      }).filter(({ x, y }) => y < 8 || x < 1 || x > 17)
-      return { tail: "up", air: up, eyes: happy, mouth: [{ art: ["ddddd", ".ppp."], x: 6, y: 18, dye: MOUTH }, ...cheeks], paws: [[1, 18], [14, 18]], over: confetti }
+      const confetti = Array.from({ length: 22 }, (_, i): Sketch => ({ art: [(t + i) % 4 < 2 ? "aa" : "a"], x: (i * 9) % 21, y: Math.round((chance(i) * 24 + t) % 24), dye: PAPERS[i % PAPERS.length] })).filter(({ x, y }) => y < 9 || x < 1 || x > 17)
+      return {
+        tail: long > 3 ? "up" : "curl",
+        eyes: long > 2 ? squeezed : happy,
+        mouth: [{ art: horn, x: 8, y: 18, dye: HORN }, ...cheeks],
+        paws: [[6, 25], [9, 22]],
+        over: confetti,
+      }
     },
   },
 }

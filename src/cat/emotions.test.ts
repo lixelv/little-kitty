@@ -47,7 +47,9 @@ test("whatever it wears stays on it", () => {
     const seen = ticks.map((t) => differs(felt(id, t, { light, wear: [what] }), felt(id, t, { light })))
     // A bud is three cells, and an ear may lie over one. The dark glasses pass over it on their way, no longer.
     const hidden = seen.filter((cells) => cells < (what.startsWith("airpod") ? 2 : 5))
-    expect(hidden.length, `${what}, ${id}`).toBeLessThanOrEqual(id === "cool" ? 5 : 0)
+    // The paw that scratches the right ear lies over the bud in it every other time.
+    const scratched = id === "what" && what === "airpod-right"
+    expect(hidden.length, `${what}, ${id}`).toBeLessThanOrEqual(id === "cool" ? 5 : scratched ? 12 : 0)
   }
 })
 
