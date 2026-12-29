@@ -167,7 +167,7 @@ export const en = {
     thingsHint: "Draw your own, take one from a .kitty file or give yours away",
     offer: "Thing from a file",
     more: "Advanced",
-    moreHint: "Sound, Claude Code and the secret",
+    moreHint: "Sound, Claude Code and everything at once",
 
     cat: "Cat",
     size: "Size",
@@ -195,6 +195,12 @@ export const en = {
     claude: "Let it draw things and write triggers",
     claudeHint: "Ask it to draw a thing, and it will show up in “My things”. It can only change your own things and triggers, and you can go back to the previous version. It does not see your keys, the clipboard or the apps you have open.",
     claudeCommand: "Run this once in a terminal:",
+    everything: "Everything at once",
+    everythingHint: "No need to wait until typing opens things, and no more boxes. You can bring them back at any time.",
+    openAll: "Open everything at once",
+    allOpen: "Everything is open",
+    allOpenHint: "Your typing minutes still count. If you bring the boxes back, what you have earned stays open and the rest is locked again.",
+    boxes: "Get things in boxes",
   },
 
   wardrobe: {

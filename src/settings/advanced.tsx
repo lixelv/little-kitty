@@ -25,42 +25,15 @@ export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boole
   )
 }
 
-/** The secret that opens everything. It is only compared, and written nowhere. */
-export function Advanced({ all, onOpen }: { all: boolean; onOpen: (secret: string | null) => Promise<boolean> }) {
-  const [secret, setSecret] = useState("")
-  const [wrong, setWrong] = useState(false)
-  if (all)
-    return (
-      <section>
-        <h2>Открыто всё</h2>
-        <p className="hint">Минуты считаются дальше. Можно вернуться к тому, что открыто печатью.</p>
-        <button className="below" onClick={() => void onOpen(null)}>
-          Вернуть как было
-        </button>
-      </section>
-    )
+/** For whoever does not want to earn things: everything at once, and back to boxes. */
+export function Everything({ all, onOpen }: { all: boolean; onOpen: (all: boolean) => void }) {
   return (
     <section>
-      <h2>Секрет</h2>
-      <p className="hint">Кто его знает, получает все вещи сразу.</p>
-      <form
-        className="below"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void onOpen(secret).then((right) => {
-            setWrong(!right)
-            setSecret("")
-          })
-        }}
-      >
-        <input type="password" aria-label="Секрет" autoComplete="off" value={secret} onChange={(e) => (setSecret(e.target.value), setWrong(false))} />
-        <button disabled={!secret.trim()}>Открыть</button>
-      </form>
-      {wrong && (
-        <p className="hint" role="alert">
-          Не подходит.
-        </p>
-      )}
+      <h2>{all ? t.settings.allOpen : t.settings.everything}</h2>
+      <p className="hint">{all ? t.settings.allOpenHint : t.settings.everythingHint}</p>
+      <button className="below" onClick={() => onOpen(!all)}>
+        {all ? t.settings.boxes : t.settings.openAll}
+      </button>
     </section>
   )
 }

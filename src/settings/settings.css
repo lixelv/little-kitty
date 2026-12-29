@@ -456,7 +456,6 @@ form {
   gap: 8px;
 }
 
-input[type="password"],
 form.below input {
   flex: 1;
   min-width: 0;
