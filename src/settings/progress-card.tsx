@@ -1,7 +1,8 @@
 import type { Skin } from "../cat/coats"
 import type { Prize, PrizeId, Progress } from "../rules"
 import { Mirror, type Dressed } from "./mirror"
-import { long, RARITIES, titleOf } from "./names"
+import { t } from "../texts"
+import { long, titleOf } from "./names"
 
 /** The cat, and how far off the next thing is. */
 export function ProgressCard({ progress: { minutes, open, all, due }, prizes, dressed, skin }: { progress: Progress; prizes: readonly Prize[]; dressed: Dressed; skin: Skin }) {
@@ -13,16 +14,16 @@ export function ProgressCard({ progress: { minutes, open, all, due }, prizes, dr
     <section className="card">
       <Mirror {...dressed} {...skin} />
       <div className="far">
-        <h2>{next < 0 ? "Открыто всё" : `Открыто ${count} из ${prizes.length}`}</h2>
+        <h2>{next < 0 ? t.prizes.allOpen : t.prizes.open(count, prizes.length)}</h2>
         {next >= 0 && (
           <>
             <p>
               {due
-                ? "Есть новая вещь! Котик откроет её, когда ты перестанешь печатать."
-                : `Следующая вещь: ${titleOf(prizes[next].id)}, ${RARITIES[prizes[next].rarity]}. Осталось ${long(prizes[next].at - minutes)} печати.`}
+                ? t.prizes.due
+                : t.prizes.next(titleOf(prizes[next].id), t.rarities[prizes[next].rarity], long(prizes[next].at - minutes))}
             </p>
-            <progress max={prizes[next].at - before} value={Math.max(0, Math.min(minutes, prizes[next].at) - before)} aria-label="До следующей вещи" />
-            <p className="hint">Минута это 20 нажатий, больше одной за минуту не набрать. Записываются только минуты, а не клавиши.</p>
+            <progress max={prizes[next].at - before} value={Math.max(0, Math.min(minutes, prizes[next].at) - before)} aria-label={t.prizes.bar} />
+            <p className="hint">{t.prizes.hint}</p>
           </>
         )}
       </div>

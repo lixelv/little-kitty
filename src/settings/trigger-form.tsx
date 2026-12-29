@@ -3,7 +3,8 @@ import { useEffect, useState } from "react"
 
 import type { Template } from "../rules"
 import { Combo } from "./combo"
-import { clock, DAYS, minutesOf, MONTHS } from "./templates"
+import { t } from "../texts"
+import { clock, minutesOf } from "./templates"
 
 interface App {
   id: string
@@ -18,14 +19,14 @@ export function TriggerForm({ form, onChange }: { form: Template; onChange: (for
     case "app-front":
       return <AppField app={form.app} title={form.title} onPick={(app, title) => onChange({ ...form, app, title })} />
     case "time": {
-      const time = (end: "from" | "to") => <input type="time" aria-label={end === "from" ? "Начало" : "Конец"} value={clock(form[end])} onChange={(e) => e.target.value && onChange({ ...form, [end]: minutesOf(e.target.value) })} />
+      const time = (end: "from" | "to") => <input type="time" aria-label={end === "from" ? t.forms.start : t.forms.end} value={clock(form[end])} onChange={(e) => e.target.value && onChange({ ...form, [end]: minutesOf(e.target.value) })} />
       return (
         <>
           <div className="line fields">
-            с {time("from")} до {time("to")}
+            {t.forms.from} {time("from")} {t.forms.to} {time("to")}
           </div>
           <div className="events">
-            {DAYS.map((name, i) => (
+            {t.forms.days.map((name, i) => (
               <label key={name}>
                 <input
                   type="checkbox"
@@ -36,16 +37,16 @@ export function TriggerForm({ form, onChange }: { form: Template; onChange: (for
               </label>
             ))}
           </div>
-          {form.to <= form.from && <p className="hint">Закончится на следующий день. Дни недели считаются по началу.</p>}
+          {form.to <= form.from && <p className="hint">{t.forms.nextDay}</p>}
         </>
       )
     }
     case "dates": {
       const day = (end: "from" | "to") => (
         <>
-          <Whole label={end === "from" ? "Число начала" : "Число конца"} value={form[end].day} most={31} onChange={(day) => onChange({ ...form, [end]: { ...form[end], day } })} />
-          <select aria-label={end === "from" ? "Месяц начала" : "Месяц конца"} value={form[end].month} onChange={(e) => onChange({ ...form, [end]: { ...form[end], month: Number(e.target.value) } })}>
-            {MONTHS.map((name, i) => (
+          <Whole label={end === "from" ? t.forms.startDay : t.forms.endDay} value={form[end].day} most={31} onChange={(day) => onChange({ ...form, [end]: { ...form[end], day } })} />
+          <select aria-label={end === "from" ? t.forms.startMonth : t.forms.endMonth} value={form[end].month} onChange={(e) => onChange({ ...form, [end]: { ...form[end], month: Number(e.target.value) } })}>
+            {t.forms.months.map((name, i) => (
               <option key={name} value={i + 1}>
                 {name}
               </option>
@@ -55,25 +56,25 @@ export function TriggerForm({ form, onChange }: { form: Template; onChange: (for
       )
       return (
         <div className="line fields">
-          с {day("from")} по {day("to")}
+          {t.forms.from} {day("from")} {t.forms.until} {day("to")}
         </div>
       )
     }
     case "battery":
       return (
         <div className="line fields">
-          не больше <Whole label="Процентов" value={form.below} most={100} onChange={(below) => onChange({ ...form, below })} /> %
-          <select aria-label="Зарядка" value={String(form.charging)} onChange={(e) => onChange({ ...form, charging: e.target.value === "null" ? null : e.target.value === "true" })}>
-            <option value="false">и не заряжается</option>
-            <option value="true">и заряжается</option>
-            <option value="null">заряжается или нет</option>
+          {t.forms.atMost} <Whole label={t.forms.percent} value={form.below} most={100} onChange={(below) => onChange({ ...form, below })} /> %
+          <select aria-label={t.forms.charging} value={String(form.charging)} onChange={(e) => onChange({ ...form, charging: e.target.value === "null" ? null : e.target.value === "true" })}>
+            <option value="false">{t.forms.notCharging}</option>
+            <option value="true">{t.forms.isCharging}</option>
+            <option value="null">{t.forms.eitherWay}</option>
           </select>
         </div>
       )
     case "offline":
       return (
         <div className="line fields">
-          дольше <Whole label="Секунд" value={form.seconds} most={86_400} onChange={(seconds) => onChange({ ...form, seconds })} /> секунд
+          {t.forms.longerThan} <Whole label={t.forms.seconds} value={form.seconds} most={86_400} onChange={(seconds) => onChange({ ...form, seconds })} /> {t.forms.secondsAfter}
         </div>
       )
     default:
@@ -111,14 +112,14 @@ function AppField({ app, title, onPick }: { app: string; title: string; onPick: 
   }, [])
   return (
     <Combo
-      label="Приложение"
-      placeholder="Найти приложение"
+      label={t.forms.app}
+      placeholder={t.forms.findApp}
       single
       choices={apps}
       picked={app ? [{ id: app, name: title || app }] : []}
       onToggle={(id) => (id === app ? onPick("", "") : onPick(id, apps.find((other) => other.id === id)?.name ?? id))}
       // One that is not open now, by the name the system has for it.
-      more={{ title: "Нет в списке: взять то, что набрано", onPick: (typed) => typed && onPick(typed, typed) }}
+      more={{ title: t.forms.unlisted, onPick: (typed) => typed && onPick(typed, typed) }}
     />
   )
 }

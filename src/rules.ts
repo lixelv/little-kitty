@@ -3,6 +3,7 @@ import type { Color } from "./cat/coats"
 import type { DeskId } from "./cat/desks"
 import type { OwnThings } from "./cat/own"
 import { split, type Style, type Styled, type ThingId } from "./cat/things"
+import type { Lang } from "./texts"
 
 export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive" | "screenshot"
 /** A trigger or a thing that the user has made: the name of its file. */
@@ -35,8 +36,12 @@ export const SEASONS: readonly EventId[] = ["spring", "summer", "autumn", "winte
 /** A cell of the drawing is 3, 4 or 6 points. */
 export type Size = "small" | "normal" | "large"
 
+/** What the user has chosen. The same as `Language` in cat-core. */
+export type Language = "system" | Lang
+
 /** config.json, the same as `Config` in cat-core. */
 export interface Config {
+  language: Language
   color: Color
   clickThrough: boolean
   /** Start with the system. */
@@ -174,6 +179,8 @@ export interface Progress {
 
 /** What the app tells its pages. */
 export interface AppState {
+  /** What the app speaks now. */
+  lang: Lang
   config: Config
   /** What is wrong with the file; `config` is then the last good one. */
   configError: string | null

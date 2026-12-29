@@ -6,6 +6,7 @@ import { encodeGif } from "../cat/gif"
 import { COLS, ROWS, type Cells } from "../cat/grid"
 import { stickerFrames, type Appearance } from "../cat/sticker"
 import { encodeWebp } from "../cat/webp"
+import { setLang, t, type Lang } from "../texts"
 
 /** 100 ms, as the cat has them. */
 const TICK_MS = 100
@@ -45,7 +46,6 @@ const tiles = (Object.keys(EMOTIONS) as EmotionId[]).map((id): Tile => {
   const element = document.createElement("div")
   element.className = "tile"
   element.role = "img"
-  element.ariaLabel = EMOTIONS[id].title
   const canvas = document.createElement("canvas")
   canvas.width = COLS
   canvas.height = ROWS
@@ -76,7 +76,7 @@ async function pictureOf(tile: Tile) {
 function fileOf(tile: Tile, format: Format) {
   const make = async () => {
     const picture = format === "gif" ? encodeGif(tile.frames, COLS, SHARP, TICK_MS) : encodeWebp(tile.frames[still(tile)], COLS, SHARP, TALL)
-    const named = new TextEncoder().encode(`Котик ${EMOTIONS[tile.id].title}.${format}\0`)
+    const named = new TextEncoder().encode(`${t.palette.file(t.emotions[tile.id])}.${format}\0`)
     const body = new Uint8Array(named.length + picture.length)
     body.set(named)
     body.set(picture, named.length)
@@ -116,22 +116,31 @@ function light(element: Element | null) {
   if (before) paint(before.ctx, before.frames[still(before)])
   const tile = tileOf(element)
   void invoke("feel", { id: tile?.id ?? null })
-  say(tile ? EMOTIONS[tile.id].title : "")
+  say(tile ? t.emotions[tile.id] : "")
   if (!tile) return
-  let t = 0
-  const play = () => paint(tile.ctx, tile.frames[t++ % EMOTION_TICKS])
+  let tick = 0
+  const play = () => paint(tile.ctx, tile.frames[tick++ % EMOTION_TICKS])
   play()
   playing = setInterval(play, TICK_MS)
 }
 
+/** It may have become another language since the last time. */
+function speak(lang: Lang) {
+  setLang(lang)
+  menu.textContent = t.palette.menu
+  for (const { id, element } of tiles) element.ariaLabel = t.emotions[id]
+  showFormat()
+}
+
 function showFormat() {
-  formatButton.textContent = format === "gif" ? "GIF" : "Стикер"
-  formatButton.ariaLabel = `Вытаскивается: ${formatButton.textContent}`
+  formatButton.textContent = format === "gif" ? "GIF" : t.palette.sticker
+  formatButton.ariaLabel = t.palette.gives(formatButton.textContent)
 }
 
 async function open() {
   light(null)
-  const look = await invoke<Appearance>("palette_look")
+  const [look, { lang }] = await Promise.all([invoke<Appearance>("palette_look"), invoke<{ lang: Lang }>("get_state")])
+  speak(lang)
   for (const tile of tiles) {
     tile.frames = stickerFrames(look, tile.id)
     tile.files = {}
@@ -148,7 +157,7 @@ async function give(tile: Tile) {
     const { left, top, width, height } = tile.ctx.canvas.getBoundingClientRect()
     await invoke("give_sticker", { file, picture, place: [left, top, width, height] })
   } catch {
-    say("Не получилось")
+    say(t.palette.failed)
   }
 }
 
@@ -176,7 +185,6 @@ formatButton.addEventListener("click", () => {
 })
 menu.addEventListener("click", () => void invoke("show_menu"))
 
-showFormat()
 await Promise.all([
   listen("look", () => void open()),
   listen<[number, number] | null>("hover", ({ payload }) => light(payload && (document.elementFromPoint(...payload)?.closest("button, .tile") ?? null))),

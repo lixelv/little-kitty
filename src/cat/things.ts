@@ -1,14 +1,14 @@
 /*
  * The simple things the cat can wear: each is one picture that goes with its head. To add one:
  *  1. a line in THINGS here; `npm run entry -- file.kitty` makes it of a thing that was drawn in the app's editor;
- *  2. its name in AccessoryId of cat-core's config.rs;
+ *  2. its id in AccessoryId of cat-core's config.rs, its name under "things" in src/texts, in both languages;
  *  3. its parts and conditions in accessories.json, above "none";
  *  4. either a line in PRIZES of cat-core's progress.rs, and then in LADDER of landing/src/lib/ladder.ts and in the number
  *     of prizes in gift.test.ts, or its name in FROM_THE_START of things.test.ts;
- *  5. if it has more than one look: Style, StyledId and STYLED here, Style and styles() in config.rs, a prize for each look.
+ *  5. if it has more than one look: their names under "looks" in src/texts, Style, StyledId and STYLED here, Style and styles() in config.rs, a prize for each look.
  *  6. the editor's copies of all things are in made.json, which cat-core tests: `npx vitest run --dir src src/editor -u`.
  * things.test.ts says what was forgotten, `cargo test -p cat-core` and the site's tests say the rest.
- * AirPods, headphones and mittens follow the ears and the paws: `cat-art.ts` draws them, names.ts names them.
+ * AirPods, headphones and mittens follow the ears and the paws: `cat-art.ts` draws them.
  * The letters are the inks of `cat-art.ts`; x is an outline that does not burn.
  */
 export type Art = readonly string[]
@@ -19,9 +19,8 @@ export type Ink = readonly [dark: string, light: string]
 export type Dye = Readonly<Record<string, Ink>>
 /** How a thing can look, if there is a choice. The same as `Style` in cat-core. */
 export type Style = "mono" | "max" | "marshall" | "retro" | "gaming" | "black-white" | "red" | "pink" | "orange" | "yellow" | "green" | "blue" | "ghost"
-/** One of its looks: what the settings call it, and its colours. */
+/** One of its looks; what it is called is in src/texts. */
 export interface Variant {
-  title: string
   dye: Dye
 }
 export type Variants = Partial<Record<Style, Variant>>
@@ -50,24 +49,19 @@ export interface Pose {
 export const NECK = 8
 
 export abstract class Thing {
-  /** What the settings call it. */
-  readonly title: string
   /** The colour of the nose of whoever wears it. */
   readonly nose: string | null = null
   /** The others leave the eyes and the cells around them alone. */
   readonly coversEyes: boolean = false
-  /** What its first look is called, beside the others. */
-  readonly plain: string | null
+  /** Besides the look it comes with. */
   readonly variants: Variants
   /** The picture's first column, from the head's. */
   protected readonly x: number
   protected readonly art: Art
 
-  constructor(title: string, x: number, art: Art, plain: string | null = null, variants: Variants = {}) {
-    this.title = title
+  constructor(x: number, art: Art, variants: Variants = {}) {
     this.x = x
     this.art = art
-    this.plain = plain
     this.variants = variants
   }
 
@@ -85,8 +79,8 @@ export abstract class Thing {
 export class OnHead extends Thing {
   private readonly last: number
 
-  constructor(title: string, x: number, art: Art, last = 0, plain?: string, variants?: Variants) {
-    super(title, x, art, plain, variants)
+  constructor(x: number, art: Art, last = 0, variants?: Variants) {
+    super(x, art, variants)
     this.last = last
   }
 
@@ -104,8 +98,8 @@ class Antlers extends OnHead {
 export class OnNeck extends Thing {
   private readonly folded: Art
 
-  constructor(title: string, x: number, art: Art, folded: Art, plain?: string, variants?: Variants) {
-    super(title, x, art, plain, variants)
+  constructor(x: number, art: Art, folded: Art, variants?: Variants) {
+    super(x, art, variants)
     this.folded = folded
   }
 
@@ -150,64 +144,62 @@ export const BUCKET = { x: 4, art: ["xrwrwrwrx", "xrwrwrwrx", ".xwrwrwx.", ".xwr
 export const CORN = { art: [".a.cb.bc.", "acbacbacb"], piece: ["ab"], dye: { a: same("#ffffff"), b: same("#f5d90a"), c: same("#ededed") } satisfies Dye }
 
 export const THINGS = {
-  popcorn: new Glasses("Попкорн и очки", 2, ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."]),
-  mask: new Mask("Медицинская маска", 1, ["e...bbb...e", ".ebbbbbbbe.", "..BBBBBBB..", "...bbbbb..."]),
-  "santa-hat": new OnHead("Новогодняя шапка", 3, ["...xxx..", "..xhhxx.", ".xhhhhwx", ".wwwww.."]),
-  "graduation-cap": new OnHead("Шапка выпускника", 1, [".....x.....", "...xxCxx...", ".xxCCCCCxx.", "xCCCCqCCCCx", ".xxCCCCCxqx", "...CCCCC.q.", "...CCCCC.qq"]),
-  pumpkin: new OnHead("Тыква", 1, [".....EE....", "..xxxExxx..", ".xQQqQQqQx.", "xQQqQQQqQQx", "xQQqQQQqQQx", ".xQQqQqQQx.", "..QQQQQQQ.."]),
-  ushanka: new OnHead("Ушанка", -1, ["....xxxxxxx....", "...xCCCCCCCx...", "..xgggghggggx..", ".xgggghhhggggx.", ".xgggghhhggggx.", ".xggxxxxxxxggx.", "xggx.......xggx", "xggx.......xggx", "xggx.......xggx", ".xx.........xx."], 5),
-  antlers: new Antlers("Оленьи рога", 0, ["Q..Q.....Q..Q", "QQ.Q.....Q.QQ", ".QQQ.....QQQ.", "..QQ.....QQ..", "...QQ...QQ...", "...QQ...QQ..."]),
+  popcorn: new Glasses(2, ["uuuuuuuuu", "uRRRubbbu", "uRRRubbbu", ".uuu.uuu."]),
+  mask: new Mask(1, ["e...bbb...e", ".ebbbbbbbe.", "..BBBBBBB..", "...bbbbb..."]),
+  "santa-hat": new OnHead(3, ["...xxx..", "..xhhxx.", ".xhhhhwx", ".wwwww.."]),
+  "graduation-cap": new OnHead(1, [".....x.....", "...xxCxx...", ".xxCCCCCxx.", "xCCCCqCCCCx", ".xxCCCCCxqx", "...CCCCC.q.", "...CCCCC.qq"]),
+  pumpkin: new OnHead(1, [".....EE....", "..xxxExxx..", ".xQQqQQqQx.", "xQQqQQQqQQx", "xQQqQQQqQQx", ".xQQqQqQQx.", "..QQQQQQQ.."]),
+  ushanka: new OnHead(-1, ["....xxxxxxx....", "...xCCCCCCCx...", "..xgggghggggx..", ".xgggghhhggggx.", ".xgggghhhggggx.", ".xggxxxxxxxggx.", "xggx.......xggx", "xggx.......xggx", "xggx.......xggx", ".xx.........xx."], 5),
+  antlers: new Antlers(0, ["Q..Q.....Q..Q", "QQ.Q.....Q.QQ", ".QQQ.....QQQ.", "..QQ.....QQ..", "...QQ...QQ...", "...QQ...QQ..."]),
   // Of the cat's own fur.
-  "bunny-ears": new OnHead("Заячьи ушки", 2, [".xx...xx.", "xffx.xffx", "xftx.xtfx", "xftx.xtfx", "xftx.xtfx", "xftx.xtfx", "xffx.xffx", ".ff...ff."]),
-  bow: new OnHead("Бантик", 6, [".xx.xx.", "xttxttx", "xtthttx", "xttxttx", ".xx.xx."], 2),
-  sprout: new OnHead("Росток", 3, ["EE...EE", "EEE.EEE", ".EExEE.", "...E...", "...E..."]),
-  halo: new OnHead("Нимб", 3, [".qqqqq.", "q.....q", ".QQQQQ."], -2),
+  "bunny-ears": new OnHead(2, [".xx...xx.", "xffx.xffx", "xftx.xtfx", "xftx.xtfx", "xftx.xtfx", "xftx.xtfx", "xffx.xffx", ".ff...ff."]),
+  bow: new OnHead(6, [".xx.xx.", "xttxttx", "xtthttx", "xttxttx", ".xx.xx."], 2),
+  sprout: new OnHead(3, ["EE...EE", "EEE.EEE", ".EExEE.", "...E...", "...E..."]),
+  halo: new OnHead(3, [".qqqqq.", "q.....q", ".QQQQQ."], -2),
   // Of the other cat's fur.
-  kitten: new OnHead("Мини-котик", 3, ["xx...xx", "xixxxix", "xiiiiix", "xqiiiqx", "xiitiix", ".xiiix.", "xiiiiix", "xixixix"]),
-  mouse: new OnHead("Мышонок", 2, [".gg..gg...", "gttggttg..", ".gggggg...", ".gdggdg..t", ".gggtgg..t", "..gggggtt."]),
-  parrot: new OnHead("Попугай", 3, ["..hhh..", ".hwdhh.", "QQhhhh.", ".hhhllh", ".hhllll", ".hhhllE", "..hh.EE"]),
-  octopus: new OnHead("Осьминог", 1, ["...xxxxx...", "..xtttttx..", ".xttttwttx.", ".xtdtttdtx.", ".xttthtttx.", "xttxtttxttx", "xtx.xtx.xtx"], 1, "Розовый", {
-    red: { title: "Красный", dye: { t: same("#da2f35"), h: YELLOW } },
-    orange: { title: "Оранжевый", dye: { t: ORANGE, h: same("#da2f35") } },
-    yellow: { title: "Жёлтый", dye: { t: YELLOW, h: ORANGE } },
-    green: { title: "Зелёный", dye: { t: same("#62c073"), h: same("#297c3b") } },
-    blue: { title: "Синий", dye: { t: same("#3291ff"), h: same("#0070f3") } },
-    ghost: { title: "Призрак", dye: { t: ["#ededed", "#ffffff"], h: same("#a1a1a1") } },
+  kitten: new OnHead(3, ["xx...xx", "xixxxix", "xiiiiix", "xqiiiqx", "xiitiix", ".xiiix.", "xiiiiix", "xixixix"]),
+  mouse: new OnHead(2, [".gg..gg...", "gttggttg..", ".gggggg...", ".gdggdg..t", ".gggtgg..t", "..gggggtt."]),
+  parrot: new OnHead(3, ["..hhh..", ".hwdhh.", "QQhhhh.", ".hhhllh", ".hhllll", ".hhhllE", "..hh.EE"]),
+  octopus: new OnHead(1, ["...xxxxx...", "..xtttttx..", ".xttttwttx.", ".xtdtttdtx.", ".xttthtttx.", "xttxtttxttx", "xtx.xtx.xtx"], 1, {
+    red: { dye: { t: same("#da2f35"), h: YELLOW } },
+    orange: { dye: { t: ORANGE, h: same("#da2f35") } },
+    yellow: { dye: { t: YELLOW, h: ORANGE } },
+    green: { dye: { t: same("#62c073"), h: same("#297c3b") } },
+    blue: { dye: { t: same("#3291ff"), h: same("#0070f3") } },
+    ghost: { dye: { t: ["#ededed", "#ffffff"], h: same("#a1a1a1") } },
   }),
-  cactus: new OnHead("Кактус", 3, ["...t...", "..EJE..", "E.EJE..", "E.EJE.E", "EEEJE.E", "..EJEEE", "..EJE..", ".QQQQQ.", "..QQQ.."]),
-  sushi: new OnHead("Суши", 1, ["..HHHJHHH..", ".HwHHJHHwH.", "HHwHHJHHwHH", "wwwwwJwwwww", ".wwwwJwwww."]),
-  toaster: new OnHead("Тостер", 1, ["..xQQQQQx..", "..QqqqqqQ..", "..QqqqqqQ..", "..QqqqqqQ..", ".xxxxxxxxx.", "xgggggggggx", "xgwggggggCx", "xgwgggggggx", ".GGGGGGGGG."]),
-  wreath: new OnHead("Венок", 0, [".....tw......", "..wtEqqEtw...", ".tqqtJJwqqwt.", ".EtwEEJEtwEJ.", "..J...E...J.."], 2),
-  "straw-hat": new OnHead("Соломенная шляпа", -1, ["....xxxxxxx....", "...xqqqqqqqx...", "...xqQqQqQqx...", "...xhhhhhhhx...", ".xxqQqQqQqQqxx.", "xqqqqqqqqqqqqqx", ".xxxxxxxxxxxxx."], 2),
-  "maple-leaf": new OnHead("Кленовый лист", 2, ["....Q....", ".Q.QQQ.Q.", "QQQQhQQQQ", ".QhQhQhQ.", "..QhhhQ..", ".QQQhQQQ.", "....h...."], 1),
-  crown: new OnHead("Корона", 3, ["x.x.x.x", "xqxqxqx", "xqqqqqx", "xqqqqqx", "xQmlmQx", ".xxxxx."], 1),
-  scarf: new Scarf("Шарф", 1, ["xhhhhhhhhhx", ".xhhhhhhhx.", "..xxxxhhhx.", ".....xwwwx.", ".....xhhhx.", ".....xwwwx."], ["xhhhhhhhhhx", ".xhhhhhwwx."], "Красный", {
+  cactus: new OnHead(3, ["...t...", "..EJE..", "E.EJE..", "E.EJE.E", "EEEJE.E", "..EJEEE", "..EJE..", ".QQQQQ.", "..QQQ.."]),
+  sushi: new OnHead(1, ["..HHHJHHH..", ".HwHHJHHwH.", "HHwHHJHHwHH", "wwwwwJwwwww", ".wwwwJwwww."]),
+  toaster: new OnHead(1, ["..xQQQQQx..", "..QqqqqqQ..", "..QqqqqqQ..", "..QqqqqqQ..", ".xxxxxxxxx.", "xgggggggggx", "xgwggggggCx", "xgwgggggggx", ".GGGGGGGGG."]),
+  wreath: new OnHead(0, [".....tw......", "..wtEqqEtw...", ".tqqtJJwqqwt.", ".EtwEEJEtwEJ.", "..J...E...J.."], 2),
+  "straw-hat": new OnHead(-1, ["....xxxxxxx....", "...xqqqqqqqx...", "...xqQqQqQqx...", "...xhhhhhhhx...", ".xxqQqQqQqQqxx.", "xqqqqqqqqqqqqqx", ".xxxxxxxxxxxxx."], 2),
+  "maple-leaf": new OnHead(2, ["....Q....", ".Q.QQQ.Q.", "QQQQhQQQQ", ".QhQhQhQ.", "..QhhhQ..", ".QQQhQQQ.", "....h...."], 1),
+  crown: new OnHead(3, ["x.x.x.x", "xqxqxqx", "xqqqqqx", "xqqqqqx", "xQmlmQx", ".xxxxx."], 1),
+  scarf: new Scarf(1, ["xhhhhhhhhhx", ".xhhhhhhhx.", "..xxxxhhhx.", ".....xwwwx.", ".....xhhhx.", ".....xwwwx."], ["xhhhhhhhhhx", ".xhhhhhwwx."], {
     // Of the other cat's colour, with stripes of its own.
-    "black-white": { title: "Чёрно-белый", dye: { h: ["#ededed", "#2e2e2e"], w: ["#000000", "#ffffff"] } },
+    "black-white": { dye: { h: ["#ededed", "#2e2e2e"], w: ["#000000", "#ffffff"] } },
   }),
-  "bow-tie": new OnNeck("Бабочка", 2, [".xx...xx.", "xhhx.xhhx", "xhhhHhhhx", "xhhx.xhhx", ".xx...xx."], ["xhhx.xhhx", "xhhhHhhhx", "xhhx.xhhx"], "Красная", {
-    "black-white": { title: "Чёрно-белая", dye: { h: ["#ededed", "#454545"], H: ["#a1a1a1", "#8f8f8f"] } },
-    pink: { title: "Розовая", dye: { h: PINK, H: same("#da2f35") } },
-    yellow: { title: "Жёлтая", dye: { h: YELLOW, H: ORANGE } },
-    green: { title: "Зелёная", dye: { h: GREEN, H: ["#297c3b", "#62c073"] } },
-    blue: { title: "Синяя", dye: { h: BLUE, H: ["#0070f3", "#3291ff"] } },
+  "bow-tie": new OnNeck(2, [".xx...xx.", "xhhx.xhhx", "xhhhHhhhx", "xhhx.xhhx", ".xx...xx."], ["xhhx.xhhx", "xhhhHhhhx", "xhhx.xhhx"], {
+    "black-white": { dye: { h: ["#ededed", "#454545"], H: ["#a1a1a1", "#8f8f8f"] } },
+    pink: { dye: { h: PINK, H: same("#da2f35") } },
+    yellow: { dye: { h: YELLOW, H: ORANGE } },
+    green: { dye: { h: GREEN, H: ["#297c3b", "#62c073"] } },
+    blue: { dye: { h: BLUE, H: ["#0070f3", "#3291ff"] } },
   }),
-  bell: new OnNeck("Колокольчик", 2, ["xhhhhhhhx", ".xxxqxxx.", "..xqwqx..", "..xqqQx..", ".xqqqQQx.", ".xxxQxxx."], ["xhhxqxhhx", "..xqwqx..", ".xqqqQQx."]),
+  bell: new OnNeck(2, ["xhhhhhhhx", ".xxxqxxx.", "..xqwqx..", "..xqqQx..", ".xqqqQQx.", ".xxxQxxx."], ["xhhxqxhhx", "..xqwqx..", ".xqqqQQx."]),
 } satisfies Record<string, Thing>
 export type ThingId = keyof typeof THINGS
 export const isThing = (id: string): id is ThingId => id in THINGS
 
 /** They go with the paws. In colour, the cuff stays as it is. */
 export const MITTENS = {
-  title: "Варежки",
-  plain: "Чёрно-белые",
   variants: {
-    red: { title: "Красные", dye: { v: RED } },
-    pink: { title: "Розовые", dye: { v: PINK } },
-    orange: { title: "Оранжевые", dye: { v: ORANGE } },
-    yellow: { title: "Жёлтые", dye: { v: YELLOW } },
-    green: { title: "Зелёные", dye: { v: GREEN } },
-    blue: { title: "Синие", dye: { v: BLUE } },
+    red: { dye: { v: RED } },
+    pink: { dye: { v: PINK } },
+    orange: { dye: { v: ORANGE } },
+    yellow: { dye: { v: YELLOW } },
+    green: { dye: { v: GREEN } },
+    blue: { dye: { v: BLUE } },
   } satisfies Variants as Variants,
 }
 
@@ -234,10 +226,9 @@ const LOW: Art = [
 ]
 const ROUND: Art = [".xx.", "xBBU", "xHBU", "xHBU", "xBBU", ".xx."]
 export const HEADPHONES = {
-  mono: { title: "Минимализм", band: LOW, cup: [".xx.", "xBBU", "xBBU", "xBBU", "xBBU", ".xx."], dye: { B: ["#ededed", "#454545"], U: ["#8f8f8f", "#8f8f8f"] } },
+  mono: { band: LOW, cup: [".xx.", "xBBU", "xBBU", "xBBU", "xBBU", ".xx."], dye: { B: ["#ededed", "#454545"], U: ["#8f8f8f", "#8f8f8f"] } },
   // Its canopy lies on the crown of the head.
   max: {
-    title: "AirPods Max",
     band: [
       ".................",
       ".................",
@@ -249,9 +240,8 @@ export const HEADPHONES = {
     cup: [".xxx", "xBBU", "xBBU", "xBDU", "xBDU", "xDDU", ".xxx"],
     dye: { B: ["#ededed", "#ededed"], D: ["#a1a1a1", "#a1a1a1"], U: ["#666666", "#666666"], M: ["#c9c9c9", "#c9c9c9"] },
   },
-  marshall: { title: "Marshall", low: true, band: LOW, cup: ["xxGx", "xBBU", "xGBU", "xBBU", "xBBU", "xxxx"], dye: { B: ["#454545", "#171717"], U: ["#666666", "#666666"], G: ORANGE } },
+  marshall: { low: true, band: LOW, cup: ["xxGx", "xBBU", "xGBU", "xBBU", "xBBU", "xxxx"], dye: { B: ["#454545", "#171717"], U: ["#666666", "#666666"], G: ORANGE } },
   retro: {
-    title: "Ретро",
     low: true,
     band: [
       ".................",
@@ -264,10 +254,10 @@ export const HEADPHONES = {
     cup: ["..M.", ".BB.", "BHBB", "BBBB", "BBBB", ".BB."],
     dye: { B: ORANGE, H: ["#ffffff", "#ffffff"], M: ["#c9c9c9", "#666666"] },
   },
-  gaming: { title: "Игровые", low: true, band: LOW, cup: [".xx.", "xgBU", "gBBU", "gBBU", "xgBU", ".xx."], mic: ["M....", ".MMMg"], dye: { B: ["#454545", "#171717"], U: ["#666666", "#454545"], M: ["#8f8f8f", "#454545"], g: ["#62c073", "#62c073"] } },
-  red: { title: "Красные", low: true, band: LOW, cup: ROUND, dye: { B: ["#da2f35", "#da2f35"], H: ["#ffffff", "#ffffff"], U: ["#454545", "#454545"] } },
-  pink: { title: "Розовые", low: true, band: LOW, cup: ROUND, dye: { B: PINK, H: ["#ffffff", "#ffffff"], U: ["#ededed", "#e5e5e5"] } },
-  blue: { title: "Синие", low: true, band: LOW, cup: [".xx.", "xBBU", "xBHU", "xBHU", "xBBU", ".xx."], dye: { B: BLUE, H: YELLOW, U: ["#ededed", "#454545"] } },
+  gaming: { low: true, band: LOW, cup: [".xx.", "xgBU", "gBBU", "gBBU", "xgBU", ".xx."], mic: ["M....", ".MMMg"], dye: { B: ["#454545", "#171717"], U: ["#666666", "#454545"], M: ["#8f8f8f", "#454545"], g: ["#62c073", "#62c073"] } },
+  red: { low: true, band: LOW, cup: ROUND, dye: { B: ["#da2f35", "#da2f35"], H: ["#ffffff", "#ffffff"], U: ["#454545", "#454545"] } },
+  pink: { low: true, band: LOW, cup: ROUND, dye: { B: PINK, H: ["#ffffff", "#ffffff"], U: ["#ededed", "#e5e5e5"] } },
+  blue: { low: true, band: LOW, cup: [".xx.", "xBBU", "xBHU", "xBHU", "xBBU", ".xx."], dye: { B: BLUE, H: YELLOW, U: ["#ededed", "#454545"] } },
 } satisfies Partial<Record<Style, Phones>>
 
 /** The network's sign, lit and not, and the stick beside the keyboard. */

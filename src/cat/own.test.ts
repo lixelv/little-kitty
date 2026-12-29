@@ -12,8 +12,8 @@ const INK = "#abcdef"
 const OTHER = "#fedcba"
 const cat = (view: Partial<CatView> = {}): CatView => ({ state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null, ...view })
 const thing = (more: Partial<OwnThing> = {}): OwnThing => ({
-  format: 1, name: "Лампа", parts: ["top"], colors: { a: [INK, OTHER] },
-  looks: [{ id: "usual", name: "Обычный", pieces: [{ on: "head", x: 4, y: -3, frames: [["aaa"]] }] }], moves: [], ...more,
+  format: 1, name: "Lamp", parts: ["top"], colors: { a: [INK, OTHER] },
+  looks: [{ id: "usual", name: "Usual", pieces: [{ on: "head", x: 4, y: -3, frames: [["aaa"]] }] }], moves: [], ...more,
 })
 const frames = (...lines: string[]) => lines.map((line) => [line])
 /** Covers all there is. */
@@ -80,9 +80,9 @@ test("what is behind the cat covers none of it, and a lying cat has another pict
 
 const LAMP = thing({
   looks: [
-    { id: "usual", name: "Обычный", pieces: [{ on: "head", x: 0, y: -5, frames: frames("a", "aa") }] },
-    { id: "off", name: "Погасла", pieces: [{ on: "head", x: 0, y: -5, frames: frames("aaa") }] },
-    { id: "battery", name: "Заряд", by: "fill", pieces: [{ on: "head", x: 0, y: -5, frames: frames("", "a", "aa", "aaa") }] },
+    { id: "usual", name: "Usual", pieces: [{ on: "head", x: 0, y: -5, frames: frames("a", "aa") }] },
+    { id: "off", name: "Out", pieces: [{ on: "head", x: 0, y: -5, frames: frames("aaa") }] },
+    { id: "battery", name: "Battery", by: "fill", pieces: [{ on: "head", x: 0, y: -5, frames: frames("", "a", "aa", "aaa") }] },
   ],
   moves: [
     { id: "goes-out", from: "usual", to: "off", pieces: [{ on: "head", x: 0, y: -5, frames: frames("aaaa", "aaaaa") }] },

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useState } from "react"
 
+import { t } from "../texts"
+
 /** Claude Code draws things and writes triggers, if the user lets it. */
 export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const [command, setCommand] = useState("")
@@ -10,12 +12,12 @@ export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boole
       <h2>Claude Code</h2>
       <label className="line">
         <input type="checkbox" checked={on} onChange={() => onChange(!on)} />
-        Разрешить рисовать вещи и писать триггеры
+        {t.settings.claude}
       </label>
-      <p className="hint under">Попроси его нарисовать вещь, и она появится в «Моих вещах». Менять он может только твои вещи и триггеры, а прежнюю версию можно вернуть. Клавиши, буфер обмена и открытые программы он не видит.</p>
+      <p className="hint under">{t.settings.claudeHint}</p>
       {on && (
         <>
-          <p className="below">Один раз выполни в терминале:</p>
+          <p className="below">{t.settings.claudeCommand}</p>
           <pre className="said">{command}</pre>
         </>
       )}

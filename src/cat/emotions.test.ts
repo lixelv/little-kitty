@@ -5,6 +5,7 @@ import { CatFire, frameOf } from "./cat-art"
 import { COATS, type Coat } from "./coats"
 import { EMOTIONS, EMOTION_TICKS, feeling, type EmotionId } from "./emotions"
 import { COLS, DESK, ROWS, type Cells } from "./grid"
+import { t } from "../texts"
 import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
 
 const IDS = Object.keys(EMOTIONS) as EmotionId[]
@@ -19,7 +20,7 @@ afterEach(() => vi.restoreAllMocks())
 
 test("they fill the rows of five in the palette, each with a name of its own", () => {
   expect(IDS.length % 5).toBe(0)
-  expect(new Set(IDS.map((id) => EMOTIONS[id].title)).size).toBe(IDS.length)
+  expect(new Set(IDS.map((id) => t.emotions[id])).size).toBe(IDS.length)
 })
 
 test("each is seen on every cat, and none looks like another", () => {

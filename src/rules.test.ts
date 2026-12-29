@@ -166,7 +166,7 @@ test("a thing of one's own is worn while its file is there, and in any look it h
     { id: "bow", parts: ["top"], when: ["always"] },
     { id: "none", parts: ["top"], when: ["always"] },
   ]
-  const lamp: OwnThing = { format: 1, name: "Лампа", parts: ["top"], colors: {}, looks: [{ id: "usual", name: "Обычный", pieces: [] }], moves: [] }
+  const lamp: OwnThing = { format: 1, name: "Lamp", parts: ["top"], colors: {}, looks: [{ id: "usual", name: "Usual", pieces: [] }], moves: [] }
   const active = new Set<TriggerId>(["always"])
   const without = openedBy({ all: false, open: [] }, [])
   expect(worn(rules, active, without)).toEqual(["bow"])

@@ -85,9 +85,9 @@ test("the cat that lies may have a picture of its own", () => {
 })
 
 test("looks come and go, and the movements between them with them", () => {
-  const two = m.renameLook(m.addLook(dotted(), 0), 1, " Погасла ")
-  expect(two.looks.map(({ id, name }) => [id, name])).toEqual([["usual", "Обычный"], ["look-2", "Погасла"]])
-  expect(m.renameLook(two, 1, "  ").looks[1].name).toBe("Погасла")
+  const two = m.renameLook(m.addLook(dotted(), 0), 1, " Out ")
+  expect(two.looks.map(({ id, name }) => [id, name])).toEqual([["usual", "Usual"], ["look-2", "Out"]])
+  expect(m.renameLook(two, 1, "  ").looks[1].name).toBe("Out")
   const moved = make(m.addMove(m.addMove(two, ["usual", "look-2"]), undefined))
   expect(moved.moves.map(({ id, from, to }) => [id, from, to])).toEqual([["move-1", "usual", "look-2"], ["move-2", undefined, undefined]])
   expect(m.addMove(moved, ["usual", "look-2"])).toBe(moved)
@@ -178,8 +178,8 @@ test("how many cells a colour has, in all the pictures", () => {
 })
 
 test("a new thing has a name of its own", () => {
-  expect(m.freeName("Шляпа", [])).toBe("Шляпа")
-  expect(m.freeName("Шляпа", ["Шляпа", "Шляпа 2", "Шляпа 4"])).toBe("Шляпа 3")
+  expect(m.freeName("Hat", [])).toBe("Hat")
+  expect(m.freeName("Hat", ["Hat", "Hat 2", "Hat 4"])).toBe("Hat 3")
 })
 
 // The last one: `npx vitest run -u` writes it anew.

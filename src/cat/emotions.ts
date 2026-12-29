@@ -46,8 +46,8 @@ export interface Feeling {
   over?: readonly Sketch[]
 }
 
+/** What they are called is in src/texts. */
 export interface Emotion {
-  title: string
   /** The moment that says it best, for a picture that does not move. */
   still?: number
   /** `t` is in ticks of 100 ms, from 0 to EMOTION_TICKS. */
@@ -115,14 +115,12 @@ const round = (t: number, every: number, late = 0) => ((t + late) % every) / eve
 
 export const EMOTIONS: Record<EmotionId, Emotion> = {
   joy: {
-    title: "Радость",
     at: (t) => {
       const up = t % 8 < 3
       return { tail: up ? "up" : "curl", low: up ? -1 : 0, eyes: happy, mouth: [smile, ...cheeks] }
     },
   },
   laugh: {
-    title: "Смех до слёз",
     at: (t) => {
       const tear = (x: number, way: number, late: number): Sketch => {
         const k = (t + late) % 8
@@ -132,7 +130,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   love: {
-    title: "Любовь",
     at: (t) => {
       const art = t % 6 < 3 ? ["#.#", "###", ".#."] : ["...", "#.#", ".#."]
       const hearts = [0, 14, 7].flatMap((x, i): Sketch[] => {
@@ -143,7 +140,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   sad: {
-    title: "Грусть",
     at: (t) => {
       const k = t >> 1
       return {
@@ -156,7 +152,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   cry: {
-    title: "Рёв",
     at: (t) => {
       const streams = Array.from({ length: 9 }, (_, r) => [..."bb.....bb"].map((c, x) => (c === "." || (r + 24 - t + x) % 3 ? c : "B")).join(""))
       // The puddle is not still either.
@@ -176,7 +171,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   anger: {
-    title: "Гнев",
     at: (t) => {
       const steam = [0, 1].flatMap((side) => [0, 4].map((late): Sketch => {
         const p = round(t, 8, late)
@@ -197,7 +191,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   wow: {
-    title: "Удивление",
     at: (t) => ({
       tail: "up",
       air: [0, 1, 2, 2, 1][t] ?? 0,
@@ -207,7 +200,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     }),
   },
   mind: {
-    title: "Взрыв мозга",
     at: (t) => {
       const boom = t - 7
       if (boom < 0) return { tail: "still", shake: t % 2, eyes: wide, mouth: [{ art: ["---"], x: 7, y: 18 }] }
@@ -222,7 +214,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   cool: {
-    title: "Крутой",
     still: 10,
     at: (t) => {
       const glint = t >= 8 && t < 13 ? (t === 8 || t === 12 ? [".+.", "+++", ".+."] : ["..+..", "..+..", "+++++", "..+..", "..+.."]) : null
@@ -238,7 +229,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   what: {
-    title: "Не понял",
     // It scratches its head.
     at: (t) => {
       const down = t % 4 < 2
@@ -253,7 +243,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   wink: {
-    title: "Подмигнул",
     still: 10,
     at: (t) => {
       // A star flies out of the eye.
@@ -270,7 +259,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   like: {
-    title: "Класс",
     at: (t) => {
       const up = t % 8 < 2 ? 1 : 0
       return {
@@ -283,7 +271,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   hug: {
-    title: "Обнимаю",
     still: 6,
     at: (t) => {
       // It looks at you, then presses the heart to itself.
@@ -304,7 +291,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   tea: {
-    title: "Чай",
     at: (t) => {
       const sips = t >= 15 && t < 21
       const up = sips ? 1 : 0
@@ -323,7 +309,6 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     },
   },
   party: {
-    title: "Ура",
     still: 4,
     at: (t) => {
       // A paper horn rolls out of its mouth and back.

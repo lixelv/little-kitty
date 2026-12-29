@@ -7,7 +7,6 @@ import type { Art } from "./things"
 export type Coat = "ginger" | "calico" | "siamese" | "ragdoll" | "chinchilla"
 
 export interface Fur {
-  title: string
   /** The outline, the fur and its shade, the nose, the lids of shut eyes. */
   o: string
   f: string
@@ -33,7 +32,6 @@ const none = "............."
 
 export const COATS: Record<Coat, Fur> = {
   ginger: {
-    title: "Рыжий",
     o: "#7a3b0c", f: "#f59b3a", s: "#dd7f22", n: "#f75f8f", lid: "#7a3b0c", eye: "#2f8f46",
     paw: ["#fff1dc", "#f0d5b0"],
     marks: { d: "#cf6a14", w: "#fff1dc" },
@@ -43,7 +41,6 @@ export const COATS: Record<Coat, Fur> = {
     tail: "d..d..d..",
   },
   calico: {
-    title: "Трёхцветный",
     o: "#6b5a4e", f: "#ffffff", s: "#ece4dc", n: "#f75f8f", lid: "#2e2e2e", eye: "#d98a00",
     paw: ["#ffffff", "#ece4dc"],
     marks: { b: "#0f0f0f", r: "#f08c2e" },
@@ -53,7 +50,6 @@ export const COATS: Record<Coat, Fur> = {
     tail: "bbbrrr...",
   },
   siamese: {
-    title: "Сиамский",
     o: "#3d2c22", f: "#f4e8d4", s: "#e2cfb0", n: "#241812", lid: "#241812", eye: "#3291ff",
     paw: ["#5a4131", "#4a3527"],
     brush: ["#5a4131", "#4a3527"],
@@ -65,7 +61,6 @@ export const COATS: Record<Coat, Fur> = {
   },
   // Almost white, with a grey smudge from the nose up between the eyes.
   ragdoll: {
-    title: "Регдолл",
     o: "#6f6660", f: "#faf6f1", s: "#e6ddd4", n: "#2b2625", lid: "#4a423e", eye: "#3f6fd1",
     paw: ["#ffffff", "#ebe5df"],
     brush: ["#6b5f59", "#574c47"],
@@ -77,7 +72,6 @@ export const COATS: Record<Coat, Fur> = {
   },
   // The golden one.
   chinchilla: {
-    title: "Британская шиншилла",
     o: "#8a6238", f: "#e8b978", s: "#d49d58", n: "#c4694f", lid: "#6b4526", eye: "#1f9c8a",
     paw: ["#f3dcb8", "#e2c194"],
     marks: { d: "#bf8743", i: "#f3dccb", w: "#fffaf2", l: "#f3dcb8" },
@@ -113,10 +107,5 @@ const isCoat = (color: Color): color is Coat => color in COATS
 export const skinOf = (color: Color, lightTheme: boolean): Skin =>
   isCoat(color) ? { light: lightTheme, coat: color } : { light: color === "system" ? lightTheme : color === "white", coat: null }
 
-/** What the settings call them, in their order. */
-export const COLORS: Record<Color, string> = {
-  system: "Как в системе",
-  black: "Чёрный",
-  white: "Белый",
-  ...(Object.fromEntries(Object.entries(COATS).map(([coat, { title }]) => [coat, title])) as Record<Coat, string>),
-}
+/** In the order of the settings. */
+export const COLORS: readonly Color[] = ["system", "black", "white", ...(Object.keys(COATS) as Coat[])]

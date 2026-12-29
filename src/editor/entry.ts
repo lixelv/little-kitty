@@ -29,7 +29,7 @@ export function entryOf(id: string, thing: OwnThing): { entry: string; notes: st
   if (!lines.length) throw new Error("It is empty.")
   if (neck && piece.y < 0) throw new Error("Some of it is above the neck.")
 
-  const notes: string[] = []
+  const notes = [`Its name goes into src/texts, under "things": ${JSON.stringify(thing.name)}.`]
   const inks = new Map<string, string>()
   for (const letter of new Set(lines.join("").replaceAll(".", ""))) {
     const pair = { ...thing.colors, ...look.colors }[letter]
@@ -45,7 +45,7 @@ export function entryOf(id: string, thing: OwnThing): { entry: string; notes: st
   const to = Math.max(...lines.map((line) => line.trimEnd().replace(/\.+$/, "").length))
   const inked = (art: readonly string[]) => art.slice(0, art.findLastIndex((line) => !isEmpty(line)) + 1).map((line) => [...line.slice(from, to)].map((c) => inks.get(c) ?? ".").join(""))
   const lowered = (art: string[]) => [...Array<string>(piece.y).fill(".".repeat(to - from)), ...art]
-  const start = `  ${/^[a-z]+$/.test(id) ? id : JSON.stringify(id)}: new ${neck ? "OnNeck" : "OnHead"}(${JSON.stringify(thing.name)}, ${piece.x + from}, `
+  const start = `  ${/^[a-z]+$/.test(id) ? id : JSON.stringify(id)}: new ${neck ? "OnNeck" : "OnHead"}(${piece.x + from}, `
   const written = (art: readonly string[]) => `[${art.map((line) => JSON.stringify(line)).join(", ")}]`
   if (neck) {
     const art = lowered(inked(piece.frames[0]))

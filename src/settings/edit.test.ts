@@ -136,7 +136,7 @@ test("fire is a part like any other", () => {
 })
 
 test("an app is an exception once, until it is taken off", () => {
-  const config: Config = { color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const config: Config = { language: "system", color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
   const once = setIgnored(setIgnored(config, "a.b", true), "a.b", true)
   expect(once.audio.ignore).toEqual(["a.b"])
   expect(setIgnored(once, "a.b", false).audio.ignore).toEqual([])
@@ -144,21 +144,21 @@ test("an app is an exception once, until it is taken off", () => {
 })
 
 test("an outfit is put on as it was saved", () => {
-  const config: Config = { color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
-  const saved = saveOutfit(config, " Работа ")!
-  expect(saved.outfits.map(({ name }) => name)).toEqual(["Работа"])
+  const config: Config = { language: "system", color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const saved = saveOutfit(config, " Work ")!
+  expect(saved.outfits.map(({ name }) => name)).toEqual(["Work"])
   expect(isOn(saved, saved.outfits[0])).toBe(true)
   const changed: Config = { ...saved, color: "black", accessories: choose(saved.accessories, "top", "crown") }
   expect(isOn(changed, changed.outfits[0])).toBe(false)
-  const back = wearOutfit(changed, "Работа")
+  const back = wearOutfit(changed, "Work")
   expect([back.color, back.accessories]).toEqual(["ginger", rules])
   // The same name replaces it, in its place.
-  const two = saveOutfit(changed, "Дом")!
-  const again = saveOutfit({ ...two, color: "white" }, "Работа")!
-  expect(again.outfits.map(({ name, color }) => [name, color])).toEqual([["Работа", "white"], ["Дом", "black"]])
-  expect(dropOutfit(again, "Работа").outfits.map(({ name }) => name)).toEqual(["Дом"])
-  expect(wearOutfit(again, "Нет такого")).toBe(again)
-  expect([saveOutfit(config, "  "), saveOutfit(config, "ы".repeat(41))]).toEqual([null, null])
+  const two = saveOutfit(changed, "Home")!
+  const again = saveOutfit({ ...two, color: "white" }, "Work")!
+  expect(again.outfits.map(({ name, color }) => [name, color])).toEqual([["Work", "white"], ["Home", "black"]])
+  expect(dropOutfit(again, "Work").outfits.map(({ name }) => name)).toEqual(["Home"])
+  expect(wearOutfit(again, "No such one")).toBe(again)
+  expect([saveOutfit(config, "  "), saveOutfit(config, "x".repeat(41))]).toEqual([null, null])
   const full = Array.from({ length: 12 }, (_, i) => `${i}`).reduce((all, name) => saveOutfit(all, name)!, config)
   expect(saveOutfit(full, "12")).toBeNull()
   expect(saveOutfit(full, "11")).not.toBeNull()

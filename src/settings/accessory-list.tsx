@@ -3,14 +3,13 @@ import { flushSync } from "react-dom"
 
 import type { Skin } from "../cat/coats"
 import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, stylesOf, type AccessoryId, type AccessoryRule, type Bluetooth, type Buds, type Look, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
+import { t } from "../texts"
 import { move, setStyle, toggleEvent } from "./edit"
 import { Combo } from "./combo"
 import { looksOf, nameOf } from "./names"
 import { Preview } from "./preview"
 import { Tiles } from "./tiles"
 import { useSliding } from "./use-sliding"
-
-const WORN: Record<Buds, string> = { both: "надето", left: "надет левый", right: "надет правый" }
 
 interface Props {
   rules: AccessoryRule[]
@@ -105,27 +104,27 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
     return (
       <>
         <Combo
-          label={`Когда надевать: ${nameOf(rule.id)}`}
-          placeholder="Добавить триггер"
-          choices={[...triggers].sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))).map(({ id, name }) => ({ id, name, mark: isOwn(id) ? "моё" : undefined }))}
-          picked={picked(rule).map((id) => ({ id, name: known(id) ? titleOf(id) : `${id}: нет такого триггера`, gone: !known(id) }))}
+          label={t.list.when(nameOf(rule.id))}
+          placeholder={t.list.add}
+          choices={[...triggers].sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))).map(({ id, name }) => ({ id, name, mark: isOwn(id) ? t.list.mine : undefined }))}
+          picked={picked(rule).map((id) => ({ id, name: known(id) ? titleOf(id) : t.list.gone(id), gone: !known(id) }))}
           onToggle={(id) => onChange(toggleEvent(rules, rule.id, id))}
-          more={{ title: "+ Новый триггер", onPick: () => onNew(rule.id) }}
+          more={{ title: `+ ${t.newTrigger}`, onPick: () => onNew(rule.id) }}
         />
         {looks.length > 0 && days.length > 0 && (
-          <div className="events days" role="radiogroup" aria-label="Когда нужен этот вид">
-            <span className="hint">Когда:</span>
+          <div className="events days" role="radiogroup" aria-label={t.list.days}>
+            <span className="hint">{t.list.dayHint}</span>
             {[undefined, ...days].map((event) => (
               <label key={event ?? ""}>
                 <input type="radio" name={`day-${rule.id}`} checked={on === event} onChange={() => setDay(event)} />
-                {event ? titleOf(event) : "Обычно"}
+                {event ? titleOf(event) : t.list.usually}
               </label>
             ))}
           </div>
         )}
         {looks.length > 0 && (
           <Tiles<Look | "">
-            label="Вид"
+            label={t.list.look}
             name={`style-${rule.id}`}
             // A locked one, from an older version, is worn as the plain one.
             value={(look && looks.some(({ style }) => style === look) && (isOwn(rule.id) || opened(`${rule.id}-${look}` as PrizeId)) ? look : looks[0].style) ?? ""}
@@ -166,32 +165,32 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
               {rule.id === "none" || locked ? (
                 <div className="what">
                   <span className="name">{nameOf(rule.id)}</span>
-                  <span className="hint">{rule.id === "none" ? "Всё, что ниже, котик не надевает" : isOwn(rule.id) ? "Файла этой вещи нет, или в нём ошибка" : comes(rule.id as PrizeId)}</span>
+                  <span className="hint">{rule.id === "none" ? t.list.below : isOwn(rule.id) ? t.list.broken : comes(rule.id as PrizeId)}</span>
                 </div>
               ) : (
                 <button className="what" aria-expanded={open === rule.id} onClick={() => show(rule)}>
                   <span className="name">
                     {nameOf(rule.id)}
-                    {worn.includes(rule.id) && <span className="worn">{fireIn(rule.id) ? "сейчас" : WORN[rule.id === "airpods" ? buds : "both"]}</span>}
+                    {worn.includes(rule.id) && <span className="worn">{fireIn(rule.id) ? t.now : t.list.worn[rule.id === "airpods" ? buds : "both"]}</span>}
                   </span>
                   <span className="hint">
-                    {picked(rule).filter(known).map(titleOf).join(", ") || (fireIn(rule.id) ? "Никогда" : "Не надевает")}
+                    {picked(rule).filter(known).map(titleOf).join(", ") || (fireIn(rule.id) ? t.never : t.list.notWorn)}
                   </span>
                 </button>
               )}
               {!locked && rule.id !== "none" && open === rule.id && more(rule)}
               {rule.id === "airpods" && !locked && bluetooth !== "allowed" && known("airpods-connected") && (
                 <div className="ask">
-                  <span className="hint">Чтобы надевать только тот наушник, который у тебя в ухе, котику нужен Bluetooth.</span>
-                  <button onClick={onBluetooth}>Разрешить</button>
+                  <span className="hint">{t.list.bluetooth}</span>
+                  <button onClick={onBluetooth}>{t.allow}</button>
                 </div>
               )}
             </div>
             <div className="arrows">
-              <button aria-label={`${nameOf(rule.id)}: выше`} disabled={i === 0} onClick={(e) => shift(e, i, i - 1)}>
+              <button aria-label={t.list.up(nameOf(rule.id))} disabled={i === 0} onClick={(e) => shift(e, i, i - 1)}>
                 ↑
               </button>
-              <button aria-label={`${nameOf(rule.id)}: ниже`} disabled={i === shown.length - 1} onClick={(e) => shift(e, i, i + 1)}>
+              <button aria-label={t.list.down(nameOf(rule.id))} disabled={i === shown.length - 1} onClick={(e) => shift(e, i, i + 1)}>
                 ↓
               </button>
             </div>

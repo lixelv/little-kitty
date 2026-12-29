@@ -1,23 +1,11 @@
 import type { Template } from "../rules"
+import { t } from "../texts"
 
 /* The forms for triggers; what they mean in Lua is in template.rs. */
 
 /** What can be chosen, in this order. The media are one kind there and three here. */
-export const FORMS = {
-  "app-open": "Приложение открыто",
-  "app-closed": "Приложение закрыто",
-  "app-front": "Приложение на переднем плане",
-  time: "Время и дни недели",
-  dates: "Даты каждый год",
-  battery: "Заряд батареи",
-  locked: "Экран заблокирован",
-  offline: "Долго нет сети",
-  music: "Играет музыка",
-  video: "Идёт видео",
-  film: "Видео на весь экран",
-  drive: "Вставлена флешка",
-} as const
-export type Form = keyof typeof FORMS
+export const FORMS = ["app-open", "app-closed", "app-front", "time", "dates", "battery", "locked", "offline", "music", "video", "film", "drive"] as const
+export type Form = (typeof FORMS)[number]
 
 export const formOf = (template: Template): Form => (template.kind !== "media" ? template.kind : !template.video ? "music" : template.fullscreen ? "film" : "video")
 
@@ -46,9 +34,6 @@ export function blank(form: Form): Template {
   }
 }
 
-export const DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
-export const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-
 /** "09:05", as the field for time has it. */
 export const clock = (minutes: number) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, "0")).join(":")
 export const minutesOf = (clock: string) => {
@@ -60,29 +45,27 @@ export const minutesOf = (clock: string) => {
 export function nameFor(template: Template): string {
   switch (template.kind) {
     case "app-open":
-      return `Открыт ${template.title}`.trim()
+      return t.naming.open(template.title)
     case "app-closed":
-      return `Закрыт ${template.title}`.trim()
+      return t.naming.closed(template.title)
     case "app-front":
-      return `Впереди ${template.title}`.trim()
-    case "time": {
-      const { days } = template
-      const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", будни" : days.join() === "6,7" ? ", выходные" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
-      return `С ${clock(template.from)} до ${clock(template.to)}${which}`
-    }
-    case "dates": {
-      const [from, to] = [template.from, template.to].map(({ day, month }) => `${day} ${MONTHS[month - 1]}`)
-      return from === to ? from[0].toUpperCase() + from.slice(1) : `С ${from} по ${to}`
-    }
+      return t.naming.front(template.title)
+    case "time":
+      return t.naming.time(clock(template.from), clock(template.to), template.days)
+    case "dates":
+      return t.naming.dates(template.from, template.to)
     case "battery":
-      return `Заряд до ${template.below} %${template.charging === null ? "" : template.charging ? ", заряжается" : ", не заряжается"}`
+      return t.naming.battery(template.below, template.charging)
     default:
-      return FORMS[formOf(template)]
+      return t.forms.kinds[formOf(template)]
   }
 }
 
 /** What code of one's own begins with. */
-export const STARTER = `trigger("Мой триггер", function()
+export const starter = () => `trigger("${t.triggers.starter}", function()
   return system.clock.hour >= 22
 end)
 `
+
+/** A copy of one of the app's own is called as the page calls it: its file has an English name. */
+export const copied = (code: string, name: string) => code.replace(/\btrigger\("[^"\n]*"/, () => `trigger(${JSON.stringify(name)}`)

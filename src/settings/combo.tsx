@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react"
 
+import { t } from "../texts"
 import { search } from "./search"
 
 export interface Choice<T extends string> {
@@ -81,7 +82,7 @@ export function Combo<T extends string>({ label, placeholder, choices, picked, o
         {picked.map(({ id, name, gone }) => (
           <span key={id} className={gone ? "chip gone" : "chip"}>
             {name}
-            <button type="button" aria-label={`Убрать «${name}»`} onClick={(e) => (e.preventDefault(), onToggle(id))}>
+            <button type="button" aria-label={t.combo.drop(name)} onClick={(e) => (e.preventDefault(), onToggle(id))}>
               ×
             </button>
           </span>
@@ -119,7 +120,7 @@ export function Combo<T extends string>({ label, placeholder, choices, picked, o
           {more && line(found.length, <span className="grow">{more.title}</span>)}
           {last < 0 && (
             <li className="hint" role="presentation">
-              Ничего не нашлось.
+              {t.combo.nothing}
             </li>
           )}
         </ul>

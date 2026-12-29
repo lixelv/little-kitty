@@ -5,6 +5,7 @@ import type { Skin } from "../cat/coats"
 import { createMotion, FRAME_MS } from "../cat/motion"
 import { createOwn, moveAt, OWN_FRAME_MS, type OwnMove, type OwnThing } from "../cat/own"
 import { posed, type Pose } from "../cat/poses"
+import { t } from "../texts"
 import { framesOf } from "./model"
 
 interface Shown {
@@ -49,5 +50,5 @@ export function Stage({ small, ...props }: Shown & Skin & { small?: boolean }) {
     }
   }, [])
 
-  return <canvas ref={canvas} className={small ? "stage small" : "stage"} width={COLS} height={ROWS} aria-label="Котик в этой вещи" role="img" />
+  return <canvas ref={canvas} className={small ? "stage small" : "stage"} width={COLS} height={ROWS} aria-label={t.editor.stage} role="img" />
 }

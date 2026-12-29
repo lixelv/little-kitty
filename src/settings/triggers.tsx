@@ -2,9 +2,10 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useState } from "react"
 
 import { isOwn, type AccessoryRule, type Config, type OwnId, type Template, type Trigger, type TriggerId } from "../rules"
+import { t } from "../texts"
 import { nameOf } from "./names"
 import { search } from "./search"
-import { blank, FORMS, formOf, nameFor, STARTER, type Form } from "./templates"
+import { blank, copied, FORMS, formOf, nameFor, starter, type Form } from "./templates"
 import { useKept } from "./things"
 import { TriggerForm } from "./trigger-form"
 
@@ -33,14 +34,14 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
                   <button className="what" onClick={() => onOpen(id)}>
                     <span className="name">
                       {name}
-                      {on && <span className="worn">сейчас</span>}
+                      {on && <span className="worn">{t.now}</span>}
                     </span>
-                    <span className="hint">{asleep ? "Выключен" : error ? `Не работает. ${error}` : things.length > 0 ? things.join(", ") : "Ничего не надевает"}</span>
+                    <span className="hint">{asleep ? t.triggers.off : error ? `${t.triggers.broken} ${error}` : things.length > 0 ? things.join(", ") : t.triggers.wearsNothing}</span>
                   </button>
                   {isOwn(id) && (
                     <label>
                       <input type="checkbox" checked={!asleep} onChange={() => onChange({ triggersOff: asleep ? off.filter((other) => other !== id) : [...off, id] })} />
-                      Включён
+                      {t.triggers.enabled}
                     </label>
                   )}
                 </li>
@@ -56,28 +57,28 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
   const gone = (Object.keys(kept) as OwnId[]).filter((id) => !own.some((trigger) => trigger.id === id))
   return (
     <>
-      <p className="hint">Триггер говорит, когда надевать вещь: когда открыто приложение, в какие часы, по праздникам. Вещь надета, пока включён хотя бы один из её триггеров.</p>
+      <p className="hint">{t.triggers.hint}</p>
       <div className="line fields">
-        <input type="search" className="grow" aria-label="Найти триггер" placeholder="Найти" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        <button onClick={() => onOpen(null)}>Новый триггер</button>
+        <input type="search" className="grow" aria-label={t.triggers.find} placeholder={t.triggers.search} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <button onClick={() => onOpen(null)}>{t.newTrigger}</button>
       </div>
-      {list("Свои", own)}
-      {own.length === 0 && !typed && <p className="hint">Своих пока нет.</p>}
+      {list(t.triggers.own, own)}
+      {own.length === 0 && !typed && <p className="hint">{t.triggers.noOwn}</p>}
       {gone.length > 0 && !typed && (
         <section>
-          <h2>Удалённые</h2>
+          <h2>{t.removed}</h2>
           <ul className="apps">
             {gone.map((id) => (
               <li key={id}>
                 <span>{kept[id]}</span>
-                <button onClick={() => void invoke("restore_trigger", { id }).then(() => setFailure(null), (e) => setFailure(String(e)))}>Вернуть</button>
+                <button onClick={() => void invoke("restore_trigger", { id }).then(() => setFailure(null), (e) => setFailure(String(e)))}>{t.restore}</button>
               </li>
             ))}
           </ul>
           {failure && <p role="alert">{failure}</p>}
         </section>
       )}
-      {list("Встроенные", triggers.filter(({ id }) => !isOwn(id)))}
+      {list(t.triggers.builtIn, triggers.filter(({ id }) => !isOwn(id)))}
     </>
   )
 }
@@ -167,34 +168,34 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
       )}
       {now?.error && !changed && (
         <section className="notice error" role="alert">
-          <p>Не работает.</p>
+          <p>{t.triggers.broken}</p>
           <code>{now.error}</code>
         </section>
       )}
       {draft && "form" in draft && (
         <section className="column">
           <label className="column">
-            Когда
+            {t.triggers.when}
             <select value={formOf(draft.form)} onChange={(e) => edit({ ...draft, form: blank(e.target.value as Form) })}>
-              {(Object.keys(FORMS) as Form[]).map((form) => (
+              {FORMS.map((form) => (
                 <option key={form} value={form}>
-                  {FORMS[form]}
+                  {t.forms.kinds[form]}
                 </option>
               ))}
             </select>
           </label>
           <TriggerForm key={draft.form.kind} form={draft.form} onChange={(form) => edit({ ...draft, form })} />
           <label className="column">
-            Название
+            {t.triggers.name}
             <input type="text" maxLength={NAME_LENGTH} placeholder={nameFor(draft.form)} value={draft.name} onChange={(e) => edit({ ...draft, name: e.target.value })} />
           </label>
         </section>
       )}
       {draft && "code" in draft && (
         <section className="column">
-          <textarea aria-label="Код на Lua" className="code" spellCheck={false} autoCapitalize="off" autoCorrect="off" readOnly={!mine} value={draft.code} onChange={(e) => edit({ code: e.target.value })} />
+          <textarea aria-label={t.triggers.code} className="code" spellCheck={false} autoCapitalize="off" autoCorrect="off" readOnly={!mine} value={draft.code} onChange={(e) => edit({ code: e.target.value })} />
           {now && now.said.length > 0 && (
-            <pre className="said" aria-label="Что напечатал скрипт">
+            <pre className="said" aria-label={t.triggers.said}>
               {now.said.join("\n")}
             </pre>
           )}
@@ -205,51 +206,37 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
           {mine ? (
             <>
               <button disabled={!changed && id !== null} onClick={() => void save()}>
-                Сохранить
+                {t.triggers.save}
               </button>
               {"form" in draft && (
-                <button onClick={() => void textOf(id || draft.name || !("app" in draft.form) || draft.form.app ? draft : { code: STARTER }).then((code) => edit({ code }), (e) => setFailure(String(e)))}>Писать код</button>
+                <button onClick={() => void textOf(id || draft.name || !("app" in draft.form) || draft.form.app ? draft : { code: starter() }).then((code) => edit({ code }), (e) => setFailure(String(e)))}>{t.triggers.write}</button>
               )}
               {id && isOwn(id) && id in kept && (
-                <button title="Какой он был до последней правки из Claude Code" onClick={() => void restore()}>
-                  Вернуть прежнюю версию
+                <button title={t.triggers.before} onClick={() => void restore()}>
+                  {t.restoreBefore}
                 </button>
               )}
-              {id && <button onClick={() => void drop()}>{sure ? "Точно удалить?" : "Удалить"}</button>}
+              {id && <button onClick={() => void drop()}>{sure ? t.sure : t.remove}</button>}
             </>
           ) : (
-            <button onClick={() => "code" in draft && onCopy(draft.code)}>Сделать копию</button>
+            <button onClick={() => "code" in draft && onCopy(now ? copied(draft.code, now.name) : draft.code)}>{t.triggers.copy}</button>
           )}
         </div>
       )}
       {draft && "code" in draft && <Library />}
-      {!mine && <p className="hint">Встроенный триггер обновляется вместе с приложением, поэтому менять его нельзя. Копию можно.</p>}
-      {things.length > 0 && <p className="hint">Надевает: {things.join(", ")}.</p>}
-      {id && isOwn(id) && things.length === 0 && <p className="hint">Пока ничего не надевает: выбери его у вещи на странице «Когда что надевать».</p>}
+      {!mine && <p className="hint">{t.triggers.readOnly}</p>}
+      {things.length > 0 && <p className="hint">{t.triggers.wears(things.join(", "))}</p>}
+      {id && isOwn(id) && things.length === 0 && <p className="hint">{t.triggers.unused}</p>}
     </>
   )
 }
 
 /** What a script can read and do. */
-const LIBRARY: readonly (readonly [code: string, what: string])[] = [
-  ["trigger(название, функция)", "один раз в файле; функция раз в секунду отвечает true или false"],
-  ["system.clock", "year, month, day, hour, minute, second, weekday (1 это понедельник), uptime"],
-  ["system.network.online", "есть ли сеть"],
-  ["system.media", "playback: \"none\", \"playing\" или \"paused\"; medium: \"sound\" или \"video\"; fullscreen"],
-  ["system.apps.running(id), system.apps.front", "открыто ли приложение и какое впереди"],
-  ["system.battery", "level от 0 до 1 и charging; без батареи nil"],
-  ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false или nil, если неизвестно"],
-  ["on(событие, функция)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
-  ["after(секунды, функция)", "один раз, позже"],
-  ["cat.thing(id):look(вид)", "меняет вид вещи; look(nil) возвращает обычный"],
-  ["cat.thing(id):play(движение), :fill(от 0 до 1), :worn()", "движение один раз, наполнение, надета ли вещь"],
-  ["print(…)", "видно здесь, под кодом"],
-]
 const Library = () => (
   <details>
-    <summary>Что умеет скрипт</summary>
+    <summary>{t.triggers.library}</summary>
     <dl className="library">
-      {LIBRARY.map(([code, what]) => (
+      {t.triggers.calls.map(([code, what]) => (
         <div key={code}>
           <dt>
             <code>{code}</code>
@@ -258,6 +245,6 @@ const Library = () => (
         </div>
       ))}
     </dl>
-    <p className="hint">Файлов, сети, клавиш и буфера обмена скрипт не видит. На один раз у него 50 мс и 4 МБ памяти.</p>
+    <p className="hint">{t.triggers.limits}</p>
   </details>
 )

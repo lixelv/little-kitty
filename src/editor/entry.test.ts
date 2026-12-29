@@ -3,6 +3,7 @@ import { expect, test } from "vitest"
 import { inkOf } from "../cat/cat-art"
 import type { OwnThing } from "../cat/own"
 import { OnHead, OnNeck, THINGS, type Thing } from "../cat/things"
+import { t } from "../texts"
 import { entryOf } from "./entry"
 import * as m from "./model"
 
@@ -20,17 +21,17 @@ test("a copy of an app's thing gives that thing back", () => {
     const { entry, notes } = entryOf(id, m.copyOf(id))
     const [name, thing] = read(entry)
     expect(name).toBe(id)
-    expect(thing.title).toBe(`${THINGS[id].title}, копия`)
+    expect(notes[0]).toContain(`"${t.things[id]}, copy"`)
     expect(seen(thing), id).toEqual(seen(THINGS[id]))
-    expect(notes.length, id).toBe(Object.keys((THINGS[id] as Thing).variants).length ? 1 : 0)
+    expect(notes.length, id).toBe(Object.keys((THINGS[id] as Thing).variants).length ? 2 : 1)
   }
 })
 
 test("empty edges go, and a colour that there is no ink for gets the nearest one, and that is said", () => {
   const drawn = m.paint(m.paint(m.blank(), LOOK, 0, 0, [[8, 6], [9, 6], [2, 2]], "a"), LOOK, 0, 0, [[2, 2]], null)
-  const { entry, notes } = entryOf("my-hat", m.setColor({ ...drawn, name: "Моя «шляпа»" }, "a", ["#f4d80b", "#f5d90a"]))
-  expect(entry).toBe(`  "my-hat": new OnHead("Моя «шляпа»", ${8 - 2}, ["qq"], ${6 - 10}),`)
-  expect(notes).toEqual([expect.stringContaining("#f4d80b")])
+  const { entry, notes } = entryOf("my-hat", m.setColor({ ...drawn, name: "My “hat”" }, "a", ["#f4d80b", "#f5d90a"]))
+  expect(entry).toBe(`  "my-hat": new OnHead(${8 - 2}, ["qq"], ${6 - 10}),`)
+  expect(notes).toEqual([expect.stringContaining("My “hat”"), expect.stringContaining("#f4d80b")])
 })
 
 test("on the neck it hangs as low as it was drawn, and without a lying picture shows its top", () => {

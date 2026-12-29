@@ -2,7 +2,8 @@ import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
 import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { choose, chosen, homeOf, wornOn } from "./edit"
-import { bareOf, BECAUSE, nameOf, PARTS } from "./names"
+import { t } from "../texts"
+import { bareOf, nameOf } from "./names"
 import { Preview } from "./preview"
 import { Tiles } from "./tiles"
 
@@ -26,7 +27,7 @@ export function Instead({ part, chosen, rules, worn, active, triggers }: Pick<Pr
   const why = rules.find((rule) => rule.id === now)!.when.find((event) => event !== "always" && active.has(event))
   return (
     <p className="hint now">
-      Сейчас здесь «{nameOf(now)}»{why && why !== "always" && `, потому что ${isOwn(why) ? `включён триггер «${triggers.find(({ id }) => id === why)?.name ?? why}»` : BECAUSE[why]}`}.
+      {t.wardrobe.instead(nameOf(now), why && why !== "always" ? (isOwn(why) ? t.wardrobe.ownTrigger(triggers.find(({ id }) => id === why)?.name ?? why) : t.because[why]) : undefined)}
     </p>
   )
 }
@@ -38,13 +39,13 @@ export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes,
   const today = asToday(rules, active, opened)
   /** In the order in which things come; what comes with the seasons is there from the start. */
   const comesAt = (id: AccessoryId) => prizes.findIndex((prize) => prize.id === id)
-  return (Object.keys(PARTS) as Part[]).map((part) => {
+  return (Object.keys(t.parts) as Part[]).map((part) => {
     const things = rules.filter((rule) => rule.id !== "none" && homeOf(rule) === part && (!isOwn(rule.id) || opened(rule.id))).sort((a, b) => comesAt(a.id) - comesAt(b.id))
     const always = chosen(mine, part)
     return (
       <section key={part}>
         <Tiles<AccessoryId>
-          label={PARTS[part]}
+          label={t.parts[part]}
           name={part}
           value={always === null ? "none" : homeOf(ruleOf(always)) === part ? always : null}
           other={always ? nameOf(always) : undefined}

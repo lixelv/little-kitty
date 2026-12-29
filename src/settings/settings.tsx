@@ -5,11 +5,12 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type
 import { COLORS, skinOf, type Color } from "../cat/coats"
 import type { OwnThing } from "../cat/own"
 import { createSession, type Session } from "../editor/session"
-import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
+import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Config, type Language, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced, ClaudeCode } from "./advanced"
 import { setIgnored, settle, toggleEvent } from "./edit"
-import { comes } from "./names"
+import { setLang, t } from "../texts"
+import { comes, triggerName } from "./names"
 import { know, ownThing } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
@@ -21,9 +22,9 @@ import { useAppState } from "./use-app-state"
 import { useLight } from "./use-light"
 import { Wardrobe } from "./wardrobe"
 
-const CHECKS: Record<Check, string> = { idle: "", checking: "Проверяю…", latest: "Это последняя версия.", failed: "GitHub не ответил, попробую ещё раз сам." }
-
-const SIZES: Record<Size, string> = { small: "маленький", normal: "обычный", large: "большой" }
+const SIZES: readonly Size[] = ["small", "normal", "large"]
+/** Each language is called as it calls itself. */
+const LANGUAGES: readonly (readonly [Language, string])[] = [["system", ""], ["en", "English"], ["ru", "Русский"]]
 
 type Page = "main" | "when" | "triggers" | "trigger" | "things" | "thing" | "offer" | "more"
 
@@ -124,8 +125,8 @@ export function Settings() {
       if (text === null) return
       const offer = await invoke<Offer>("look_at_kitty", { text })
       // Another page would lose what is written on this one.
-      if (writing.current) throw "Сначала сохрани триггер или выйди из него, потом открой файл ещё раз."
-      if (!(await finish(working.current))) throw "Сначала сохрани рисунок или выйди из него, потом открой файл ещё раз."
+      if (writing.current) throw t.settings.triggerFirst
+      if (!(await finish(working.current))) throw t.settings.drawingFirst
       setOffer({ ...offer, text })
       go("offer")
       setFailure(null)
@@ -156,8 +157,10 @@ export function Settings() {
   const opened = useMemo(() => openedBy(progress ?? { all: true, open: [] }, prizes ?? [], things), [progress, prizes, things])
   if (!state || !prizes || !progress) return null
   know(state.things)
+  setLang(state.lang)
 
   const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
+  const triggers = state.triggers.map((trigger) => ({ ...trigger, name: triggerName(trigger.id, state.triggers) }))
   const config = ahead ?? state.config
   const run = (command: string, args?: Record<string, unknown>) =>
     invoke(command, args).then(
@@ -187,32 +190,32 @@ export function Settings() {
       {update && (
         <section className="notice">
           <div>
-            <p>{update.installing ? `Ставлю версию ${update.version}. Котик сам перезапустится.` : `Вышла версия ${update.version}.`}</p>
-            {update.error && <p className="hint">Не получилось обновить. {update.error}</p>}
+            <p>{update.installing ? t.settings.installing(update.version) : t.settings.newer(update.version)}</p>
+            {update.error && <p className="hint">{t.settings.notUpdated} {update.error}</p>}
           </div>
           <div className="arrows">
-            {update.error && <button onClick={() => void run("open_releases")}>Скачать самому</button>}
+            {update.error && <button onClick={() => void run("open_releases")}>{t.settings.download}</button>}
             <button disabled={update.installing} onClick={() => void run("install_update")}>
-              {update.error ? "Ещё раз" : "Обновить"}
+              {update.error ? t.settings.again : t.settings.update}
             </button>
           </div>
         </section>
       )}
       {!inputAllowed && (
         <section className="notice">
-          <p>Котик не видит клавиши: нужно разрешение «Мониторинг ввода».</p>
-          <button onClick={() => void run("request_input")}>Разрешить</button>
+          <p>{t.settings.noKeys}</p>
+          <button onClick={() => void run("request_input")}>{t.allow}</button>
         </section>
       )}
       {error && (
         <section className="notice error" role="alert">
-          <p>{configError ? "Ошибка в config.json. Котик одет по прежним настройкам, а менять их здесь можно будет, когда файл исправлен." : "Не получилось."}</p>
+          <p>{configError ? t.settings.badConfig : t.settings.failed}</p>
           <code>{error}</code>
         </section>
       )}
       {unsaved !== null && (
         <section className="notice error" role="alert">
-          <p>Рисунок пока не сохранён.</p>
+          <p>{t.settings.notSaved}</p>
           <code>{unsaved}</code>
         </section>
       )}
@@ -220,25 +223,25 @@ export function Settings() {
   )
   const back = (title: string, to: Page = "main", leave = () => (draft === true ? setDraft("asked") : go(to))) => (
     <header>
-      <button onClick={leave}>‹ Назад</button>
+      <button onClick={leave}>{t.settings.back}</button>
       <h1>{title}</h1>
     </header>
   )
   const asked = (leave: () => void) =>
     draft === "asked" && (
       <section className="notice" role="alert">
-        <p>Изменения не сохранены.</p>
-        <button onClick={leave}>Выйти без них</button>
+        <p>{t.settings.unsaved}</p>
+        <button onClick={leave}>{t.settings.leave}</button>
       </section>
     )
 
   if (page === "triggers")
     return (
       <main key={page} className="page">
-        {back("Триггеры")}
+        {back(t.settings.triggers)}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Triggers triggers={state.triggers} config={config} onChange={save} onOpen={(id) => goTrigger({ id, from: "triggers" })} />
+          <Triggers triggers={triggers} config={config} onChange={save} onOpen={(id) => goTrigger({ id, from: "triggers" })} />
         </fieldset>
       </main>
     )
@@ -252,13 +255,13 @@ export function Settings() {
     }
     return (
       <main key={`${id} ${start}`} className="page">
-        {back(state.triggers.find((trigger) => trigger.id === id)?.name ?? "Новый триггер", from)}
+        {back(triggers.find((trigger) => trigger.id === id)?.name ?? t.newTrigger, from)}
         {asked(() => go(from))}
         {notices}
         <TriggerPage
           id={id}
           start={start}
-          triggers={state.triggers}
+          triggers={triggers}
           rules={config.accessories}
           onSaved={saved}
           onDeleted={(own) => {
@@ -275,14 +278,14 @@ export function Settings() {
   if (page === "when")
     return (
       <main key={page} className="page">
-        {back("Когда что надевать", whenFrom)}
+        {back(t.settings.when, whenFrom)}
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
-            <p className="hint">Чем выше в списке, тем важнее. Надевается то, у чего выполнено хотя бы одно условие и чьё место не занято. Нажми на вещь, чтобы выбрать триггеры и вид.</p>
+            <p className="hint">{t.settings.whenRules}</p>
             <AccessoryList
               rules={config.accessories}
-              triggers={state.triggers}
+              triggers={triggers}
               first={at.wearer ?? null}
               worn={on}
               active={active}
@@ -304,10 +307,10 @@ export function Settings() {
   if (page === "things")
     return (
       <main key={page} className="page">
-        {back("Мои вещи")}
+        {back(t.settings.things)}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => goThing(id, state.things[id])} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={triggers} skin={skin} onOpen={(id) => goThing(id, state.things[id])} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
         </fieldset>
       </main>
     )
@@ -329,7 +332,7 @@ export function Settings() {
             rules={config.accessories}
             worn={on}
             active={active}
-            triggers={state.triggers}
+            triggers={triggers}
             system={system}
             onRules={(accessories) => save({ accessories })}
             onWhen={() => {
@@ -347,12 +350,12 @@ export function Settings() {
   if (page === "offer" && offer)
     return (
       <main key={page} className="page">
-        {back("Вещь из файла", "things")}
+        {back(t.settings.offer, "things")}
         {notices}
         <fieldset disabled={configError !== null}>
           <OfferPage
             offer={offer}
-            triggers={state.triggers}
+            triggers={triggers}
             skin={skin}
             onAdd={() =>
               invoke<OwnId>("add_kitty", { text: offer.text }).then(
@@ -372,26 +375,26 @@ export function Settings() {
   if (page === "more")
     return (
       <main key={page} className="page">
-        {back("Дополнительно")}
+        {back(t.settings.more)}
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
-            <h2>Звук</h2>
-            <p className="hint">Программа, которая держит звук открытым в тишине, выглядит играющей. Её можно не считать музыкой.</p>
+            <h2>{t.settings.sound}</h2>
+            <p className="hint">{t.settings.soundHint}</p>
             <ul className="apps">
               {playing.map((id) => (
                 <li key={id}>
                   <code>{id}</code>
-                  <button onClick={() => save(setIgnored(config, id, true))}>Не считать музыкой</button>
+                  <button onClick={() => save(setIgnored(config, id, true))}>{t.settings.ignore}</button>
                 </li>
               ))}
               {config.audio.ignore.map((id) => (
                 <li key={id} className="off">
                   <code>{id}</code>
-                  <button onClick={() => save(setIgnored(config, id, false))}>Считать музыкой</button>
+                  <button onClick={() => save(setIgnored(config, id, false))}>{t.settings.heed}</button>
                 </li>
               ))}
-              {playing.length === 0 && <li className="hint">Сейчас ничего не играет.</li>}
+              {playing.length === 0 && <li className="hint">{t.settings.silence}</li>}
             </ul>
           </section>
         </fieldset>
@@ -407,78 +410,87 @@ export function Settings() {
       {notices}
       <ProgressCard progress={progress} prizes={prizes} dressed={{ wear: drawnAs(today, on, buds, opened), things: state.things, looks: stylesOf(today), orders: state.orders }} skin={skin} />
       <fieldset disabled={configError !== null}>
-        <Wardrobe rules={config.accessories} worn={on} active={active} triggers={state.triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
+        <Wardrobe rules={config.accessories} worn={on} active={active} triggers={triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
-        <Link title="Когда что надевать" onGo={() => goWhen("main")}>
-          Праздники, времена года, музыка, порядок и цвета вещей
+        <Link title={t.settings.when} onGo={() => goWhen("main")}>
+          {t.settings.whenHint}
         </Link>
-        <Link title="Триггеры" onGo={() => go("triggers")}>
-          Открыто приложение, пришло время, села батарея: свои условия для вещей
+        <Link title={t.settings.triggers} onGo={() => go("triggers")}>
+          {t.settings.triggersHint}
         </Link>
-        <Link title="Мои вещи" onGo={() => go("things")}>
-          Нарисовать свою, взять из файла .kitty или отдать другому
+        <Link title={t.settings.things} onGo={() => go("things")}>
+          {t.settings.thingsHint}
         </Link>
         <section>
           <Tiles<Color>
-            label="Котик"
+            label={t.settings.cat}
             name="color"
             value={config.color}
-            tiles={(Object.keys(COLORS) as Color[]).map((id) => ({ id, title: COLORS[id], picture: <Preview {...skinOf(id, system)} /> }))}
+            tiles={COLORS.map((id) => ({ id, title: t.colors[id], picture: <Preview {...skinOf(id, system)} /> }))}
             onPick={(color) => save({ color })}
           />
-          <div className="line choice" role="radiogroup" aria-label="Размер">
-            Размер
-            {(Object.keys(SIZES) as Size[]).map((size) => (
+          <div className="line choice" role="radiogroup" aria-label={t.settings.size}>
+            {t.settings.size}
+            {SIZES.map((size) => (
               <label key={size}>
                 <input type="radio" name="size" checked={config.size === size} onChange={() => save({ size })} />
-                {SIZES[size]}
+                {t.settings.sizes[size]}
+              </label>
+            ))}
+          </div>
+          <div className="line choice" role="radiogroup" aria-label={t.settings.language}>
+            {t.settings.language}
+            {LANGUAGES.map(([language, name]) => (
+              <label key={language}>
+                <input type="radio" name="language" checked={config.language === language} onChange={() => save({ language })} />
+                {name || t.settings.asSystem}
               </label>
             ))}
           </div>
           <label className="line">
             <input type="checkbox" checked={config.clickThrough} onChange={() => save({ clickThrough: !config.clickThrough })} />
-            Пропускать клики
+            {t.settings.clickThrough}
           </label>
-          <p className="hint under">Мышь его не замечает, и перетащить его нельзя.</p>
+          <p className="hint under">{t.settings.clickThroughHint}</p>
           <label className="line">
             <input type="checkbox" checked={config.autostart} onChange={() => save({ autostart: !config.autostart })} />
-            Запускать вместе с системой
+            {t.settings.autostart}
           </label>
           <label className="line">
             <input type="checkbox" checked={config.clipboard} onChange={() => save({ clipboard: !config.clipboard })} />
-            Показывать буфер обмена
+            {t.settings.clipboard}
           </label>
-          <p className="hint under">Котик держит то, что ты скопировал, а потом прячет за спину. Наведи курсор на его лапки, и он достанет: файл или текст можно вытащить из лапок. И наоборот, перетащить на котика новое. Пароли из менеджеров он не показывает.</p>
+          <p className="hint under">{t.settings.clipboardHint}</p>
           {config.clipboard && state.shotsDenied && (
             <div className="line choice">
-              Снимки экрана котик не видит: macOS не пускает его в папку, где они лежат.
-              <button onClick={() => void run("request_shots")}>Разрешить</button>
+              {t.settings.shotsDenied}
+              <button onClick={() => void run("request_shots")}>{t.allow}</button>
             </div>
           )}
           {config.clipboard && !state.shotsDenied && state.shotsWait && (
             <div className="line choice">
-              Снимок экрана приходит к котику через пять секунд: столько macOS держит его в углу.
-              <button onClick={() => void run("instant_shots")}>Снимки без ожидания</button>
+              {t.settings.shotsWait}
+              <button onClick={() => void run("instant_shots")}>{t.settings.instantShots}</button>
             </div>
           )}
           <label className="line">
             <input type="checkbox" checked={config.purr} onChange={() => save({ purr: !config.purr })} />
-            Мурлыкать вслух
+            {t.settings.purr}
           </label>
-          <p className="hint under">Тихо, пока его гладят. Когда играет музыка или видео и когда включён микрофон, молчит.</p>
+          <p className="hint under">{t.settings.purrHint}</p>
           <label className="line">
             <input type="checkbox" checked={config.hidden} onChange={() => save({ hidden: !config.hidden })} />
-            Не показывать котика другим
+            {t.settings.hidden}
           </label>
-          <p className="hint under">Котика видишь только ты: на снимках экрана, в записи и когда показываешь экран на звонке, его нет.</p>
+          <p className="hint under">{t.settings.hiddenHint}</p>
         </section>
       </fieldset>
-      <Link title="Дополнительно" onGo={() => go("more")}>
-        Звук, Claude Code и секрет
+      <Link title={t.settings.more} onGo={() => go("more")}>
+        {t.settings.moreHint}
       </Link>
       <footer className="hint">
         <p role="status">
-          LittleKitty {__VERSION__}. {update ? `Вышла версия ${update.version}.` : CHECKS[check]}
+          LittleKitty {__VERSION__}. {update ? t.settings.newer(update.version) : t.settings.checks[check]}
         </p>
         {update ? (
           <button
@@ -489,11 +501,11 @@ export function Settings() {
               scrollTo({ top: 0, behavior: "smooth" })
             }}
           >
-            Обновить
+            {t.settings.update}
           </button>
         ) : (
           <button disabled={check === "checking"} onClick={() => void run("check_update")}>
-            Проверить обновления
+            {t.settings.checkUpdate}
           </button>
         )}
       </footer>

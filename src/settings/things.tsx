@@ -4,13 +4,15 @@ import { useEffect, useState } from "react"
 import type { Skin } from "../cat/coats"
 import { stillOf, type OwnThing, type OwnThings } from "../cat/own"
 import { TRIAL_MS } from "../cat/poses"
-import { THINGS, type ThingId } from "../cat/things"
+import type { ThingId } from "../cat/things"
 import { Editor } from "../editor/editor"
 import { blank, blankDesk, copyOf, freeName, SIMPLE } from "../editor/model"
 import type { Session } from "../editor/session"
 import { Stage } from "../editor/stage"
 import { isOwn, type AccessoryId, type AccessoryRule, type OwnId, type Trigger, type TriggerId } from "../rules"
+import { t } from "../texts"
 import { choose, homeOf, isAlways, toggleEvent, wornOn } from "./edit"
+import { nameOf } from "./names"
 import { Preview } from "./preview"
 import { Instead } from "./wardrobe"
 
@@ -54,17 +56,17 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
   const gone = (Object.keys(kept) as OwnId[]).filter((id) => !(id in things) && !(id in broken))
   return (
     <>
-      <p className="hint">Нарисуй вещь сам: котик будет носить её всегда или когда сработает выбранный триггер. Готовую можно сохранить в файл .kitty и отдать другому.</p>
+      <p className="hint">{t.own.hint}</p>
       <div className="tabs">
-        <button onClick={() => start(blank())}>Новая вещь</button>
-        <button onClick={() => start(blankDesk())}>Новая клавиатура</button>
+        <button onClick={() => start(blank())}>{t.own.create}</button>
+        <button onClick={() => start(blankDesk())}>{t.own.createDesk}</button>
         {ids.length > 0 && (
           <button aria-expanded={ready} onClick={() => setReady(!ready)}>
-            Из готовой
+            {t.own.fromReady}
           </button>
         )}
         <label className="button">
-          Открыть файл
+          {t.own.openFile}
           <input
             type="file"
             accept=".kitty"
@@ -80,10 +82,10 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
       </div>
       {(ready || ids.length === 0) && (
         <section>
-          <h2>{ids.length > 0 ? "С какой начать" : "Или начни с готовой"}</h2>
+          <h2>{ids.length > 0 ? t.own.startWith : t.own.orStart}</h2>
           <div className="tiles">
             {SIMPLE.map((id: ThingId) => (
-              <button key={id} className="tile pick" aria-label={THINGS[id].title} title={THINGS[id].title} onClick={() => start(copyOf(id))}>
+              <button key={id} className="tile pick" aria-label={nameOf(id)} title={nameOf(id)} onClick={() => start(copyOf(id))}>
                 <Preview wear={[id]} {...skin} />
               </button>
             ))}
@@ -97,7 +99,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
               <Preview wear={[id]} {...skin} />
               <button className="what" onClick={() => onOpen(id)}>
                 <span className="name">{things[id].name}</span>
-                <span className="hint">{broken[id] ? `В файле ошибка, работает прежняя версия. ${broken[id]}` : whenOf(rules, triggers, id) || "Триггеров пока нет"}</span>
+                <span className="hint">{broken[id] ? `${t.own.oldWorks} ${broken[id]}` : whenOf(rules, triggers, id) || t.own.noTriggers}</span>
               </button>
             </li>
           ))}
@@ -105,7 +107,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
       )}
       {bad.length > 0 && (
         <section>
-          <h2>Не читаются</h2>
+          <h2>{t.own.unreadable}</h2>
           <ul className="apps">
             {bad.map((id) => (
               <li key={id}>
@@ -113,7 +115,7 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
                   <code>{id}.json</code>
                   <span className="hint"> {broken[id]}</span>
                 </span>
-                <button onClick={() => void invoke("delete_thing", { id }).catch((e) => onError(String(e)))}>Удалить</button>
+                <button onClick={() => void invoke("delete_thing", { id }).catch((e) => onError(String(e)))}>{t.remove}</button>
               </li>
             ))}
           </ul>
@@ -121,12 +123,12 @@ export function Things({ things, broken, rules, triggers, skin, onOpen, onNew, o
       )}
       {gone.length > 0 && (
         <section>
-          <h2>Удалённые</h2>
+          <h2>{t.removed}</h2>
           <ul className="apps">
             {gone.map((id) => (
               <li key={id}>
                 <span>{kept[id]}</span>
-                <button onClick={() => void invoke("restore_thing", { id }).catch((e) => onError(String(e)))}>Вернуть</button>
+                <button onClick={() => void invoke("restore_thing", { id }).catch((e) => onError(String(e)))}>{t.restore}</button>
               </li>
             ))}
           </ul>
@@ -167,7 +169,7 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
   // Before the app has told of it a new one is as it was begun, after that it can only be taken away.
   session.known ||= id !== null && id in things
   const thing = session.known ? things[id!] : session.opened
-  if (!thing) return <p className="hint">Такой вещи нет.</p>
+  if (!thing) return <p className="hint">{t.noThing}</p>
   /** Whoever takes the file takes what is on the canvas. */
   const saved = async (then: (id: OwnId) => Promise<unknown>) => {
     if (!(await session.flush()) || !session.id) return
@@ -180,10 +182,10 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
   const others = rule && id && whenOf([{ ...rule, when: rule.when.filter((event) => event !== "always") }], triggers, id)
   const buttons = (id: OwnId) => (
     <>
-      <button onClick={() => void saved((id) => invoke<string>("export_thing", { id }).then(setFile))}>Сохранить файл</button>
+      <button onClick={() => void saved((id) => invoke<string>("export_thing", { id }).then(setFile))}>{t.own.saveFile}</button>
       {id in kept && (
-        <button title="Какой она была до последней правки из Claude Code" onClick={() => void saved((id) => invoke("restore_thing", { id }).then(() => onRestored(id)))}>
-          Вернуть прежнюю версию
+        <button title={t.triggers.before} onClick={() => void saved((id) => invoke("restore_thing", { id }).then(() => onRestored(id)))}>
+          {t.restoreBefore}
         </button>
       )}
       <button
@@ -197,11 +199,11 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
           })
         }}
       >
-        {sure ? "Точно удалить?" : "Удалить"}
+        {sure ? t.sure : t.remove}
       </button>
       {file && (
         <p className="hint" role="status">
-          Сохранено: <code>{file}</code>
+          {t.own.saved} <code>{file}</code>
         </p>
       )}
     </>
@@ -209,27 +211,27 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
   return (
     <Editor session={session} thing={thing} system={system} end={id && buttons(id)}>
       <section>
-        <h2>Когда надевать</h2>
+        <h2>{t.own.when}</h2>
         <label className="line">
           <input type="checkbox" disabled={!rule} checked={always} onChange={() => rule && onRules(always ? toggleEvent(rules, rule.id, "always") : choose(rules, homeOf(rule), rule.id))} />
-          Носить всегда
+          {t.own.always}
         </label>
         {always && instead.map((part) => <Instead key={part} part={part} chosen={id} rules={rules} worn={worn} active={active} triggers={triggers} />)}
         {!id ? (
-          <p className="hint now">После первой правки вещь сохранится сама, и её можно будет надеть.</p>
+          <p className="hint now">{t.own.firstEdit}</p>
         ) : (
-          (others || !always) && <p className="hint now">{others ? `Триггеры: ${others}` : "Триггеров пока нет, поэтому котик её не надевает."}</p>
+          (others || !always) && <p className="hint now">{others ? t.own.triggers(others) : t.own.notWorn}</p>
         )}
         <div className="tabs below">
           <button
             disabled={!rule}
-            title="Настоящий котик наденет её на полминуты"
+            title={t.own.tryOnHint}
             onClick={() => void saved((id) => invoke("try_on", { id, look: session.look }).then(() => setTried((session.tried = Date.now() + TRIAL_MS))))}
           >
-            {tried > 0 ? "Сейчас на котике" : "Примерить"}
+            {tried > 0 ? t.own.trying : t.own.tryOn}
           </button>
           <button disabled={!rule} onClick={onWhen}>
-            Выбрать триггеры
+            {t.own.pick}
           </button>
         </div>
       </section>
@@ -258,18 +260,18 @@ export function OfferPage({ offer, triggers, skin, onAdd }: { offer: Offer; trig
           <div className="tabs">
             {thing.looks.length > 1 && thing.looks.map((look) => <Preview key={look.id} wear={["my-new"]} own={{ "my-new": stillOf(thing, look.id) }} {...skin} />)}
           </div>
-          {when.length > 0 && <p className="hint">Надевается: {when.map((id) => triggers.find((trigger) => trigger.id === id)?.name ?? id).join(", ")}</p>}
+          {when.length > 0 && <p className="hint">{t.own.wornWhen(when.map((id) => triggers.find((trigger) => trigger.id === id)?.name ?? id).join(", "))}</p>}
         </div>
       </section>
       {offer.triggers.length > 0 && (
         <section>
-          <h2>Триггеры из файла</h2>
-          <p className="hint">Они начнут работать, только если добавить вещь. Файлов, сети, клавиш и буфера обмена скрипт не видит.</p>
+          <h2>{t.own.triggersIn}</h2>
+          <p className="hint">{t.own.notYet} {t.blind}</p>
           {offer.triggers.map(({ name, text, foreign }, i) => (
             <details key={i}>
               <summary>{name}</summary>
-              {foreign && <p className="hint">Он ждёт приложение с другой системы. Когда добавишь, выбери приложение заново на странице «Триггеры».</p>}
-              <textarea aria-label={`Код: ${name}`} className="code" readOnly value={text} />
+              {foreign && <p className="hint">{t.own.foreign}</p>}
+              <textarea aria-label={t.own.codeOf(name)} className="code" readOnly value={text} />
             </details>
           ))}
         </section>
@@ -282,7 +284,7 @@ export function OfferPage({ offer, triggers, skin, onAdd }: { offer: Offer; trig
             void onAdd().finally(() => setBusy(false))
           }}
         >
-          Добавить
+          {t.own.add}
         </button>
       </div>
     </>

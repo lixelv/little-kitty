@@ -2,6 +2,7 @@ import { useState } from "react"
 
 import type { Color, Skin } from "../cat/coats"
 import { asToday, drawnAs, stylesOf, worn, type Config, type Opened, type TriggerId } from "../rules"
+import { t } from "../texts"
 import { dropOutfit, isOn, MOST_OUTFITS, NAME_LENGTH, saveOutfit, wearOutfit } from "./edit"
 import { Preview } from "./preview"
 
@@ -13,9 +14,9 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
   return (
     <section>
       <div className="title">
-        <h2>Наборы</h2>
+        <h2>{t.outfits.title}</h2>
       </div>
-      {config.outfits.length === 0 && <p className="hint">Одень котика и сохрани под именем: вещи, их порядок и цвет вернутся одним нажатием, здесь или из меню.</p>}
+      {config.outfits.length === 0 && <p className="hint">{t.outfits.hint}</p>}
       <ul className="apps outfits">
         {config.outfits.map((outfit) => {
           const on = isOn(config, outfit)
@@ -24,10 +25,10 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
               <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened)} looks={stylesOf(asToday(outfit.accessories, active, opened))} {...skinOf(outfit.color)} whole />
               <span className="name">{outfit.name}</span>
               <button disabled={on} onClick={() => onChange(wearOutfit(config, outfit.name))}>
-                {on ? "Надет" : "Надеть"}
+                {on ? t.outfits.on : t.outfits.wear}
               </button>
-              <button aria-label={`Удалить набор «${outfit.name}»`} onClick={() => onChange(dropOutfit(config, outfit.name))}>
-                Удалить
+              <button aria-label={t.outfits.remove(outfit.name)} onClick={() => onChange(dropOutfit(config, outfit.name))}>
+                {t.remove}
               </button>
             </li>
           )
@@ -42,10 +43,10 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
           setName("")
         }}
       >
-        <input type="text" aria-label="Имя набора" placeholder="Например, «Работа»" maxLength={NAME_LENGTH} value={name} onChange={(e) => setName(e.target.value)} />
-        <button disabled={!next}>{known ? "Заменить" : "Сохранить то, что надето"}</button>
+        <input type="text" aria-label={t.outfits.name} placeholder={t.outfits.example} maxLength={NAME_LENGTH} value={name} onChange={(e) => setName(e.target.value)} />
+        <button disabled={!next}>{known ? t.outfits.replace : t.outfits.save}</button>
       </form>
-      {config.outfits.length >= MOST_OUTFITS && <p className="hint">Наборов может быть {MOST_OUTFITS}. Чтобы сохранить новый, удали один из старых.</p>}
+      {config.outfits.length >= MOST_OUTFITS && <p className="hint">{t.outfits.most(MOST_OUTFITS)}</p>}
     </section>
   )
 }

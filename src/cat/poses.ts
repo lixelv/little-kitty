@@ -4,8 +4,8 @@ import { moveAt, stillOf, type OwnThing } from "./own"
 
 /* How the cat stands as a model: for the editor, and for the pictures that are asked for through MCP. */
 
-export const POSES = { sits: "Сидит", types: "Печатает", lies: "Лежит", burns: "Горит", carried: "На руках" }
-export type Pose = keyof typeof POSES
+export const POSES = ["sits", "types", "lies", "burns", "carried"] as const
+export type Pose = (typeof POSES)[number]
 
 const KEYS = [0.1, 0.8, 0.4, "space", 0.6, 0.2, 0.9] as const
 

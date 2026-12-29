@@ -5,14 +5,15 @@ import { COLS, ROWS } from "../cat/grid"
 import type { Hook, OwnThing } from "../cat/own"
 import { POSES, type Pose } from "../cat/poses"
 import type { Part } from "../rules"
+import { t } from "../texts"
 import { Canvas } from "./canvas"
 import * as m from "./model"
 import { canon, type Session } from "./session"
 import { Stage } from "./stage"
 import "./editor.css"
 
-const TOOLS = { pencil: "Карандаш", eraser: "Ластик", bucket: "Заливка", picker: "Пипетка", hand: "Сдвиг" }
-type Tool = keyof typeof TOOLS
+const TOOLS = ["pencil", "eraser", "bucket", "picker", "hand"] as const
+type Tool = (typeof TOOLS)[number]
 /** By their places on the keyboard: the layout may be another one. */
 const TOOL_KEYS: Record<string, Tool> = { KeyB: "pencil", KeyE: "eraser", KeyG: "bucket", KeyI: "picker", KeyV: "hand" }
 const letterOf = (tool: Tool) => Object.keys(TOOL_KEYS).find((key) => TOOL_KEYS[key] === tool)!.slice(3)
@@ -20,14 +21,10 @@ const letterOf = (tool: Tool) => Object.keys(TOOL_KEYS).find((key) => TOOL_KEYS[
 const TYPED = "input:not([type=checkbox], [type=radio], [type=color], [type=range]), textarea"
 /** and there letters and arrows choose. */
 const CHOSEN = "select, [type=range]"
-const HOOKS: Record<Hook, string> = { head: "Голова", "ear-left": "Левое ухо", "ear-right": "Правое ухо", neck: "Шея", "paw-left": "Левая лапка", "paw-right": "Правая лапка", side: "Рядом с клавиатурой" }
 /** Those that a thing of one's own can take. */
-const TAKES: Partial<Record<Part, string>> = { top: "Голова", ears: "Уши", face: "Мордочка", neck: "Шея", paws: "Лапки", side: "Рядом с клавиатурой" }
-const DESK_COLORS: Record<string, string> = { o: "Контур", k: "Между клавишами", K: "Клавиши", P: "Нажатая клавиша" }
+const TAKES: readonly Part[] = ["top", "ears", "face", "neck", "paws", "side"]
 /** The rest of a stroke may still come. Whatever comes while it saves goes after that. */
 const SAVE_MS = 50
-const CELLS = { one: "клетку", few: "клетки", many: "клеток", other: "клетки", zero: "клеток", two: "клетки" }
-const plural = new Intl.PluralRules("ru")
 
 /** As large as the window lets the cells be with the tools and the colours still in it, and whether the rest goes beside them. */
 function room() {
@@ -214,7 +211,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   }, [])
 
   const nameOf = (id?: string) => thing.looks.find((look) => look.id === id)?.name ?? id
-  const titleOf = ({ from, to, id }: OwnThing["moves"][number]) => (from ? `${nameOf(from)} → ${nameOf(to)}` : `Движение ${id.split("-").at(-1)}`)
+  const titleOf = ({ from, to, id }: OwnThing["moves"][number]) => (from ? `${nameOf(from)} → ${nameOf(to)}` : t.editor.moveNo(id.split("-").at(-1)))
   const tab = (to: m.Place, title: string): ReactNode => (
     <button key={`${to.kind}${to.index}`} role="tab" aria-selected={at.kind === to.kind && at.index === to.index} className="tab" onClick={() => go(to)}>
       {title}
@@ -225,11 +222,11 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   /** Frames and these come out of the fold when there is something to choose. */
   const tabs = (
     <>
-      <div className="tabs" role="tablist" aria-label="Виды">
+      <div className="tabs" role="tablist" aria-label={t.editor.looks}>
         {looks.map((look, index) => tab({ kind: "looks", index }, look.name))}
       </div>
       {!desk && thing.moves.length > 0 && (
-        <div className="tabs" role="tablist" aria-label="Переходы">
+        <div className="tabs" role="tablist" aria-label={t.editor.moves}>
           {thing.moves.map((move, index) => tab({ kind: "moves", index }, titleOf(move)))}
         </div>
       )}
@@ -241,30 +238,30 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
 
   const painted = letter ? m.cellsOf(thing, letter) : 0
   const strip = !desk && pieces[piece] && (
-    <div className="tabs" role="group" aria-label="Кадры">
-      <span className="hint">Кадры</span>
+    <div className="tabs" role="group" aria-label={t.editor.frames}>
+      <span className="hint">{t.editor.frames}</span>
       {Array.from({ length: frames }, (_, i) => (
         <button key={i} className="tab" aria-pressed={frame === i} onClick={() => setFrame(i)}>
           {i + 1}
         </button>
       ))}
       <button disabled={frames >= m.MOST.frames || frame === m.LYING} onClick={() => (change(m.addFrame(thing, at, frame)), setFrame(frame + 1))}>
-        + Кадр
+        {t.editor.addFrame}
       </button>
       {frames > 1 && frame !== m.LYING && (
         <>
-          <button aria-label="Раньше" disabled={frame === 0} onClick={() => (change(m.moveFrame(thing, at, frame, frame - 1)), setFrame(frame - 1))}>
+          <button aria-label={t.editor.earlier} disabled={frame === 0} onClick={() => (change(m.moveFrame(thing, at, frame, frame - 1)), setFrame(frame - 1))}>
             ←
           </button>
-          <button aria-label="Позже" disabled={frame === frames - 1} onClick={() => (change(m.moveFrame(thing, at, frame, frame + 1)), setFrame(frame + 1))}>
+          <button aria-label={t.editor.later} disabled={frame === frames - 1} onClick={() => (change(m.moveFrame(thing, at, frame, frame + 1)), setFrame(frame + 1))}>
             →
           </button>
-          <button onClick={() => (change(m.dropFrame(thing, at, frame)), setFrame(Math.max(0, frame - 1)))}>Убрать кадр</button>
+          <button onClick={() => (change(m.dropFrame(thing, at, frame)), setFrame(Math.max(0, frame - 1)))}>{t.editor.dropFrame}</button>
         </>
       )}
       {pieces[piece].on === "neck" && (
         <button className="tab" aria-pressed={frame === m.LYING} onClick={() => (pieces[piece].lying || change(m.setLying(thing, at, piece, true)), setFrame(m.LYING))}>
-          Лёжа
+          {t.editor.lying}
         </button>
       )}
     </div>
@@ -275,42 +272,42 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
       <div className="board" style={wide ? { width: COLS * size + 136 } : undefined}>
         <div className="easel">
           {desk ? (
-            <p className="hint">У своей клавиатуры меняются только цвета: клавиши остаются на своих местах.</p>
+            <p className="hint">{t.editor.deskHint}</p>
           ) : pieces[piece] ? (
             <Canvas thing={thing} place={at} look={look} piece={piece} frame={frame} light={light} size={size} onStroke={stroke} />
           ) : (
             <div>
-              <p className="hint">Здесь пока ничего нет.</p>
+              <p className="hint">{t.editor.empty}</p>
               <button className="below" onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(0))}>
-                + Кусок
+                {t.editor.addPiece}
               </button>
             </div>
           )}
           <div className="beside">
             <Stage thing={thing} look={looks[look].id} move={move} fill={amount} pose={pose} light={light} coat={coat} small={size < 13} />
             {!desk && pieces[piece] && (
-              <div className="tools" role="toolbar" aria-label="Инструменты">
-                {(Object.keys(TOOLS) as Tool[]).map((id) => (
+              <div className="tools" role="toolbar" aria-label={t.editor.toolbar}>
+                {TOOLS.map((id) => (
                   <button key={id} className="tab" aria-pressed={tool === id} aria-keyshortcuts={letterOf(id)} onClick={() => setTool(id)}>
-                    {TOOLS[id]}
+                    {t.editor.tools[id]}
                     <kbd aria-hidden>{letterOf(id)}</kbd>
                   </button>
                 ))}
                 {several && (
-                  <button className="tab" aria-pressed={allFrames} title="Сдвиг двигает рисунок сразу во всех кадрах" onClick={() => setAllFrames(!allFrames)}>
-                    Все кадры
+                  <button className="tab" aria-pressed={allFrames} title={t.editor.allFramesHint} onClick={() => setAllFrames(!allFrames)}>
+                    {t.editor.allFrames}
                   </button>
                 )}
                 <button className="tab" aria-pressed={mirror} onClick={() => setMirror(!mirror)}>
-                  Зеркально
+                  {t.editor.mirror}
                 </button>
               </div>
             )}
             <div className="steps">
-              <button aria-label="Отменить" title="Отменить: Cmd+Z или Ctrl+Z" disabled={!history.past.length} onClick={() => travel(m.undo)}>
+              <button aria-label={t.editor.undo} title={t.editor.undoKeys} disabled={!history.past.length} onClick={() => travel(m.undo)}>
                 <Arrow />
               </button>
-              <button aria-label="Повторить" title="Повторить: то же с Shift" disabled={!history.future.length} onClick={() => travel(m.redo)}>
+              <button aria-label={t.editor.redo} title={t.editor.redoKeys} disabled={!history.future.length} onClick={() => travel(m.redo)}>
                 <Arrow forth />
               </button>
             </div>
@@ -320,12 +317,12 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
         {several && strip}
         <section>
           <div className="title">
-            <h2>Цвета</h2>
-            <span className="hint">слева для чёрного котика, справа для белого</span>
+            <h2>{t.editor.colors}</h2>
+            <span className="hint">{t.editor.colorsHint}</span>
           </div>
-          <div className="tabs" role="radiogroup" aria-label="Цвет">
+          <div className="tabs" role="radiogroup" aria-label={t.editor.color}>
             {Object.entries(colors).map(([id, [dark, pale]]) => (
-              <button key={id} role="radio" aria-checked={letter === id} aria-label={DESK_COLORS[id] ?? `Цвет ${id}: ${dark} и ${pale}`} title={DESK_COLORS[id]} className="ink" style={{ background: `linear-gradient(90deg, ${dark} 50%, ${pale} 50%)` }} onClick={() => setLetter(id)} />
+              <button key={id} role="radio" aria-checked={letter === id} aria-label={t.editor.deskColors[id] ?? t.editor.colorOf(id, dark, pale)} title={t.editor.deskColors[id]} className="ink" style={{ background: `linear-gradient(90deg, ${dark} 50%, ${pale} 50%)` }} onClick={() => setLetter(id)} />
             ))}
             {!desk && (
               <button
@@ -335,59 +332,59 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                   if (added) (change(added[0]), setLetter(added[1]))
                 }}
               >
-                + Цвет
+                {t.editor.addColor}
               </button>
             )}
           </div>
           {letter && (
             <div className="tabs">
-              {DESK_COLORS[letter] && desk && <span className="hint">{DESK_COLORS[letter]}</span>}
+              {t.editor.deskColors[letter] && desk && <span className="hint">{t.editor.deskColors[letter]}</span>}
               {([0, 1] as const).map((side) => {
                 const value = colors[letter][side]
                 const pair = (color: string): [string, string] => (side ? [colors[letter][0], color] : [color, colors[letter][1]])
-                return <Shade key={side} label={side ? "Цвет для белого котика" : "Цвет для чёрного котика"} value={value} onChange={(color) => pick(pair(color))} />
+                return <Shade key={side} label={side ? t.editor.forWhite : t.editor.forBlack} value={value} onChange={(color) => pick(pair(color))} />
               })}
               {looks.length > 1 && (
                 <label>
                   <input type="checkbox" checked={oneLook} onChange={() => setOneLook(!oneLook)} />
-                  Только для вида «{looks[look].name}»
+                  {t.editor.onlyLook(looks[look].name)}
                 </label>
               )}
-              {!desk && Object.keys(colors).length > 1 && <button onClick={() => change(m.dropColor(thing, letter))}>Убрать цвет{painted > 0 && ` и ${painted} ${CELLS[plural.select(painted)]}`}</button>}
+              {!desk && Object.keys(colors).length > 1 && <button onClick={() => change(m.dropColor(thing, letter))}>{t.editor.dropColor(painted)}</button>}
             </div>
           )}
         </section>
         <div className="tabs">
-          <span className="hint">Котик</span>
-          <select aria-label="Что делает котик" value={pose} onChange={(e) => setPose(e.target.value as Pose)}>
-            {Object.entries(POSES).map(([id, title]) => (
+          <span className="hint">{t.editor.cat}</span>
+          <select aria-label={t.editor.pose} value={pose} onChange={(e) => setPose(e.target.value as Pose)}>
+            {POSES.map((id) => (
               <option key={id} value={id}>
-                {title}
+                {t.poses[id]}
               </option>
             ))}
           </select>
-          <select aria-label="Какой котик" value={color} onChange={(e) => setColor(e.target.value as Color)}>
-            {Object.entries(COLORS).map(([id, title]) => (
+          <select aria-label={t.editor.coat} value={color} onChange={(e) => setColor(e.target.value as Color)}>
+            {COLORS.map((id) => (
               <option key={id} value={id}>
-                {title}
+                {t.colors[id]}
               </option>
             ))}
           </select>
-          {looks[look].by === "fill" && !move && <input type="range" aria-label="Насколько полная" min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />}
+          {looks[look].by === "fill" && !move && <input type="range" aria-label={t.editor.fill} min={0} max={1} step={0.01} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />}
         </div>
       </div>
 
       <div className="rest">
         <label className="column">
-          Название
-          <Name label="Название вещи" value={thing.name} onChange={(name) => change({ ...thing, name }, "name")} />
+          {t.editor.name}
+          <Name label={t.editor.thingName} value={thing.name} onChange={(name) => change({ ...thing, name }, "name")} />
         </label>
         {children}
         <details open={more}>
-          <summary onClick={(e) => (e.preventDefault(), setMore(!more))}>{desk ? "Виды" : "Виды, движения, кадры и куски"}</summary>
+          <summary onClick={(e) => (e.preventDefault(), setMore(!more))}>{desk ? t.editor.looks : t.editor.more}</summary>
           <div className="more">
             <section>
-              <h2>Виды</h2>
+              <h2>{t.editor.looks}</h2>
               {!chooses && tabs}
               <div className="tabs">
                 <button
@@ -397,13 +394,13 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                     go({ kind: "looks", index: looks.length })
                   }}
                 >
-                  + Вид
+                  {t.editor.addLook}
                 </button>
                 {!desk &&
                   (adding ? (
                     <select
                       autoFocus
-                      aria-label="Какое движение"
+                      aria-label={t.editor.whichMove}
                       defaultValue=""
                       onBlur={() => setAdding(false)}
                       onChange={(e) => {
@@ -414,18 +411,18 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                       }}
                     >
                       <option value="" disabled>
-                        Что показать?
+                        {t.editor.show}
                       </option>
                       {free.map(([from, to], i) => (
                         <option key={`${from} ${to}`} value={i}>
-                          Переход: {nameOf(from)} → {nameOf(to)}
+                          {t.editor.between(nameOf(from), nameOf(to))}
                         </option>
                       ))}
-                      <option value={-1}>Движение, которое запускает триггер</option>
+                      <option value={-1}>{t.editor.ownMove}</option>
                     </select>
                   ) : (
                     <button disabled={thing.moves.length >= m.MOST.moves} onClick={() => setAdding(true)}>
-                      + Переход или движение
+                      {t.editor.addMove}
                     </button>
                   ))}
               </div>
@@ -433,22 +430,22 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
             {!several && strip}
             {!desk && (
               <section>
-                <h2>Куски рисунка</h2>
-                <p className="hint">Каждый держится за свою часть котика и двигается вместе с ней.</p>
+                <h2>{t.editor.pieces}</h2>
+                <p className="hint">{t.editor.piecesHint}</p>
                 <div className="tabs">
                   {pieces.map(({ on }, i) => (
                     <button key={i} className="tab" aria-pressed={i === piece} onClick={() => setPiece(i)}>
-                      {i + 1}. {HOOKS[on]}
+                      {i + 1}. {t.editor.hooks[on]}
                     </button>
                   ))}
                   <button disabled={pieces.length >= m.MOST.pieces} onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(pieces.length))}>
-                    + Кусок
+                    {t.editor.addPiece}
                   </button>
                 </div>
                 {pieces[piece] && (
                   <div className="tabs">
-                    <select aria-label="За что держится" value={pieces[piece].on} onChange={(e) => change(m.hangPiece(thing, at, piece, e.target.value as Hook))}>
-                      {Object.entries(HOOKS).map(([id, title]) => (
+                    <select aria-label={t.editor.holds} value={pieces[piece].on} onChange={(e) => change(m.hangPiece(thing, at, piece, e.target.value as Hook))}>
+                      {Object.entries(t.editor.hooks).map(([id, title]) => (
                         <option key={id} value={id}>
                           {title}
                         </option>
@@ -456,33 +453,33 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                     </select>
                     <label>
                       <input type="checkbox" checked={!!pieces[piece].behind} onChange={(e) => change(m.putBehind(thing, at, piece, e.target.checked))} />
-                      За котиком
+                      {t.editor.behind}
                     </label>
-                    {pieces[piece].lying && <button onClick={() => change(m.setLying(thing, at, piece, false))}>Лёжа как сидя</button>}
-                    <button onClick={() => change(m.dropPiece(thing, at, piece))}>Убрать кусок</button>
+                    {pieces[piece].lying && <button onClick={() => change(m.setLying(thing, at, piece, false))}>{t.editor.sameLying}</button>}
+                    <button onClick={() => change(m.dropPiece(thing, at, piece))}>{t.editor.dropPiece}</button>
                   </div>
                 )}
               </section>
             )}
             <section>
-              <h2>{move ? "Движение" : "Вид"}</h2>
+              <h2>{move ? t.editor.move : t.editor.look}</h2>
               {move ? (
-                <p className="hint">{move.from ? "Проигрывается сам, когда вид меняется." : `Запускает триггер: cat.thing(…):play("${move.id}")`}</p>
+                <p className="hint">{move.from ? t.editor.playsItself : `${t.editor.playedBy} cat.thing(…):play("${move.id}")`}</p>
               ) : (
                 <>
-                  <Name label="Название вида" value={looks[at.index].name} onChange={(name) => change(m.renameLook(thing, at.index, name), `look ${at.index}`)} />
-                  <p className="hint">В триггере: cat.thing(…):look("{looks[at.index].id}")</p>
+                  <Name label={t.editor.lookName} value={looks[at.index].name} onChange={(name) => change(m.renameLook(thing, at.index, name), `look ${at.index}`)} />
+                  <p className="hint">{t.editor.lookedBy} cat.thing(…):look("{looks[at.index].id}")</p>
                   {!desk && (
                     <label className="line">
                       <input type="checkbox" checked={looks[at.index].by === "fill"} onChange={(e) => change(m.fillUp(thing, at.index, e.target.checked))} />
-                      Кадры показывают, сколько заполнено: первый пустой, последний полный
+                      {t.editor.fills}
                     </label>
                   )}
                 </>
               )}
               {(move || looks.length > 1) && (
                 <button className="below" onClick={() => (change(move ? m.dropMove(thing, at.index) : m.dropLook(thing, at.index)), go({ kind: "looks", index: 0 }))}>
-                  {move ? "Удалить движение" : "Удалить вид"}
+                  {move ? t.editor.dropMove : t.editor.dropLook}
                 </button>
               )}
             </section>
@@ -490,21 +487,21 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
         </details>
         {!desk && (
           <section>
-            <h2>Что занимает</h2>
+            <h2>{t.editor.takes}</h2>
             <div className="events">
-              {(Object.keys(TAKES) as Part[]).map((part) => (
+              {TAKES.map((part) => (
                 <label key={part}>
                   <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
-                  {TAKES[part]}
+                  {t.parts[part]}
                 </label>
               ))}
             </div>
-            <p className="hint">Две вещи на одну часть котик не надевает.</p>
+            <p className="hint">{t.editor.takesHint}</p>
           </section>
         )}
         <div className="tabs">
           <button disabled={canon(thing) === canon(session.opened)} onClick={() => travel((history) => m.did(history, session.opened))}>
-            Вернуть как было
+            {t.editor.asItWas}
           </button>
           {end}
         </div>
@@ -528,7 +525,7 @@ function Shade({ label, value, onChange }: { label: string; value: string; onCha
       <input type="color" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
       <input
         type="text"
-        aria-label={`${label}, номер`}
+        aria-label={t.editor.numberOf(label)}
         spellCheck={false}
         maxLength={7}
         value={typed}

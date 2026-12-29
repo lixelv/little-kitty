@@ -1,8 +1,9 @@
 import { cornerOf, inkOf } from "../cat/cat-art"
 import { COLS, LEFT, ROWS } from "../cat/grid"
 import type { Hook, OwnColors, OwnLook, OwnMove, OwnPiece, OwnThing } from "../cat/own"
-import { NECK, OnHead, OnNeck, THINGS, type Art, type Dye, type Pose, type Thing, type ThingId } from "../cat/things"
+import { NECK, OnHead, OnNeck, THINGS, type Art, type Dye, type Pose, type StyledId, type Thing, type ThingId } from "../cat/things"
 import type { Part } from "../rules"
+import { lookName, t } from "../texts"
 
 /* What the editor does to a thing. Each gives a new copy, and each copy is one that cat-core accepts. */
 
@@ -189,7 +190,7 @@ function freeId(taken: readonly { id: string }[], stem: string) {
 export function addLook(thing: OwnThing, from: number): OwnThing {
   if (thing.looks.length >= MOST.looks) return thing
   const id = freeId(thing.looks, "look")
-  return { ...thing, looks: [...thing.looks, { ...thing.looks[from], id, name: `Вид ${id.slice(5)}` }] }
+  return { ...thing, looks: [...thing.looks, { ...thing.looks[from], id, name: t.editor.lookNo(id.slice(5)) }] }
 }
 /** With the movements to it and from it. The first one is the usual one, and there is always one. */
 export function dropLook(thing: OwnThing, at: number): OwnThing {
@@ -256,19 +257,19 @@ export function freeName(name: string, taken: readonly string[]) {
 
 export const blank = (): OwnThing => ({
   format: 1,
-  name: "Новая вещь",
+  name: t.editor.newThing,
   parts: ["top"],
   colors: { a: ["#f5d90a", "#f5d90a"], b: ["#da2f35", "#da2f35"], x: ["#000000", "#a1a1a1"], w: ["#ffffff", "#ffffff"] },
-  looks: [{ id: "usual", name: "Обычный", pieces: [{ on: "head", x: 0, y: 0, frames: [[]] }] }],
+  looks: [{ id: "usual", name: t.editor.usual, pieces: [{ on: "head", x: 0, y: 0, frames: [[]] }] }],
   moves: [],
 })
 /** The letters are those of desks.ts. */
 export const blankDesk = (): OwnThing => ({
   format: 1,
-  name: "Новая клавиатура",
+  name: t.editor.newDesk,
   parts: ["desk"],
   colors: { o: ["#171717", "#454545"], k: ["#454545", "#666666"], K: ["#8f8f8f", "#a1a1a1"], P: ["#ff990a", "#ff990a"] },
-  looks: [{ id: "usual", name: "Обычный", pieces: [] }],
+  looks: [{ id: "usual", name: t.editor.usual, pieces: [] }],
   moves: [],
 })
 
@@ -280,6 +281,7 @@ export const SIMPLE = (Object.keys(THINGS) as ThingId[]).filter((id) => {
 export function copyOf(id: ThingId): OwnThing {
   const thing: Thing = THINGS[id]
   const neck = thing instanceof OnNeck
+  const styled = Object.keys(thing.variants).length > 0
   const drawn = (lies: boolean) => {
     let got: { art: Art; x: number; y: number } | null = null
     // Room enough for all of it.
@@ -293,10 +295,10 @@ export function copyOf(id: ThingId): OwnThing {
   const inks = (dye: Dye) => Object.fromEntries(Object.entries(dye).filter(([letter]) => letters.includes(letter)).map(([letter, [dark, light]]) => [letter, [dark, light] as [string, string]]))
   return {
     format: 1,
-    name: `${thing.title}, копия`,
+    name: t.editor.copy(t.things[id]),
     parts: [neck ? "neck" : "top"],
     colors: Object.fromEntries(letters.map((letter) => [letter, inkOf(letter)])),
-    looks: [{ id: "usual", name: thing.plain ?? "Обычный", pieces: [piece] }, ...Object.entries(thing.variants).map(([id, { title, dye }]) => ({ id, name: title, pieces: [piece], colors: inks(dye) }))],
+    looks: [{ id: "usual", name: styled ? lookName(id as StyledId, "plain") : t.editor.usual, pieces: [piece] }, ...Object.entries(thing.variants).map(([style, { dye }]) => ({ id: style, name: lookName(id as StyledId, style), pieces: [piece], colors: inks(dye) }))],
     moves: [],
   }
 }

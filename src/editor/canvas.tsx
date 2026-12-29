@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 import { cornerOf, EYE_CELLS, frameOf, LIES, LOWER_LYING } from "../cat/cat-art"
 import { COLS, DESK, ROWS } from "../cat/grid"
 import type { OwnThing } from "../cat/own"
+import { t } from "../texts"
 import { colorsAt, letterAt, LYING, piecesOf, type Cell, type FrameNo, type Place } from "./model"
 
 interface Props {
@@ -104,7 +105,7 @@ export function Canvas({ thing, place, look, piece, frame, light, size, onStroke
         style={{ width: COLS * size, height: ROWS * size }}
         tabIndex={0}
         role="application"
-        aria-label="Рисунок. Стрелки ведут по клеткам, пробел рисует, Shift со стрелками двигает рисунок."
+        aria-label={t.editor.canvas}
         aria-describedby="cell"
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
@@ -142,7 +143,7 @@ export function Canvas({ thing, place, look, piece, frame, light, size, onStroke
         }}
       />
       <span id="cell" className="hidden" role="status">
-        {at && `Столбец ${at[0] + 1}, строка ${at[1] + 1}: ${letter ? colors[letter]?.[side] : "пусто"}`}
+        {at && t.editor.at(at[0] + 1, at[1] + 1, letter ? colors[letter]?.[side] : undefined)}
       </span>
     </>
   )
