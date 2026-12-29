@@ -4,9 +4,8 @@ import { createCinema } from "@app/cat/cinema"
 import type { Skin } from "@app/cat/coats"
 import { createMotion, nextDraw } from "@app/cat/motion"
 import { createOffline } from "@app/cat/offline"
-import { createOwn, type OwnThings } from "@app/cat/own"
 import { createParcel } from "@app/cat/parcel"
-import type { AllOrders, Clip, FireKind, Media, Prize } from "@app/rules"
+import type { Clip, FireKind, Media, Prize } from "@app/rules"
 import { useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { listenPage, tapCode } from "@/lib/page-input"
@@ -44,8 +43,6 @@ interface Props extends Skin {
   paste?: number
   /** Something is being dragged over it. */
   over?: boolean
-  /** Things that are not the app's own, and what triggers have told them. */
-  own?: { things: OwnThings; orders: AllOrders }
   onTrick?: (trick: Trick) => void
   className?: string
 }
@@ -53,11 +50,11 @@ interface Props extends Skin {
 const MAC = /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 /** The cat of the app. It hears the keyboard and the mouse of the whole page. */
-export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback = "none", clip, paste = 0, over = false, own, onTrick, className }: Props) {
+export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback = "none", clip, paste = 0, over = false, onTrick, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useMedia("(prefers-reduced-motion: reduce)")
   const input = useRef<(e: InputEvent) => void>(() => {})
-  const props = useRef({ wear, kind, light, coat, playback, own, onTrick, still })
+  const props = useRef({ wear, kind, light, coat, playback, onTrick, still })
   const redraw = useRef(() => {})
   const due = useRef(gift)
   const [parcel] = useState(() => (clip ? createParcel(MAC) : null))
@@ -69,16 +66,13 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
     const motion = createMotion()
     const cinema = createCinema()
     const offline = createOffline()
-    const live = createOwn()
     let next = 0
     const gone = new AbortController()
     const draw = () => {
-      const { wear, kind, light, coat, playback, own, still, onTrick } = props.current
+      const { wear, kind, light, coat, playback, still, onTrick } = props.current
       const now = performance.now()
       const paused = playback === "paused"
-      const looks = Object.fromEntries(Object.entries(own?.orders ?? {}).map(([id, { look }]) => [id, look ?? undefined]))
-      const plain = { ...brain.view(now, wear, light, kind), coat }
-      const bare = own ? live(plain, own.things, looks, own.orders, now) : plain
+      const bare = { ...brain.view(now, wear, light, kind), coat }
       const view = parcel ? parcel.view(bare, now) : bare
       if (view.state === "flow") onTrick?.("burn")
       if (view.act?.kind === "pet") onTrick?.("pet")
@@ -122,9 +116,9 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
   }, [parcel])
 
   useEffect(() => {
-    props.current = { wear, kind, light, coat, playback, own, onTrick, still }
+    props.current = { wear, kind, light, coat, playback, onTrick, still }
     redraw.current()
-  }, [wear, kind, light, coat, playback, own, onTrick, still])
+  }, [wear, kind, light, coat, playback, onTrick, still])
 
   useEffect(() => {
     if (clip) parcel?.clip(clip, performance.now())
