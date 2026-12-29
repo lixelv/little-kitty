@@ -66,7 +66,7 @@ export const en = {
   fitting: {
     title: "Changes clothes by itself",
     lead: "The cat notices holidays, seasons, music and films. Try on everything it has.",
-    more: "In the app all the colors of the cat, the seasonal things, the mask, the headphones, the popcorn, the snow and the red flame are there from the start. You choose what it wears and when in the settings.",
+    more: "In the app all the colors of the cat, the seasonal things, the mask, the headphones, the AirPods, the popcorn, the snow and the red flame are there from the start. You choose what it wears and when in the settings.",
     on: "On:",
     burns: "When you type fast:",
     nothing: "nothing",
@@ -79,7 +79,7 @@ export const en = {
   prizes: {
     title: "New things come in a box",
     lead: "The more you type, the more things the cat has. Choose one and see how it gets it.",
-    more: "Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately.",
+    more: "Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately. Don’t want to wait? You can open everything at once in the settings.",
     tiers: {
       common: { name: "Common", one: "A common thing" },
       rare: { name: "Rare", one: "A rare thing" },

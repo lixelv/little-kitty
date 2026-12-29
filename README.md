@@ -92,16 +92,16 @@ It works the other way round too: drop a file or selected text on the cat, and i
   <img src="art/readme/box.gif" width="768" alt="Boxes fall on cats, and a sprout, a mouse, a parrot and an octopus fly out of them">
 </p>
 
-The seasonal things, the mask, the headphones, the popcorn, the snow and the red flame are there from the start. Typing opens the rest:
+The seasonal things, the mask, the headphones, the AirPods, the popcorn, the snow and the red flame are there from the start. Typing opens the rest:
 
 | | After | What is inside |
 | --- | --- | --- |
-| Common | 15 minutes to 9 hours | a bow, a sprout, a bow tie, a bell, a cactus, the contrast and blue keyboards |
-| Rare | 4 to 29 hours | a mouse, sushi, bunny ears, antlers, an ushanka, the mint and retro keyboards |
-| Epic | 20 to 65 hours | a parrot, a toaster, a halo, a mini kitty, a blue flame, a thunderstorm, the graphite and backlit keyboards |
-| Legendary | 70 to 100 hours | a crown, the Matrix, an octopus, AirPods, ice |
+| Common | 15 minutes to 7 hours | a bow, a sprout, a bow tie, a bell, a cactus, the contrast and blue keyboards |
+| Rare | 4 to 13 hours | a mouse, sushi, bunny ears, antlers, an ushanka, the mint and retro keyboards |
+| Epic | 11 to 19 hours | a parrot, a toaster, a halo, a mini kitty, a blue flame, a thunderstorm, the graphite and backlit keyboards |
+| Legendary | 20 to 28 hours | a crown, the Matrix, an octopus, ice |
 
-Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately.
+Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately. And if you would rather not wait, there is a button in the settings, under “Advanced”: “Open everything at once”.
 
 <p align="center">
   <img src="art/readme/desks.gif" width="768" alt="Six cats type on different keyboards: contrast, retro, graphite, blue, mint and backlit">

@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 
 use crate::store::write_whole;
 
@@ -35,8 +34,8 @@ const fn after(at: u32, id: &'static str, rarity: Rarity) -> Prize {
 const HOUR: u32 = 60;
 const HALF: u32 = 30;
 
-/// What is not here is open from the start: all that comes with a season or with music, and the red fire.
-/// A style comes every two hours or so, on the half hour, so that two prizes never come at once.
+/// What is not here is open from the start: all that comes with a season, with music or with AirPods, and the red fire.
+/// Things come on the hour and styles on the half hour, so that two prizes never come at once. It ends after 28 hours.
 pub const PRIZES: &[Prize] = &[
     after(15, "bow", Rarity::Common),
     after(30, "sprout", Rarity::Common),
@@ -45,50 +44,49 @@ pub const PRIZES: &[Prize] = &[
     after(2 * HOUR, "cactus", Rarity::Common),
     after(2 * HOUR + HALF, "scarf-black-white", Rarity::Common),
     after(3 * HOUR, "desk-contrast", Rarity::Common),
+    after(3 * HOUR + HALF, "headphones-red", Rarity::Common),
     after(4 * HOUR, "mouse", Rarity::Rare),
-    after(6 * HOUR, "sushi", Rarity::Rare),
-    after(6 * HOUR + HALF, "headphones-red", Rarity::Common),
-    after(8 * HOUR, "bunny-ears", Rarity::Rare),
-    after(8 * HOUR + HALF, "bow-tie-black-white", Rarity::Common),
-    after(9 * HOUR, "desk-blue", Rarity::Common),
-    after(10 * HOUR + HALF, "mittens-blue", Rarity::Common),
-    after(11 * HOUR, "antlers", Rarity::Rare),
-    after(12 * HOUR + HALF, "headphones-blue", Rarity::Common),
-    after(14 * HOUR, "ushanka", Rarity::Rare),
-    after(14 * HOUR + HALF, "bow-tie-blue", Rarity::Common),
-    after(16 * HOUR + HALF, "mittens-pink", Rarity::Common),
-    after(17 * HOUR, "desk-mint", Rarity::Rare),
-    after(18 * HOUR + HALF, "headphones-pink", Rarity::Common),
-    after(20 * HOUR, "parrot", Rarity::Epic),
-    after(20 * HOUR + HALF, "bow-tie-pink", Rarity::Common),
-    after(22 * HOUR + HALF, "mittens-green", Rarity::Common),
-    after(24 * HOUR + HALF, "headphones-retro", Rarity::Rare),
-    after(26 * HOUR + HALF, "bow-tie-green", Rarity::Common),
-    after(27 * HOUR, "toaster", Rarity::Epic),
-    after(28 * HOUR + HALF, "mittens-yellow", Rarity::Common),
-    after(29 * HOUR, "desk-retro", Rarity::Rare),
-    after(30 * HOUR + HALF, "headphones-gaming", Rarity::Rare),
-    after(32 * HOUR + HALF, "bow-tie-yellow", Rarity::Common),
-    after(34 * HOUR + HALF, "mittens-orange", Rarity::Common),
-    after(35 * HOUR, "halo", Rarity::Epic),
-    after(36 * HOUR + HALF, "headphones-marshall", Rarity::Epic),
-    after(38 * HOUR + HALF, "headphones-max", Rarity::Epic),
-    after(43 * HOUR, "desk-graphite", Rarity::Epic),
-    after(45 * HOUR, "kitten", Rarity::Epic),
-    after(50 * HOUR, "fire-storm", Rarity::Epic),
-    after(55 * HOUR, "fire-blue", Rarity::Epic),
-    after(65 * HOUR, "desk-backlit", Rarity::Epic),
-    after(70 * HOUR, "crown", Rarity::Legendary),
-    after(75 * HOUR, "fire-matrix", Rarity::Legendary),
-    after(80 * HOUR, "octopus", Rarity::Legendary),
-    after(82 * HOUR + HALF, "octopus-blue", Rarity::Rare),
-    after(84 * HOUR + HALF, "octopus-green", Rarity::Rare),
-    after(86 * HOUR + HALF, "octopus-yellow", Rarity::Rare),
-    after(88 * HOUR + HALF, "octopus-orange", Rarity::Rare),
-    after(90 * HOUR, "airpods", Rarity::Legendary),
-    after(90 * HOUR + HALF, "octopus-red", Rarity::Rare),
-    after(92 * HOUR + HALF, "octopus-ghost", Rarity::Epic),
-    after(100 * HOUR, "fire-ice", Rarity::Legendary),
+    after(4 * HOUR + HALF, "bow-tie-black-white", Rarity::Common),
+    after(5 * HOUR, "sushi", Rarity::Rare),
+    after(5 * HOUR + HALF, "mittens-blue", Rarity::Common),
+    after(6 * HOUR, "bunny-ears", Rarity::Rare),
+    after(6 * HOUR + HALF, "headphones-blue", Rarity::Common),
+    after(7 * HOUR, "desk-blue", Rarity::Common),
+    after(7 * HOUR + HALF, "bow-tie-blue", Rarity::Common),
+    after(8 * HOUR, "antlers", Rarity::Rare),
+    after(8 * HOUR + HALF, "mittens-pink", Rarity::Common),
+    after(9 * HOUR, "ushanka", Rarity::Rare),
+    after(9 * HOUR + HALF, "headphones-pink", Rarity::Common),
+    after(10 * HOUR, "desk-mint", Rarity::Rare),
+    after(10 * HOUR + HALF, "bow-tie-pink", Rarity::Common),
+    after(11 * HOUR, "parrot", Rarity::Epic),
+    after(11 * HOUR + HALF, "mittens-green", Rarity::Common),
+    after(12 * HOUR, "toaster", Rarity::Epic),
+    after(12 * HOUR + HALF, "headphones-retro", Rarity::Rare),
+    after(13 * HOUR, "desk-retro", Rarity::Rare),
+    after(13 * HOUR + HALF, "bow-tie-green", Rarity::Common),
+    after(14 * HOUR, "halo", Rarity::Epic),
+    after(14 * HOUR + HALF, "mittens-yellow", Rarity::Common),
+    after(15 * HOUR, "desk-graphite", Rarity::Epic),
+    after(15 * HOUR + HALF, "headphones-gaming", Rarity::Rare),
+    after(16 * HOUR, "kitten", Rarity::Epic),
+    after(16 * HOUR + HALF, "bow-tie-yellow", Rarity::Common),
+    after(17 * HOUR, "fire-storm", Rarity::Epic),
+    after(17 * HOUR + HALF, "mittens-orange", Rarity::Common),
+    after(18 * HOUR, "fire-blue", Rarity::Epic),
+    after(18 * HOUR + HALF, "headphones-marshall", Rarity::Epic),
+    after(19 * HOUR, "desk-backlit", Rarity::Epic),
+    after(19 * HOUR + HALF, "headphones-max", Rarity::Epic),
+    after(20 * HOUR, "crown", Rarity::Legendary),
+    after(21 * HOUR, "fire-matrix", Rarity::Legendary),
+    after(22 * HOUR, "octopus", Rarity::Legendary),
+    after(22 * HOUR + HALF, "octopus-blue", Rarity::Rare),
+    after(23 * HOUR + HALF, "octopus-green", Rarity::Rare),
+    after(24 * HOUR + HALF, "octopus-yellow", Rarity::Rare),
+    after(25 * HOUR + HALF, "octopus-orange", Rarity::Rare),
+    after(26 * HOUR + HALF, "octopus-red", Rarity::Rare),
+    after(27 * HOUR + HALF, "octopus-ghost", Rarity::Epic),
+    after(28 * HOUR, "fire-ice", Rarity::Legendary),
 ];
 
 const MINUTE: Duration = Duration::from_secs(60);
@@ -124,18 +122,8 @@ pub struct Progress {
     pub minutes: f64,
     /// What has been opened and shown, in that order.
     pub open: Vec<String>,
-    /// Whoever knows the secret has everything.
+    /// The user would rather have everything at once.
     pub all: bool,
-}
-
-/// SHA-256 of the secret. The secret itself is written nowhere.
-const SECRET: [u8; 32] = [
-    0x33, 0x60, 0x5e, 0x10, 0x31, 0x77, 0x59, 0x99, 0x72, 0x6a, 0xfd, 0x6a, 0x84, 0xa8, 0xf0, 0x20, 0x4b, 0xe7, 0xbf, 0x6f, 0x39, 0xe9, 0xd3, 0x11, 0xb3, 0x3f, 0x37, 0x48, 0xf0,
-    0xb9, 0x5e, 0x93,
-];
-
-fn is_hash_of(word: &str, hash: &[u8; 32]) -> bool {
-    Sha256::digest(word.trim().as_bytes()).as_slice() == hash
 }
 
 /// What has been opened, and the file it is kept in. The app alone writes it, so it is read once.
@@ -160,7 +148,10 @@ impl ProgressStore {
             let _ = fs::rename(&path, path.with_extension("broken.json"));
             Progress::default()
         });
-        ProgressStore { path, progress, typing: Typing::default(), unsaved: false, saved: Duration::ZERO }
+        let mut store = ProgressStore { path, progress, typing: Typing::default(), unsaved: false, saved: Duration::ZERO };
+        // A new version may give things sooner: one box tells of them, not ten in a row.
+        store.unsaved = store.open_quietly(1);
+        store
     }
 
     pub fn progress(&self) -> &Progress {
@@ -173,7 +164,20 @@ impl ProgressStore {
     }
 
     fn next(&self) -> Option<&'static Prize> {
-        PRIZES.iter().find(|prize| f64::from(prize.at) <= self.progress.minutes + 1e-6 && !self.progress.open.iter().any(|id| id == prize.id))
+        self.earned().next()
+    }
+
+    /// All that is earned and not open yet.
+    fn earned(&self) -> impl Iterator<Item = &'static Prize> {
+        PRIZES.iter().filter(|prize| f64::from(prize.at) <= self.progress.minutes + 1e-6 && !self.progress.open.iter().any(|id| id == prize.id))
+    }
+
+    /// Opens what is earned without a box, all but the last `left`. Whether there was anything.
+    fn open_quietly(&mut self, left: usize) -> bool {
+        let earned: Vec<_> = self.earned().map(|prize| prize.id.to_owned()).collect();
+        let quiet = earned.len().saturating_sub(left);
+        self.progress.open.extend(earned.into_iter().take(quiet));
+        quiet > 0
     }
 
     /// A key went down, one that was not held. `now` is any clock that only goes forward. Writes nothing.
@@ -199,7 +203,7 @@ impl ProgressStore {
         self.unsaved = write_whole(&self.path, &format!("{text}\n")).is_err();
     }
 
-    /// The user has seen it come. It counts even if the secret has been entered meanwhile.
+    /// The user has seen it come. It counts even if everything has been opened meanwhile.
     pub fn take(&mut self, id: &str) {
         if self.next().is_some_and(|prize| prize.id == id) {
             self.progress.open.push(id.to_owned());
@@ -207,19 +211,12 @@ impl ProgressStore {
         }
     }
 
-    /// Opens everything, if this is the secret.
-    pub fn enter(&mut self, secret: &str) -> bool {
-        let right = is_hash_of(secret, &SECRET);
-        if right {
-            self.progress.all = true;
-            self.save();
+    /// Opens everything at once, or goes back to boxes. What was earned meanwhile is open then, without a box for each.
+    pub fn open_all(&mut self, all: bool) {
+        self.progress.all = all;
+        if !all {
+            self.open_quietly(0);
         }
-        right
-    }
-
-    /// Back to what was earned.
-    pub fn leave(&mut self) {
-        self.progress.all = false;
         self.save();
     }
 }
@@ -325,8 +322,8 @@ mod tests {
                 }
                 assert!(at(&styled).expect(&styled) > at(&id).unwrap_or(0), "{styled}");
             }
-            // What comes with a season is there from the start, but for the AirPods.
-            if !rule.when.is_empty() && !["airpods", "crown"].contains(&id.as_str()) {
+            // What comes by itself, with a season or with AirPods, is there from the start.
+            if !rule.when.is_empty() && id != "crown" {
                 assert_eq!(at(&id), None, "{id}");
             }
         }
@@ -391,30 +388,39 @@ mod tests {
     }
 
     #[test]
-    fn only_the_secret_opens_everything() {
-        let folder = Folder::new("secret");
+    fn everything_can_be_opened_and_earned_again() {
+        let folder = Folder::new("all");
         let mut store = typed(&folder.file(), 20.);
-        for word in ["", "octopus", "0"] {
-            assert!(!store.enter(word));
-        }
-        assert!(!store.progress().all);
-        // The way it is compared; what the word is nobody can read here.
-        let abc = [
-            0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61,
-            0xf2, 0x00, 0x15, 0xad,
-        ];
-        assert!(is_hash_of(" abc\n", &abc) && !is_hash_of("abd", &abc));
-        // Then nothing more has to be earned, until it is left.
-        store.progress.all = true;
+        store.open_all(true);
         assert_eq!(store.due(), None);
-        store.leave();
-        assert_eq!(store.due().unwrap().id, "bow");
-        // Entered while a box was being opened: what was in it stays.
-        store.progress.all = true;
-        store.take("bow");
-        store.leave();
-        assert_eq!(store.progress().open, ["bow"]);
+        assert!(ProgressStore::open(folder.file()).progress().all);
+        // Minutes go on meanwhile. What they bring is open afterwards, and no box comes for it.
+        store.progress.minutes = 31.;
+        store.open_all(false);
         assert_eq!(store.due(), None);
-        assert!(!ProgressStore::open(folder.file()).progress().all);
+        assert_eq!(store.progress().open, ["bow", "sprout"]);
+        assert_eq!(ProgressStore::open(folder.file()).progress(), store.progress());
+        // The next one comes in a box again.
+        store.progress.minutes = 60.;
+        assert_eq!(store.due().unwrap().id, "bow-tie");
+        // Everything is opened while that box is: what was in it stays.
+        store.open_all(true);
+        store.take("bow-tie");
+        store.open_all(false);
+        assert_eq!(store.progress().open, ["bow", "sprout", "bow-tie"]);
+    }
+
+    #[test]
+    fn a_shorter_ladder_brings_one_box_and_takes_nothing() {
+        let folder = Folder::new("shorter");
+        // As 0.6.2 left it after ten hours; the AirPods were a prize then.
+        fs::write(folder.file(), r#"{ "minutes": 600, "open": ["bow", "octopus", "airpods"], "all": false }"#).unwrap();
+        let mut store = ProgressStore::open(folder.file());
+        assert_eq!(store.due().unwrap().id, "desk-mint");
+        let open = &store.progress().open;
+        assert_eq!(open[..3], ["bow", "octopus", "airpods"]);
+        assert!(open.iter().any(|id| id == "ushanka") && !open.iter().any(|id| id == "parrot"));
+        store.take("desk-mint");
+        assert_eq!(store.due(), None);
     }
 }

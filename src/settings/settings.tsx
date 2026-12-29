@@ -7,7 +7,7 @@ import type { OwnThing } from "../cat/own"
 import { createSession, type Session } from "../editor/session"
 import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Config, type Language, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
-import { Advanced, ClaudeCode } from "./advanced"
+import { ClaudeCode, Everything } from "./advanced"
 import { setIgnored, settle, toggleEvent } from "./edit"
 import { setLang, t } from "../texts"
 import { comes, triggerName } from "./names"
@@ -401,7 +401,7 @@ export function Settings() {
         <fieldset disabled={configError !== null}>
           <ClaudeCode on={config.mcp} onChange={(mcp) => save({ mcp })} />
         </fieldset>
-        <Advanced all={progress.all} onOpen={(secret) => invoke<boolean>("open_all", { secret }).catch((e) => (setFailure(String(e)), false))} />
+        <Everything all={progress.all} onOpen={(all) => void run("open_all", { all })} />
       </main>
     )
 

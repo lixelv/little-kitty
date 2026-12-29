@@ -46,7 +46,7 @@ test("a trigger of the app is called as the page calls it, also in a copy", () =
 })
 
 /** Russian letters are only where somebody has to read or type them. */
-const RUSSIAN = ["/src/texts/", "/src/settings/search", "/src/settings/settings.tsx", "/src/settings/advanced.tsx", "/crates/cat-core/src/texts/ru.rs", "/crates/cat-core/src/ids.rs", "/crates/cat-core/src/config.rs", "/crates/cat-core/src/triggers/lua_tests.rs", "/src-tauri/src/palette.rs"]
+const RUSSIAN = ["/src/texts/", "/src/settings/search", "/src/settings/settings.tsx", "/crates/cat-core/src/texts/ru.rs", "/crates/cat-core/src/ids.rs", "/crates/cat-core/src/config.rs", "/crates/cat-core/src/triggers/lua_tests.rs", "/src-tauri/src/palette.rs"]
 test("the code is in English", () => {
   const files = import.meta.glob<string>(["/src/**/*.{ts,tsx,css,json}", "/crates/**/*.{rs,lua,txt,js}", "/src-tauri/src/**/*.rs", "/*.html"], { query: "?raw", import: "default", eager: true })
   expect(Object.keys(files).length).toBeGreaterThan(100)

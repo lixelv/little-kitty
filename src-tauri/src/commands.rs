@@ -245,10 +245,10 @@ pub fn take_prize(app: AppHandle, prize: String) {
     state::take(&app, &prize);
 }
 
-/// Whether it was the secret. Without one everything that was not earned is locked again.
+/// Everything can be worn at once. Or no longer: then what was not earned is locked again.
 #[tauri::command(async)]
-pub fn open_all(app: AppHandle, secret: Option<String>) -> bool {
-    state::open_all(&app, secret.as_deref())
+pub fn open_all(app: AppHandle, all: bool) {
+    state::open_all(&app, all);
 }
 
 /// The cat was pressed: it hangs at once, and `follow` tells when it is let go.

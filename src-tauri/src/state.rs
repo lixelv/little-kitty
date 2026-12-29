@@ -446,21 +446,10 @@ pub fn take(app: &AppHandle, prize: &str) {
     tell(app);
 }
 
-/// Opens everything with the secret, without one goes back to what was earned. Whether it was right.
-pub fn open_all(app: &AppHandle, secret: Option<&str>) -> bool {
-    let right = {
-        let core = app.state::<Core>();
-        let mut progress = lock(&core.progress);
-        match secret {
-            Some(secret) => progress.enter(secret),
-            None => {
-                progress.leave();
-                true
-            }
-        }
-    };
+/// Opens everything at once, or goes back to what was earned.
+pub fn open_all(app: &AppHandle, all: bool) {
+    lock(&app.state::<Core>().progress).open_all(all);
     tell(app);
-    right
 }
 
 /// Has something been copied? Asked on the main thread, ten times a second.

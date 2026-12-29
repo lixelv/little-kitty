@@ -171,7 +171,7 @@ export interface Prize {
 export interface Progress {
   minutes: number
   open: PrizeId[]
-  /** The secret was entered: nothing is locked. */
+  /** The user would rather have everything at once: nothing is locked. */
   all: boolean
   /** Earned, but the cat has not shown it yet. */
   due: PrizeId | null

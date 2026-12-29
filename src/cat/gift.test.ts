@@ -36,7 +36,7 @@ function drawn(view: CatView) {
 }
 
 test("the page can draw whatever the app gives", () => {
-  expect(PRIZES.length).toBe(51)
+  expect(PRIZES.length).toBe(50)
   for (const { id } of PRIZES) {
     const { id: thing, style } = split(id)
     const known = fireIn(id) ? ["blue", "ice", "storm", "matrix"].includes(fireIn(id)!) : isDesk(id) ? deskIn(id) in DESKS : id === "airpods" || (thing === "headphones" ? style! in HEADPHONES : thing === "mittens" ? style! in MITTENS.variants : isThing(thing) && (!style || style in (THINGS[thing] as Thing).variants))
@@ -159,7 +159,7 @@ test("what is in its way comes off, the rest stays on", () => {
 test("what could not be written down comes again", () => {
   const b = createBrain()
   const { at } = play(b, 20_000, bow)
-  // The secret is entered, and later taken back.
+  // Everything is opened, and later earned again.
   play(b, at! + 40_000, null, undefined, at! + 100)
   expect(play(b, at! + 60_000, bow, undefined, at! + 40_000).told).toBe("bow")
 })
