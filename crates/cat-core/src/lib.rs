@@ -26,7 +26,7 @@ pub use clip::{Clip, ClipFrom, ClipKind, ClipTracker, FILE, IMAGE, TEXT, clip_ki
 pub use config::{AccessoryId, AccessoryRule, AudioConfig, Color, Config, Outfit, Part, Size, Style, app_things};
 pub use ids::{Id, Look, OWN, OwnId};
 pub use keycodes::{Modifiers, code_of, code_of_scan, key_down};
-pub use kitty::{ENDING, Kitty, Offer};
+pub use kitty::{ENDING, Kitty, Offer, name_of};
 pub use own_files::OwnFiles;
 pub use place::{Rect, beside, resized, visible_place};
 pub use progress::{PRIZES, Prize, Progress, ProgressStore, Rarity};

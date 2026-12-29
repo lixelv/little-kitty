@@ -1,4 +1,5 @@
 //! The user's own files, one for each trigger or thing: the name of the file is the id.
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::SystemTime;
 use std::{fs, io};
@@ -78,8 +79,8 @@ impl OwnFiles {
         }
     }
 
-    /// For good: it has only just been written.
-    pub(crate) fn erase(&self, id: &OwnId) {
+    /// For good: it has only just been written, or there is nothing in it.
+    pub fn erase(&self, id: &OwnId) {
         let _ = fs::remove_file(self.path(id));
     }
 
@@ -91,6 +92,12 @@ impl OwnFiles {
     /// Those that can be brought back, there or not.
     pub fn can_restore(&self) -> Vec<OwnId> {
         self.kept().list().into_iter().map(|(id, _)| id).collect()
+    }
+
+    /// The same with their names, which `name` finds in the text; without one it is the id.
+    pub fn names_to_restore(&self, name: impl Fn(&str) -> Option<String>) -> BTreeMap<OwnId, String> {
+        let kept = self.kept();
+        self.can_restore().into_iter().map(|id| (id.clone(), kept.read(&id).ok().and_then(|text| name(&text)).unwrap_or_else(|| id.to_string()))).collect()
     }
 
     /// Whatever comes next can be undone.
@@ -191,6 +198,13 @@ pub(crate) mod tests {
         assert_eq!(files.read(&id).unwrap(), "two");
         files.delete(&id).unwrap();
         assert_eq!((files.list().len(), files.can_restore()), (0, vec![id.clone()]));
+        let named = |known: bool| files.names_to_restore(|text| known.then(|| format!("«{text}»")));
+        assert_eq!((named(true), named(false)), (BTreeMap::from([(id.clone(), "«two»".to_owned())]), BTreeMap::from([(id.clone(), id.to_string())])));
+        // What is taken away for good does not push it out.
+        let empty = files.write(None, "x", "").unwrap();
+        assert_eq!(empty, id);
+        files.erase(&empty);
+        assert_eq!(named(true)[&id], "«two»");
         files.restore(&id).unwrap();
         assert_eq!((files.read(&id).unwrap(), files.can_restore().len()), ("two".to_owned(), 0));
     }

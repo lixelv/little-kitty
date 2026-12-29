@@ -11,7 +11,8 @@ const LOOK: m.Place = { kind: "looks", index: 0 }
 const made: OwnThing[] = []
 const make = (thing: OwnThing) => (made.push(thing), thing)
 
-const dotted = () => make(m.paint(m.blank(), LOOK, 0, 0, [[8, 6], [9, 6], [9, 7]], "a"))
+const dots = () => m.paint(m.blank(), LOOK, 0, 0, [[8, 6], [9, 6], [9, 7]], "a")
+const dotted = () => make(dots())
 const art = (thing: OwnThing, place = LOOK, at = 0, frame = 0) => m.piecesOf(thing, place)[at].frames[frame]
 const cat = (thing: OwnThing, look?: string): CatView => ({ state: "idle", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: ["my-a"], own: { "my-a": stillOf(thing, look) }, light: false, fire: null })
 
@@ -137,6 +138,48 @@ test("one step back, and forth again; a stroke is one step", () => {
   expect(m.undo(m.undo(m.undo(h))).now).toBe(a)
   expect(m.redo(m.undo(h))).toEqual(h)
   expect(m.did(m.undo(h), b).future).toEqual([])
+})
+
+test("what is under the cursor is of the piece that is worked on, or else of the topmost one", () => {
+  const two = m.paint(m.addPiece(dots(), LOOK, "neck"), LOOK, 1, 0, [[9, 6], [3, 3]], "b")
+  const three = m.paint(m.addPiece(two, LOOK, "side"), LOOK, 2, 0, [[3, 3]], "x")
+  const under = (at: number, cell: m.Cell) => m.pieceUnder(three, LOOK, at, 0, cell)
+  expect([under(0, [9, 6]), under(1, [9, 6]), under(2, [9, 6])]).toEqual([0, 1, 1])
+  expect([under(0, [3, 3]), under(1, [3, 3])]).toEqual([2, 1])
+  expect(under(0, [0, 0])).toBeNull()
+  // Lying, the others have no pictures of their own to change.
+  expect(m.pieceUnder(m.setLying(three, LOOK, 1, true), LOOK, 0, m.LYING, [3, 3])).toBe(1)
+})
+
+test("a part goes with the last piece that hung there, one where nothing hung stays", () => {
+  const hung = (thing: OwnThing) => m.letGo(thing, m.hangPiece(thing, LOOK, 0, "neck")).parts
+  expect(hung(dots())).toEqual(["neck"])
+  expect(hung(m.togglePart(dots(), "paws"))).toEqual(["paws", "neck"])
+  // Another look or a movement still has one there.
+  expect(hung(m.addLook(dots(), 0))).toEqual(["top", "neck"])
+  expect(hung(m.addMove(dots()))).toEqual(["top", "neck"])
+  // What the user says of the parts themselves is no business of the pieces, and there is always one part.
+  const ticked = m.togglePart(dots(), "neck")
+  expect(m.letGo(dots(), ticked)).toBe(ticked)
+  expect(m.letGo(dots(), m.dropPiece(dots(), LOOK, 0)).parts).toEqual(["top"])
+})
+
+test("a simple thing uses nothing more, and every other one does", () => {
+  expect([m.blank(), dots(), m.blankDesk(), m.copyOf("crown")].map(m.usesMore)).toEqual([false, false, false, false])
+  const more = [m.addLook(dots(), 0), m.addLook(m.blankDesk(), 0), m.addMove(dots()), m.addFrame(dots(), LOOK, 0), m.addPiece(dots(), LOOK, "neck"), m.hangPiece(dots(), LOOK, 0, "neck"), m.dropPiece(dots(), LOOK, 0), m.putBehind(dots(), LOOK, 0, true), m.fillUp(dots(), 0, true)]
+  expect(more.map(m.usesMore)).toEqual(more.map(() => true))
+})
+
+test("how many cells a colour has, in all the pictures", () => {
+  const thing = m.addFrame(m.paint(dots(), LOOK, 0, 0, [[4, 4]], "b"), LOOK, 0)
+  expect([m.cellsOf(thing, "a"), m.cellsOf(thing, "b"), m.cellsOf(thing, "w")]).toEqual([6, 2, 0])
+  expect(m.cellsOf(m.addMove(thing), "a")).toBe(9)
+  expect(m.cellsOf(m.setLying(m.hangPiece(dots(), LOOK, 0, "neck"), LOOK, 0, true), "a")).toBe(6)
+})
+
+test("a new thing has a name of its own", () => {
+  expect(m.freeName("Шляпа", [])).toBe("Шляпа")
+  expect(m.freeName("Шляпа", ["Шляпа", "Шляпа 2", "Шляпа 4"])).toBe("Шляпа 3")
 })
 
 // The last one: `npx vitest run -u` writes it anew.

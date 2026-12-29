@@ -53,7 +53,7 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
   }
   const own = triggers.filter(({ id }) => isOwn(id))
   const kept = useKept(own.map(({ id }) => id).join(), "triggers")
-  const gone = kept.filter((id) => !own.some((trigger) => trigger.id === id))
+  const gone = (Object.keys(kept) as OwnId[]).filter((id) => !own.some((trigger) => trigger.id === id))
   return (
     <>
       <p className="hint">Триггер говорит, когда надевать вещь: когда открыто приложение, в какие часы, по праздникам. Вещь надета, пока включён хотя бы один из её триггеров.</p>
@@ -69,7 +69,7 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
           <ul className="apps">
             {gone.map((id) => (
               <li key={id}>
-                <code>{id}</code>
+                <span>{kept[id]}</span>
                 <button onClick={() => void invoke("restore_trigger", { id }).then(() => setFailure(null), (e) => setFailure(String(e)))}>Вернуть</button>
               </li>
             ))}
@@ -210,7 +210,7 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
               {"form" in draft && (
                 <button onClick={() => void textOf(id || draft.name || !("app" in draft.form) || draft.form.app ? draft : { code: STARTER }).then((code) => edit({ code }), (e) => setFailure(String(e)))}>Писать код</button>
               )}
-              {id && isOwn(id) && kept.includes(id) && (
+              {id && isOwn(id) && id in kept && (
                 <button title="Какой он был до последней правки из Claude Code" onClick={() => void restore()}>
                   Вернуть прежнюю версию
                 </button>

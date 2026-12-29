@@ -1,14 +1,16 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
-import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
+import type { OwnThing } from "../cat/own"
+import { createSession, type Session } from "../editor/session"
+import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Check, type Config, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { Advanced, ClaudeCode } from "./advanced"
-import { setIgnored, toggleEvent } from "./edit"
+import { setIgnored, settle, toggleEvent } from "./edit"
 import { comes } from "./names"
-import { know } from "./own-things"
+import { know, ownThing } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
@@ -50,15 +52,23 @@ export function Settings() {
   const [at, setAt] = useState<AtTrigger>({ id: null, from: "triggers" })
   /** Something there is not saved; "asked": and the user has been told so. */
   const [draft, setDraft] = useState<boolean | "asked">(false)
-  /** The thing whose page it is. */
-  const [thing, setThing] = useState<OwnId | null>(null)
+  /** The work on the thing whose page it is; the list of conditions may lie over it. */
+  const [session, setSession] = useState<Session | null>(null)
+  const [, redraw] = useReducer((count: number) => count + 1, 0)
+  /** Where the list of conditions was opened from. */
+  const [whenFrom, setWhenFrom] = useState<"main" | "thing">("main")
   /** What came in a file. */
   const [offer, setOffer] = useState<(Offer & { text: string }) | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
+  /** Why the picture is not saved. Only a save that succeeds puts an end to it. */
+  const [unsaved, setUnsaved] = useState<string | null>(null)
   /** What was just chosen: shown at once, until the app has it. */
   const [ahead, setAhead] = useState<Config | null>(null)
   // The file was put right: what was said about it is over.
   useEffect(() => setFailure(null), [state?.configError])
+
+  /** What is so when a thing has been saved, not when that began. */
+  const latest = useRef<{ rules: readonly AccessoryRule[]; save: (change: Partial<Config>) => void }>({ rules: [], save: () => {} })
 
   /** The main page is found where it was left, the others begin at the top. */
   const left = useRef(0)
@@ -70,6 +80,38 @@ export function Settings() {
     if (page === "main") left.current = scrollY
     setPage(to)
     setDraft(false)
+    if (to === "thing" || to === "when" || to === "trigger") return
+    setSession(null)
+    setUnsaved(null)
+  }
+  /** Before the thing's page is left for good. False if the picture is not saved; then it stays. */
+  const finish = async (session: Session | null) => {
+    if (!session) return true
+    if (!(await session.end())) return false
+    const { rules, save } = latest.current
+    const settled = session.id ? settle(rules, session.id, session.opened.parts, session.now.parts) : rules
+    if (settled !== rules) save({ accessories: [...settled] })
+    return true
+  }
+  /** Without an id it is a new one, that begins with this. */
+  const goThing = (id: OwnId | null, thing: OwnThing) => {
+    setSession(
+      createSession(id, thing, {
+        save: (id, thing) => invoke<OwnId>("save_thing", { id, thing }),
+        drop: (id, only) => invoke("delete_thing", { id, only }),
+        isWorn: (id) => !!latest.current.rules.find((rule) => rule.id === id)?.when.length,
+        onMade: redraw,
+        onFailed: (error) => {
+          setUnsaved(error)
+          if (error === null) setDraft(false)
+        },
+      }),
+    )
+    setPage("thing")
+  }
+  const goWhen = (from: "main" | "thing") => {
+    setWhenFrom(from)
+    go("when")
   }
   const goTrigger = (to: AtTrigger) => {
     setAt(to)
@@ -83,6 +125,7 @@ export function Settings() {
       const offer = await invoke<Offer>("look_at_kitty", { text })
       // Another page would lose what is written on this one.
       if (writing.current) throw "Сначала сохрани триггер или выйди из него, потом открой файл ещё раз."
+      if (!(await finish(working.current))) throw "Сначала сохрани рисунок или выйди из него, потом открой файл ещё раз."
       setOffer({ ...offer, text })
       go("offer")
       setFailure(null)
@@ -91,7 +134,9 @@ export function Settings() {
     }
   }
   const writing = useRef(false)
-  writing.current = draft !== false
+  writing.current = page === "trigger" && draft !== false
+  const working = useRef(session)
+  working.current = session
   const looking = useRef(look)
   looking.current = look
   // A file that was opened with the app, and one that is dropped here.
@@ -125,6 +170,7 @@ export function Settings() {
     // Something may have been chosen after it.
     void run("save_config", { config: next }).then(() => setAhead((now) => (now === next ? null : now)))
   }
+  latest.current = { rules: config.accessories, save }
   const playing = playingApps.filter((id) => !config.audio.ignore.includes(id))
   const error = configError ?? failure
   const skin = skinOf(config.color, system)
@@ -164,14 +210,27 @@ export function Settings() {
           <code>{error}</code>
         </section>
       )}
+      {unsaved !== null && (
+        <section className="notice error" role="alert">
+          <p>Рисунок пока не сохранён.</p>
+          <code>{unsaved}</code>
+        </section>
+      )}
     </>
   )
-  const back = (title: string, to: Page = "main") => (
+  const back = (title: string, to: Page = "main", leave = () => (draft === true ? setDraft("asked") : go(to))) => (
     <header>
-      <button onClick={() => (draft === true ? setDraft("asked") : go(to))}>‹ Назад</button>
+      <button onClick={leave}>‹ Назад</button>
       <h1>{title}</h1>
     </header>
   )
+  const asked = (leave: () => void) =>
+    draft === "asked" && (
+      <section className="notice" role="alert">
+        <p>Изменения не сохранены.</p>
+        <button onClick={leave}>Выйти без них</button>
+      </section>
+    )
 
   if (page === "triggers")
     return (
@@ -194,12 +253,7 @@ export function Settings() {
     return (
       <main key={`${id} ${start}`} className="page">
         {back(state.triggers.find((trigger) => trigger.id === id)?.name ?? "Новый триггер", from)}
-        {draft === "asked" && (
-          <section className="notice" role="alert">
-            <p>Изменения не сохранены.</p>
-            <button onClick={() => go(from)}>Выйти без них</button>
-          </section>
-        )}
+        {asked(() => go(from))}
         {notices}
         <TriggerPage
           id={id}
@@ -221,7 +275,7 @@ export function Settings() {
   if (page === "when")
     return (
       <main key={page} className="page">
-        {back("Когда что надевать")}
+        {back("Когда что надевать", whenFrom)}
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
@@ -253,27 +307,36 @@ export function Settings() {
         {back("Мои вещи")}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => (setThing(id), go("thing"))} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={state.triggers} skin={skin} onOpen={(id) => goThing(id, state.things[id])} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
         </fieldset>
       </main>
     )
 
-  if (page === "thing" && thing)
+  if (page === "thing" && session)
     return (
-      <main key={thing} className="page">
-        {back(state.things[thing]?.name ?? "", "things")}
+      <main key={page} className="page">
+        {back((session.id && state.things[session.id]?.name) ?? session.now.name, "things", () => void finish(session).then((over) => (over ? go("things") : setDraft("asked"))))}
+        {asked(() => {
+          session.stopped = true
+          go("things")
+        })}
         {notices}
         <fieldset disabled={configError !== null}>
           <ThingPage
-            id={thing}
+            key={session.serial}
+            session={session}
             things={state.things}
             rules={config.accessories}
+            worn={on}
+            active={active}
             triggers={state.triggers}
             system={system}
+            onRules={(accessories) => save({ accessories })}
             onWhen={() => {
-              setAt({ id: null, from: "when", wearer: thing })
-              go("when")
+              if (session.id) setAt({ id: null, from: "when", wearer: session.id })
+              goWhen("thing")
             }}
+            onRestored={(id) => goThing(id, ownThing(id) ?? session.now)}
             onDeleted={() => go("things")}
             onError={setFailure}
           />
@@ -295,8 +358,8 @@ export function Settings() {
               invoke<OwnId>("add_kitty", { text: offer.text }).then(
                 (id) => {
                   setFailure(null)
-                  setThing(id)
-                  go("thing")
+                  go("things")
+                  goThing(id, offer.thing)
                 },
                 (e) => setFailure(String(e)),
               )
@@ -346,7 +409,7 @@ export function Settings() {
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} triggers={state.triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
-        <Link title="Когда что надевать" onGo={() => go("when")}>
+        <Link title="Когда что надевать" onGo={() => goWhen("main")}>
           Праздники, времена года, музыка, порядок и цвета вещей
         </Link>
         <Link title="Триггеры" onGo={() => go("triggers")}>

@@ -17,7 +17,7 @@ interface Shown {
 }
 
 /** The live cat in the thing that is being made, drawn as the app draws it. */
-export function Stage(props: Shown & Skin) {
+export function Stage({ small, ...props }: Shown & Skin & { small?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const shown = useRef(props)
   shown.current = props
@@ -49,5 +49,5 @@ export function Stage(props: Shown & Skin) {
     }
   }, [])
 
-  return <canvas ref={canvas} className="stage" width={COLS} height={ROWS} aria-label="Котик в этой вещи" role="img" />
+  return <canvas ref={canvas} className={small ? "stage small" : "stage"} width={COLS} height={ROWS} aria-label="Котик в этой вещи" role="img" />
 }

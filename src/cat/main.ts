@@ -15,7 +15,7 @@ import { createOwn } from "./own"
 import { createOffline } from "./offline"
 import { createParcel } from "./parcel"
 import { PAPER } from "./parcel-art"
-import { shoot, type Shot } from "./poses"
+import { shoot, TRIAL_MS, type Shot } from "./poses"
 import { createProps } from "./props"
 import { createDrive } from "./props/drive"
 import { appearanceOf, type Appearance } from "./sticker"
@@ -58,7 +58,6 @@ let purrs = false
 let told = ""
 /** One of the user's own that it tries on, until then. */
 let trial: { id: OwnId; look: string | null; until: number } | null = null
-const TRIAL_MS = 30_000
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 

@@ -55,6 +55,7 @@ fn main() {
             commands::delete_trigger,
             commands::save_thing,
             commands::delete_thing,
+            commands::try_on,
             commands::kept,
             commands::export_thing,
             commands::opened_kitty,

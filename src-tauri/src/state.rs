@@ -401,9 +401,15 @@ pub fn read_kitty(file: &Path) -> Result<String, String> {
 }
 
 /// The thing goes, and its lines in the lists. It can be brought back, without them.
-pub fn delete_thing(app: &AppHandle, id: &OwnId) -> Result<(), String> {
+/// With `only` it goes for good, and only while its file still is just that.
+pub fn delete_thing(app: &AppHandle, id: &OwnId, only: Option<&OwnThing>) -> Result<(), String> {
     let core = app.state::<Core>();
-    lock(&core.things).files.delete(id)?;
+    let files = lock(&core.things).files.clone();
+    match only {
+        Some(thing) if files.read(id).and_then(|text| OwnThing::parse(&text)).as_ref() != Ok(thing) => return Ok(()),
+        Some(_) => files.erase(id),
+        None => files.delete(id)?,
+    }
     lock(&core.things).reload();
     let mut config = core.config();
     config.forget(id);

@@ -26,11 +26,19 @@ export function toggleEvent(rules: readonly AccessoryRule[], id: AccessoryId, ev
 /** Where a thing is chosen, if it takes more than one part: a hat with ears is a hat, headphones are for the ears. */
 export const homeOf = ({ id, parts }: AccessoryRule): Part => (isThing(id) && parts.includes("top") ? "top" : parts[0])
 
+/** Those that can be worn: `none` ends the list. */
+const above = (rules: readonly AccessoryRule[]) => {
+  const end = rules.findIndex((r) => r.id === "none")
+  return rules.slice(0, end < 0 ? undefined : end)
+}
+
 /** What the cat always has on this part of the body, unless something above it in the list takes its place. */
 export function chosen(rules: readonly AccessoryRule[], part: Part): AccessoryId | null {
-  const end = rules.findIndex((r) => r.id === "none")
-  return rules.slice(0, end < 0 ? undefined : end).find((r) => r.parts.includes(part) && r.when.includes("always"))?.id ?? null
+  return above(rules).find((r) => r.parts.includes(part) && r.when.includes("always"))?.id ?? null
 }
+
+/** What it wears there now. */
+export const wornOn = (rules: readonly AccessoryRule[], worn: readonly AccessoryId[], part: Part) => worn.find((id) => rules.find((r) => r.id === id)?.parts.includes(part))
 
 /** From now on it always wears this there, or nothing. */
 export function choose(rules: readonly AccessoryRule[], part: Part, id: AccessoryId | null): AccessoryRule[] {
@@ -41,6 +49,17 @@ export function choose(rules: readonly AccessoryRule[], part: Part, id: Accessor
   const seasonal = (r: AccessoryRule) => shares(picked[at], r) && r.when.length > 0 && r.when.every((event) => (SEASONS as readonly TriggerId[]).includes(event))
   const to = picked.findIndex((r) => r.id === "none" || seasonal(r))
   return to >= 0 && at > to ? move(picked, at, to) : picked
+}
+
+/** Does the cat wear it whatever happens? What lies under `none` it does not. */
+export const isAlways = (rules: readonly AccessoryRule[], id: AccessoryId | null) => !!above(rules).find((r) => r.id === id)?.when.includes("always")
+
+/** One that is worn always, has taken more parts than it had `before`: what was there gives way. The same rules if nothing changes. */
+export function settle(rules: readonly AccessoryRule[], id: AccessoryId, before: readonly Part[], parts: Part[]): readonly AccessoryRule[] {
+  const rule = rules.find((r) => r.id === id)
+  if (!rule || !isAlways(rules, id) || parts.every((part) => before.includes(part))) return rules
+  const grown = { ...rule, parts }
+  return rules.some((r) => shares(grown, r) && r.when.includes("always")) ? wearAlways(rules.map((r) => (r === rule ? grown : r)), grown) : rules
 }
 
 /** How a thing looks on such a day, or as a rule. The same look as usual is no look of its own. */

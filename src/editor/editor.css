@@ -4,6 +4,40 @@
   gap: 16px;
 }
 
+/* What it is drawn with is always in sight, the rest goes by beside it. */
+.editor.wide {
+  flex-direction: row;
+  align-items: start;
+  gap: 28px;
+}
+
+.wide .board {
+  position: sticky;
+  top: 20px;
+}
+
+.board,
+.rest,
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rest {
+  flex: 1;
+  gap: 20px;
+  min-width: 0;
+}
+
+.more {
+  margin-top: 12px;
+}
+
+summary {
+  font-weight: 600;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -24,12 +58,17 @@ section > input + .hint {
   color: var(--page);
 }
 
+/* The looks, and under them the movements. */
+.choice-of {
+  display: grid;
+  gap: 6px;
+}
+
 /* The picture, and the live cat beside it. */
 .easel {
   display: flex;
-  flex-wrap: wrap;
   align-items: start;
-  gap: 16px;
+  gap: 12px;
 }
 
 .cells {
@@ -48,13 +87,43 @@ section > input + .hint {
 .beside {
   display: flex;
   flex-direction: column;
+  flex: none;
   gap: 8px;
   width: 124px;
 }
 
-.beside select,
-.beside input {
-  width: 100%;
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+kbd {
+  opacity: 0.6;
+  font: 11px ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+
+/* WebKit leaves out the attribute `transform` of an svg. */
+.forth {
+  transform: scaleX(-1);
+}
+
+.steps svg {
+  display: block;
+  height: 19px;
+  margin: auto;
 }
 
 .stage {
@@ -62,6 +131,11 @@ section > input + .hint {
   height: 155px;
   align-self: center;
   image-rendering: pixelated;
+}
+
+.stage.small {
+  width: 66px;
+  height: 93px;
 }
 
 .ink {

@@ -1,7 +1,7 @@
 import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
 import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type Trigger, type TriggerId } from "../rules"
-import { choose, chosen, homeOf } from "./edit"
+import { choose, chosen, homeOf, wornOn } from "./edit"
 import { bareOf, BECAUSE, nameOf, PARTS } from "./names"
 import { Preview } from "./preview"
 import { Tiles } from "./tiles"
@@ -19,6 +19,18 @@ interface Props {
   onChange: (rules: AccessoryRule[]) => void
 }
 
+/** What is on a part of the body now, if that is not what was chosen for it, and why. */
+export function Instead({ part, chosen, rules, worn, active, triggers }: Pick<Props, "active" | "triggers"> & { part: Part; chosen: AccessoryId | null; rules: readonly AccessoryRule[]; worn: readonly AccessoryId[] }) {
+  const now = wornOn(rules, worn, part)
+  if (!now || now === chosen) return null
+  const why = rules.find((rule) => rule.id === now)!.when.find((event) => event !== "always" && active.has(event))
+  return (
+    <p className="hint now">
+      Сейчас здесь «{nameOf(now)}»{why && why !== "always" && `, потому что ${isOwn(why) ? `включён триггер «${triggers.find(({ id }) => id === why)?.name ?? why}»` : BECAUSE[why]}`}.
+    </p>
+  )
+}
+
 /** For each part of the body one thing that the cat always wears there, and how it burns. */
 export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes, skin, onChange }: Props) {
   const ruleOf = (id: AccessoryId) => rules.find((rule) => rule.id === id)!
@@ -29,8 +41,6 @@ export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes,
   return (Object.keys(PARTS) as Part[]).map((part) => {
     const things = rules.filter((rule) => rule.id !== "none" && homeOf(rule) === part && (!isOwn(rule.id) || opened(rule.id))).sort((a, b) => comesAt(a.id) - comesAt(b.id))
     const always = chosen(mine, part)
-    const now = worn.find((id) => ruleOf(id).parts.includes(part))
-    const why = now && ruleOf(now).when.find((event) => event !== "always" && active.has(event))
     return (
       <section key={part}>
         <Tiles<AccessoryId>
@@ -47,11 +57,7 @@ export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes,
           ]}
           onPick={(id) => onChange(choose(rules, part, id === "none" ? null : id))}
         />
-        {now && now !== always && (
-          <p className="hint now">
-            Сейчас здесь «{nameOf(now)}»{why && why !== "always" && `, потому что ${isOwn(why) ? `включён триггер «${triggers.find(({ id }) => id === why)?.name ?? why}»` : BECAUSE[why]}`}.
-          </p>
-        )}
+        <Instead part={part} chosen={always} rules={rules} worn={worn} active={active} triggers={triggers} />
       </section>
     )
   })

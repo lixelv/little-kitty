@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { cornerOf, EYE_CELLS, frameOf, LIES, LOWER_LYING } from "../cat/cat-art"
 import { COLS, DESK, ROWS } from "../cat/grid"
 import type { OwnThing } from "../cat/own"
 import { colorsAt, letterAt, LYING, piecesOf, type Cell, type FrameNo, type Place } from "./model"
-
-/** Points in a cell. */
-export const CELL = 13
 
 interface Props {
   thing: OwnThing
@@ -16,10 +13,10 @@ interface Props {
   piece: number
   frame: FrameNo
   light: boolean
+  /** Points in a cell. */
+  size: number
   /** A stroke goes through these cells; `began` with its first ones, `wipes` with the other button. */
   onStroke: (cells: Cell[], began: boolean, wipes: boolean) => void
-  /** Keys that are not for the cells. */
-  onKey: (e: KeyboardEvent) => void
 }
 
 const ARROWS: Record<string, Cell> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -31,7 +28,7 @@ function line([x0, y0]: Cell, [x1, y1]: Cell): Cell[] {
 }
 
 /** The picture in big cells, with a pale cat under it. */
-export function Canvas({ thing, place, look, piece, frame, light, onStroke, onKey }: Props) {
+export function Canvas({ thing, place, look, piece, frame, light, size, onStroke }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   /** Where the pointer or the keys are. */
   const [at, setAt] = useState<Cell | null>(null)
@@ -44,10 +41,10 @@ export function Canvas({ thing, place, look, piece, frame, light, onStroke, onKe
   useEffect(() => {
     const sharp = Math.max(1, Math.ceil(devicePixelRatio))
     const element = canvas.current!
-    element.width = COLS * CELL * sharp
-    element.height = ROWS * CELL * sharp
+    element.width = COLS * size * sharp
+    element.height = ROWS * size * sharp
     const ctx = element.getContext("2d")!
-    ctx.scale(CELL * sharp, CELL * sharp)
+    ctx.scale(size * sharp, size * sharp)
     const cell = (x: number, y: number, color: string) => {
       ctx.fillStyle = color
       ctx.fillRect(x, y, 1, 1)
@@ -104,7 +101,7 @@ export function Canvas({ thing, place, look, piece, frame, light, onStroke, onKe
       <canvas
         ref={canvas}
         className={light ? "cells light" : "cells"}
-        style={{ width: COLS * CELL, height: ROWS * CELL }}
+        style={{ width: COLS * size, height: ROWS * size }}
         tabIndex={0}
         role="application"
         aria-label="Рисунок. Стрелки ведут по клеткам, пробел рисует, Shift со стрелками двигает рисунок."
@@ -141,9 +138,7 @@ export function Canvas({ thing, place, look, piece, frame, light, onStroke, onKe
           if (e.key === " " || e.key === "Enter" || e.key === "Backspace" || e.key === "Delete") {
             e.preventDefault()
             if (at) onStroke(real([at]), true, e.key === "Backspace" || e.key === "Delete")
-            return
           }
-          onKey(e)
         }}
       />
       <span id="cell" className="hidden" role="status">

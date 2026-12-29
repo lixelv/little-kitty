@@ -68,6 +68,13 @@ export function letterAt(thing: OwnThing, place: Place, at: number, frame: Frame
   return letter && letter !== "." ? letter : null
 }
 
+/** The piece that has something in this cell: the one that is worked on, or else the topmost. */
+export function pieceUnder(thing: OwnThing, place: Place, at: number, frame: FrameNo, cell: Cell): number | null {
+  if (letterAt(thing, place, at, frame, cell)) return at
+  const top = piecesOf(thing, place).findLastIndex((_, i) => letterAt(thing, place, i, frame, cell))
+  return top < 0 ? null : top
+}
+
 /** The same cell on the other side of the face. */
 export const mirrored = ([x, y]: Cell): Cell => [2 * (LEFT + 6) - x, y]
 const inside = ([x, y]: Cell) => x >= 0 && x < COLS && y >= 0 && y < ROWS
@@ -159,7 +166,21 @@ export function setLying(thing: OwnThing, place: Place, at: number, on: boolean)
   return withPieces(thing, place, replaced(piecesOf(thing, place), at, on ? { ...piece, lying: piece.frames[0] } : piece))
 }
 
+const allPieces = (thing: OwnThing) => [...thing.looks, ...thing.moves].flatMap(({ pieces }) => pieces)
+/** The parts that its pieces take. */
+const heldBy = (thing: OwnThing): ReadonlySet<Part> => new Set(allPieces(thing).map(({ on }) => PART[on]))
+/** After a change: a part goes with the last piece that hung there, whoever took it. There is always one part. */
+export function letGo(before: OwnThing, next: OwnThing): OwnThing {
+  const [had, has] = [heldBy(before), heldBy(next)]
+  const parts = next.parts.filter((part) => !had.has(part) || has.has(part))
+  return parts.length && parts.length < next.parts.length ? { ...next, parts } : next
+}
+
 /* Looks and movements. */
+
+/** Is there more to it than one still picture on the head? */
+export const usesMore = (thing: OwnThing) =>
+  thing.looks.length > 1 || thing.moves.length > 0 || (!thing.parts.includes("desk") && thing.looks.some(({ by, pieces }) => by || pieces.length !== 1 || pieces.some(({ on, frames, lying, behind }) => on !== "head" || frames.length > 1 || lying || behind)))
 
 function freeId(taken: readonly { id: string }[], stem: string) {
   for (let n = taken.length + 1; ; n++) if (!taken.some(({ id }) => id === `${stem}-${n}`)) return `${stem}-${n}`
@@ -207,6 +228,8 @@ export function setColor(thing: OwnThing, letter: string, pair: readonly [string
   if (look === null) return { ...thing, colors: { ...thing.colors, [letter]: [...pair] } }
   return { ...thing, looks: replaced(thing.looks, look, { ...thing.looks[look], colors: { ...thing.looks[look].colors, [letter]: [...pair] } }) }
 }
+/** How many cells are painted with it, in all the pictures. */
+export const cellsOf = (thing: OwnThing, letter: string) => allPieces(thing).flatMap(({ frames, lying }) => [...frames.flat(), ...(lying ?? [])]).reduce((sum, line) => sum + line.split(letter).length - 1, 0)
 /** What was painted with it is empty now. */
 export function dropColor(thing: OwnThing, letter: string): OwnThing {
   const wiped = (art: string[]) => art.map((line) => line.replaceAll(letter, "."))
@@ -222,6 +245,14 @@ export const togglePart = (thing: OwnThing, part: Part): OwnThing => {
 }
 
 /* What to begin with. */
+
+/** This name, or with a number if there is such a thing already. */
+export function freeName(name: string, taken: readonly string[]) {
+  for (let n = 1; ; n++) {
+    const next = n > 1 ? `${name} ${n}` : name
+    if (!taken.includes(next)) return next
+  }
+}
 
 export const blank = (): OwnThing => ({
   format: 1,

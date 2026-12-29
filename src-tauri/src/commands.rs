@@ -1,7 +1,7 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, template_of};
+use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
@@ -75,15 +75,23 @@ pub fn save_thing(app: AppHandle, core: State<'_, Core>, id: Option<OwnId>, thin
     Ok(id)
 }
 
+/// `only`: there is nothing in it to bring back, unless somebody else has changed it.
 #[tauri::command(async)]
-pub fn delete_thing(app: AppHandle, id: OwnId) -> Result<(), String> {
-    state::delete_thing(&app, &id)
+pub fn delete_thing(app: AppHandle, id: OwnId, only: Option<OwnThing>) -> Result<(), String> {
+    state::delete_thing(&app, &id, only.as_ref())
 }
 
-/// What can be brought back as it was before the last change: the things and the triggers.
+/// On the cat itself, for half a minute.
+#[tauri::command]
+pub fn try_on(app: AppHandle, id: OwnId, look: Option<String>) -> Result<(), String> {
+    mcp::try_on(&app, &id, look.as_deref())
+}
+
+/// What can be brought back as it was before the last change, and how it was called: the things and the triggers.
 #[tauri::command(async)]
-pub fn kept(core: State<'_, Core>) -> (Vec<OwnId>, Vec<OwnId>) {
-    (lock(&core.things).files.can_restore(), core.triggers.can_restore())
+pub fn kept(core: State<'_, Core>) -> (BTreeMap<OwnId, String>, BTreeMap<OwnId, String>) {
+    let things = lock(&core.things).files.clone();
+    (things.names_to_restore(|text| OwnThing::parse(text).ok().map(|thing| thing.name)), core.triggers.names_to_restore(name_of))
 }
 
 #[tauri::command(async)]
