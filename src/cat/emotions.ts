@@ -14,6 +14,8 @@ export interface Sketch {
   x: number
   y: number
   dye?: Dye
+  /** Of what is in front of everything: it is on the face or begins there, so it moves up with it over a scarf. */
+  face?: boolean
 }
 
 /** How it looks at one moment. */
@@ -149,7 +151,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
         ears: [true, true],
         eyes: [...dots("2", [[6, 16]]), ...dots("4", [[10, 16]]), ...dots("-", [[5, 15], [6, 14], [10, 14], [11, 15]])],
         mouth: [{ art: [".-.", "-.-"], x: 7, y: 18 }],
-        over: k < 9 ? [{ art: k > 1 ? ["B", "b"] : ["b"], x: 5, y: k > 1 ? 16 + k : 17 + k, dye: WATER }] : [],
+        over: k < 9 ? [{ art: k > 1 ? ["B", "b"] : ["b"], x: 5, y: k > 1 ? 16 + k : 17 + k, dye: WATER, face: true }] : [],
       }
     },
   },
@@ -166,7 +168,8 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
       return {
         tail: "still",
         ears: [true, true],
-        eyes: [{ art: ["-.-", ".-."], x: 5, y: 15 }, { art: ["-.-", ".-."], x: 9, y: 15 }],
+        // The streams begin right under them, over a scarf too.
+        eyes: [...shut, { art: [streams[0]], x: 4, y: 17, dye: WATER }],
         mouth: [{ art: t % 4 < 2 ? [".ddd.", "ddddd"] : [".ddd.", "ddddd", ".ppp."], x: 6, y: 18, dye: MOUTH }],
         over: [{ art: streams, x: 4, y: 17, dye: WATER }, { art: [wave(0), wave(1)], x: 0, y: 26, dye: WATER }, ...drops],
       }
@@ -228,8 +231,8 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
         eyes: [...dots("2", [[6, 15], [6, 16]]), ...dots("4", [[10, 15], [10, 16]])],
         mouth: [{ art: ["...-", "---."], x: 7, y: 18 }],
         over: [
-          { art: ["dddddddddddd", ".dwdddddwdd.", ".ddwddddddw.", "..ddd..ddd.."], x: 3, y: Math.min(14, 4 + t * 2), dye: { d: ["#000000", "#171717"], w: both("#ffffff") } },
-          ...(glint ? [{ art: glint, x: 13 - (glint.length >> 1), y: 14 - (glint.length >> 1), dye: MARK }] : []),
+          { art: ["dddddddddddd", ".dwdddddwdd.", ".ddwddddddw.", "..ddd..ddd.."], x: 3, y: Math.min(14, 4 + t * 2), dye: { d: ["#000000", "#171717"], w: both("#ffffff") }, face: true },
+          ...(glint ? [{ art: glint, x: 13 - (glint.length >> 1), y: 14 - (glint.length >> 1), dye: MARK, face: true }] : []),
         ],
       }
     },
@@ -262,7 +265,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
         low: k > 0 && k < 10 ? 1 : 0,
         eyes: [...dots("2", [[6, 15], [6, 16]]), ...(k >= 0 && k < 12 ? [{ art: ["..-", "--.", "..-"], x: 9, y: 14 }] : dots("4", [[10, 15], [10, 16]]))],
         mouth: [smile, ...cheeks],
-        over: k >= 0 && k < 11 ? [{ art: star, x: Math.round(13 + k * 0.6 - size), y: Math.round(14 - k * 0.8 - size), dye: MARK }] : [],
+        over: k >= 0 && k < 11 ? [{ art: star, x: Math.round(13 + k * 0.6 - size), y: Math.round(14 - k * 0.8 - size), dye: MARK, face: true }] : [],
       }
     },
   },

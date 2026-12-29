@@ -134,3 +134,21 @@ test("it burns on with a face", () => {
     expect(differs(frame, felt(id, 14)), `${kind} ${id}`).toBeGreaterThan(40)
   }
 })
+
+test("with something on the neck the whole face moves up, not only the nose and the mouth", () => {
+  const eyesOf = (id: EmotionId, t: number, view: Partial<CatView>) => {
+    const { at } = EMOTIONS[id]
+    const spy = vi.spyOn(EMOTIONS[id], "at")
+    const [bare, seen] = [[], at(t).eyes].map((eyes) => {
+      spy.mockImplementation((t) => ({ ...at(t), eyes, over: [] }))
+      return felt(id, t, view)
+    })
+    spy.mockRestore()
+    return seen.flatMap((color, cell) => (color === bare[cell] ? [] : [cell]))
+  }
+  for (const id of IDS) for (const t of ticks) for (const look of LOOKS.slice(0, 2)) {
+    const usual = eyesOf(id, t, look)
+    expect(usual.length, id).toBeGreaterThan(1)
+    expect(eyesOf(id, t, { ...look, wear: ["scarf"] }), `${id} at ${t}`).toEqual(usual.map((cell) => cell - COLS))
+  }
+})

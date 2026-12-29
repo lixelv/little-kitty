@@ -645,23 +645,23 @@ function cellsOf(view: CatView) {
     put(x + i + dx, y + r + dy, c === "-" ? pen : (dye?.[c]?.[view.light || coat ? 1 : 0] ?? c))
   }))
   const [aside, down] = [left - LEFT, crown - TOP]
-  for (const part of felt?.eyes ?? []) {
-    sketch(part, aside, down)
-    part.art.forEach((line, r) => [...line].forEach((c, i) => {
-      const at = (part.y + r + down) * COLS + part.x + i + aside
-      if (c !== ".") nearEyes.add(at)
-      if (c === "2" || c === "4") eyes.push(at)
-    }))
-  }
-  const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13
   const things = worn.flatMap(({ id, style, up }) => {
     if (!isThing(id)) return []
     const thing: Thing = THINGS[id]
     return [{ thing, up: up + (id === "popcorn" ? raised : 0), dye: style && thing.variants[style]?.dye }]
   })
   const onTheNeck = wear.some((id) => isOwn(id) && view.own?.[id]?.pieces.some(({ on, behind }) => on === "neck" && !behind))
-  /** With something on the neck the face moves up a little: there is no room for a mouth under it. */
+  /** With something on the neck the whole face moves up a row: there is no room for a mouth under it. */
   const tight = felt && (things.some(({ thing }) => thing instanceof OnNeck) || onTheNeck) ? 1 : 0
+  for (const part of felt?.eyes ?? []) {
+    sketch(part, aside, down - tight)
+    part.art.forEach((line, r) => [...line].forEach((c, i) => {
+      const at = (part.y + r + down - tight) * COLS + part.x + i + aside
+      if (c !== ".") nearEyes.add(at)
+      if (c === "2" || c === "4") eyes.push(at)
+    }))
+  }
+  const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13
   put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n")
   if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t")
 
@@ -780,7 +780,7 @@ function cellsOf(view: CatView) {
       const bare: Dye = coat ? { x: [coat.o, coat.o], u: [coat.paw[0], coat.paw[0]], v: [coat.paw[1], coat.paw[1]] } : { u: ["#ffffff", "#454545"], v: ["#c9c9c9", "#2e2e2e"] }
       stamp(mittens[0] ? THUMB_MITTEN : THUMB, x, y, mittens[0] ? wool : bare)
     }
-    for (const part of felt.over ?? []) sketch(part)
+    for (const part of felt.over ?? []) sketch(part, 0, part.face ? -tight : 0)
     return { cells, tints, eyes, tips, crown, top, behind }
   }
   if (act?.kind === "pet" || air > 0) {
