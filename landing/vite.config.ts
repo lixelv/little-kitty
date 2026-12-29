@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // @app is the app itself: the cat here is drawn by the same code.
   resolve: { alias: { "@app": at("../src"), "@": at("./src") } },
-  // `/` only leads to one of the two.
-  build: { rolldownOptions: { input: [at("index.html"), at("en/index.html"), at("ru/index.html")] } },
+  // `/` and `/docs/` only lead to one of the two languages.
+  build: { rolldownOptions: { input: ["", "en/", "ru/"].flatMap((lang) => [at(`${lang}index.html`), at(`${lang}docs/index.html`)]) } },
   server: { port: 5180, fs: { allow: [".."] } },
 })

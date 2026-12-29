@@ -1,5 +1,5 @@
 import { activeEvents } from "@app/rules"
-import { Check } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 import { useCallback, useState, type ReactNode } from "react"
 
 import { version } from "../../package.json"
@@ -13,11 +13,13 @@ import { Pockets } from "@/components/pockets"
 import { Skins } from "@/components/skins"
 import { Switches } from "@/components/switches"
 import { Theatre } from "@/components/theatre"
+import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { Workshop } from "@/components/workshop"
 import { downloadUrl } from "@/lib/download"
 import { fittingOf, outfit } from "@/lib/fitting"
 import { useLight } from "@/lib/theme"
-import { t } from "@/texts"
+import { lang, t } from "@/texts"
 import { cn } from "cn"
 
 const MAC = downloadUrl(import.meta.env.VITE_MAC_DOWNLOAD_URL)
@@ -40,10 +42,14 @@ function Hero() {
 
   return (
     <header className="relative">
-      <Switches className={cn(WIDTH, "absolute inset-x-0 top-3")} />
+      <Switches className={cn(WIDTH, "absolute inset-x-0 top-3")}>
+        <Button asChild variant="ghost">
+          <a href={`/${lang}/docs/`}>{t.docs}</a>
+        </Button>
+      </Switches>
       {/* The line under this block is the desk the cat sits at. */}
       <div className="border-b">
-        <div className={cn(WIDTH, "grid items-end gap-x-12 pt-14 md:min-h-[min(78svh,44rem)] md:grid-cols-[1fr_auto]")}>
+        <div className={cn(WIDTH, "grid items-end gap-x-12 pt-20 sm:pt-14 md:min-h-[min(78svh,44rem)] md:grid-cols-[1fr_auto]")}>
           <div className="md:self-center md:pb-8">
             <h1 className="text-5xl font-semibold tracking-[-0.03em] sm:text-7xl lg:text-8xl">LittleKitty</h1>
             <p className="mt-4 max-w-md text-xl text-balance text-muted-foreground sm:text-2xl">{t.lead}</p>
@@ -134,6 +140,22 @@ function Fitting() {
       <p className="mt-4 max-w-prose text-sm text-muted-foreground">
         {t.fitting.more}
       </p>
+    </Section>
+  )
+}
+
+function Extend() {
+  return (
+    <Section title={t.extend.title} lead={t.extend.lead}>
+      <Workshop />
+      <p className="mt-4 mb-12 max-w-prose text-sm text-muted-foreground">{t.extend.more}</p>
+      <Facts of={t.extend.facts} className="sm:grid-cols-2" />
+      <Button asChild size="lg" className="mt-10">
+        <a href={`/${lang}/docs/`}>
+          {t.extend.docs}
+          <ArrowRight aria-hidden data-icon="inline-end" />
+        </a>
+      </Button>
     </Section>
   )
 }
@@ -230,6 +252,7 @@ export function App() {
       <Films />
       <Clipboard />
       <Fitting />
+      <Extend />
       <Prizes />
       <More />
       <Privacy />

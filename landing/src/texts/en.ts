@@ -17,6 +17,9 @@ interface Try {
 export const en = {
   other: "Русский",
   otherHint: "Эта страница на русском",
+  docs: "Docs",
+  copy: "Copy",
+  copied: "Copied",
   toDark: "Dark theme",
   toLight: "Light theme",
 
@@ -76,6 +79,27 @@ export const en = {
     events: "What is going on",
     eventsHint: "The cat puts on what belongs to it by itself. Calls and notifications are not music, and it notices AirPods and Do Not Disturb only on a Mac.",
   },
+  extend: {
+    title: "Fully extensible",
+    lead: "Draw your own accessories, write your own events. An event is a few lines of Lua: while the function answers true, the cat wears the thing.",
+    example: "Example",
+    examples: { coding: "Code editor", battery: "Battery", lamp: "Network" },
+    try: {
+      coding: "Bring another app to the front:",
+      battery: "The computer is unplugged. Change the charge:",
+      lamp: "Turn the network off and on again:",
+    },
+    network: { on: "Online", off: "Offline" },
+    file: "File",
+    more: "These files work in the app just as they are. The app reads a changed file again within a second, with no build and no restart.",
+    facts: [
+      { title: "Your own accessories", text: "Draw them cell by cell in the editor, or write the JSON yourself: frames, looks, transitions, a keyboard in your colors. The app fits them to the cat in every pose." },
+      { title: "Your own events", text: "An app in front, the time, the battery, the network, music, a USB stick. Put a condition together from a list, or write it in Lua. The built-in events are the same kind of scripts, and you can copy any of them." },
+      { title: "One file to share", text: "A thing and its scripts are saved as a single .kitty file. Whoever opens it sees the picture and the code first, and nothing runs until they add it." },
+      { title: "Claude Code can do it too", text: "Turn on the built-in MCP server and ask for a thing in words. Claude Code draws it, looks at how it sits on the cat and writes the trigger." },
+    ] as Fact[],
+    docs: "Read the documentation",
+  },
   prizes: {
     title: "New things come in a box",
     lead: "The more you type, the more things the cat has. Choose one and see how it gets it.",
@@ -104,9 +128,6 @@ export const en = {
       { title: "Dresses for the occasion", text: "For every event you can choose a thing and its color: for New Year, say, the mittens are red." },
       { title: "Keeps your USB stick", text: "Plug one in, and it shows up beside the keyboard. Click it, and it opens." },
       { title: "Tells you when the network is gone", text: "A neon Wi‑Fi sign goes out and falls askew on its head. When the network is back, the sign turns green and flies away." },
-      { title: "Wears what you draw", text: "There is an editor in the settings: cells, frames and a live cat beside them. You can save a thing as a file and give it to someone." },
-      { title: "Follows your rules", text: "An app has opened, evening has come, the battery is low: choose what to wear then. A complex rule can be written in Lua." },
-      { title: "Gets along with Claude Code", text: "Allow it in the settings, and Claude Code draws a thing by itself and tries it on the cat." },
       { title: "Remembers outfits", text: "Dress it for work and for home, save both under a name and change them with one click in the menu." },
       { title: "Purrs out loud", text: "Quietly, while you pet it. It is silent during music, videos and calls. You can turn the sound off." },
       { title: "Comes in many forms", text: "Three sizes, and six keyboards besides the regular one. You can also hide it from those you share your screen with." },
