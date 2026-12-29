@@ -1,5 +1,5 @@
 import type { Effect } from "./burning"
-import { COLS, ROWS } from "./grid"
+import { COLS, ROWS, isEye, isLowEye } from "./grid"
 
 /*
  * Ice, the opposite of a flame: where fire has tongues, ice has crystals. They stand behind the cat, shoot up in
@@ -84,7 +84,7 @@ export function createCrystals(light: boolean): Effect {
       const frost = (c: string | null, x: number, y: number): Face | "" => {
         const r = y - crown - 1
         const down = y - tail
-        if (c === "2" || c === "4") return cold <= (on ? 0.05 : 0.4) ? "" : cell(x, y - 1) === c ? "I" : "H"
+        if (isEye(raw, y * COLS + x)) return cold <= (on ? 0.05 : 0.4) ? "" : isLowEye(raw, y * COLS + x) ? "I" : "H"
         if (c === "o" && (r === 0 || r === 1) && !cell(x, y - 1) && cold > 0.1 + Math.abs(x - 8) * 0.08) return "b"
         if (c === "o") return (x > 14 ? cold * 12 > down + 3 : y < paws && cold * 20 > r + 4) ? "O" : ""
         if (c !== "f" && c !== "s") return ""

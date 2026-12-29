@@ -69,8 +69,8 @@ const dots = (letter: string, places: readonly (readonly [number, number])[], dy
 const happy: Sketch[] = [{ art: [".-.", "-.-"], x: 5, y: 15 }, { art: [".-.", "-.-"], x: 9, y: 15 }]
 const smile: Sketch = { art: ["-...-", ".---."], x: 6, y: 18 }
 const cheeks: Sketch[] = [{ art: ["rr"], x: 4, y: 17, dye: BLUSH }, { art: ["rr"], x: 11, y: 17, dye: BLUSH }]
-const wide = (dye: Dye): Sketch[] => [5, 9].map((x) => ({ art: ["www", "wdw", "www"], x, y: 14, dye }))
-const STARE: Dye = { w: ["#ffffff", "#99ceff"], d: both("#171717") }
+/** Wide open, in the letters of its eyes: so they have their colour, and burn as they do. */
+const wide: Sketch[] = ["2", "4"].map((c, i) => ({ art: [c.repeat(3), `${c}d${c}`, c.repeat(3)], x: 5 + i * 4, y: 14, dye: { d: both("#171717") } }))
 const gasp: Sketch = { art: [".d.", "dRd", ".d."], x: 7, y: 18, dye: { d: both("#171717"), R: both("#da2f35") } }
 
 /** Closed and at peace. */
@@ -195,7 +195,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     at: (t) => ({
       tail: "up",
       air: [0, 1, 2, 2, 1][t] ?? 0,
-      eyes: wide(STARE),
+      eyes: wide,
       mouth: [gasp],
       over: t < 20 ? [17, 19].map((x) => ({ art: ["!", "!", "!", "!", ".", "!"], x, y: t < 2 ? 3 : 2, dye: MARK })) : [],
     }),
@@ -204,7 +204,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     title: "Взрыв мозга",
     at: (t) => {
       const boom = t - 7
-      if (boom < 0) return { tail: "still", shake: t % 2, eyes: wide(STARE), mouth: [{ art: ["---"], x: 7, y: 18 }] }
+      if (boom < 0) return { tail: "still", shake: t % 2, eyes: wide, mouth: [{ art: ["---"], x: 7, y: 18 }] }
       const p = Math.min(1, (boom + 1) / 4)
       const sparks = Array.from({ length: 10 }, (_, i): Sketch[] => {
         const way = i % 2 ? 1 : -1
@@ -212,7 +212,7 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
         const y = Math.round(9 - boom * (0.5 + chance(i + 20) * 0.5) + 0.09 * boom * boom)
         return x >= 0 && x < 22 && y >= CLOUD && y < 26 ? [{ art: ["bce"[i % 3]], x, y, dye: BLAST }] : []
       }).flat()
-      return { tail: "up", eyes: wide(STARE), mouth: [gasp], cloud: { art: cloudAt(p, t), throws: Math.round(6 * p) }, over: sparks }
+      return { tail: "up", eyes: wide, mouth: [gasp], cloud: { art: cloudAt(p, t), throws: Math.round(6 * p) }, over: sparks }
     },
   },
   cool: {

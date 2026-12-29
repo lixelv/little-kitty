@@ -1,5 +1,5 @@
 import type { Effect } from "./burning"
-import { COLS, ROWS } from "./grid"
+import { COLS, ROWS, isEye, isLowEye } from "./grid"
 
 /*
  * A thunderstorm of its own: a cloud gathers over the cat, it rains, and violet lightning strikes its tail,
@@ -166,8 +166,8 @@ export function createStorm(light: boolean): Effect {
         if (before >= 0 && edge(before)) out[before] = tone.bolt[1]
       }
       // It sees the lightning. All the time, or its eyes would flicker.
-      if (bolts.length) raw.forEach((c, at) => {
-        if (c === "2" || c === "4") out[at] = tone.eyes[raw[at - COLS] === c ? 1 : 0]
+      if (bolts.length) raw.forEach((_, at) => {
+        if (isEye(raw, at)) out[at] = tone.eyes[isLowEye(raw, at) ? 1 : 0]
       })
       return out
     },

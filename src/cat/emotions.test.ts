@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 
 import type { Accessory, CatView } from "./cat-art"
 import { CatFire, frameOf } from "./cat-art"
@@ -14,6 +14,8 @@ const ticks = Array.from({ length: EMOTION_TICKS }, (_, t) => t)
 const differs = (a: Cells, b: Cells) => a.filter((c, i) => c !== b[i]).length
 const EVERYTHING: Accessory[] = ["airpod-left", "airpod-right", "mittens", ...Object.keys(HEADPHONES).map((style) => `headphones-${style}` as Styled), ...(Object.keys(THINGS) as ThingId[])]
 const LOOKS: Partial<CatView>[] = [{}, { light: true }, ...(Object.keys(COATS) as Coat[]).map((coat) => ({ coat }))]
+
+afterEach(() => vi.restoreAllMocks())
 
 test("they fill the rows of five in the palette, each with a name of its own", () => {
   expect(IDS.length % 5).toBe(0)
@@ -60,6 +62,40 @@ test("a paw off the keyboard has an outline below it too", () => {
       if (below >= DESK) continue
       const cells = felt(id, t, { wear })
       for (const at of [x, x + 1]) if (!flies(at, below)) expect(cells[below * COLS + at], `${id} at ${t}: ${at}`).toBe("#000000")
+    }
+  }
+})
+
+test("wide open eyes are those of this cat, and of the fire it is in", () => {
+  // Around the pupils, and a pair of its usual eyes.
+  const rings = [5, 9].map((x) => [0, 1, 2].flatMap((r) => [0, 1, 2].filter((i) => r !== 1 || i !== 1).map((i) => (14 + r) * COLS + x + i)))
+  const usual = [[6, 15], [10, 15]].map(([x, y]) => y * COLS + x)
+  // No shine runs over the ice by chance.
+  vi.spyOn(Math, "random").mockReturnValue(0.5)
+  // Neither in the air nor shaken.
+  for (const [id, calm] of [["wow", 5], ["mind", 4]] as const) for (const look of LOOKS) {
+    const [wide, plain] = [felt(id, calm, look), frameOf({ ...still, ...look })]
+    rings.forEach((ring, i) => expect(new Set(ring.map((at) => wide[at])), `${id} ${look.coat}`).toEqual(new Set([plain[usual[i]]])))
+    for (const kind of ["red", "blue", "snow", "ice", "storm", "matrix"] as const) {
+      // The colours that some cells have while it burns.
+      const burning = (cells: number[], draw: (view: Partial<CatView>) => Cells) => {
+        const fire = new CatFire()
+        return new Set(ticks.concat(ticks, ticks).flatMap((_, tick) => {
+          const frame = draw({ ...look, state: "flow", kind, fire, tick })
+          return tick < 30 ? [] : cells.map((at) => frame[at])
+        }))
+      }
+      // Under the pupil it is as beside it.
+      if (kind === "matrix") {
+        const fire = new CatFire()
+        let frame: Cells = []
+        for (let tick = 0; tick < 50; tick++) frame = felt(id, calm, { ...look, state: "flow", kind, fire, tick })
+        for (const ring of rings) expect(new Set(ring.slice(5).map((at) => frame[at])).size, `${id} ${look.coat}`).toBe(1)
+      }
+      rings.forEach((ring, i) => {
+        const eye = burning([usual[i], usual[i] + COLS], (view) => frameOf({ ...still, ...view }))
+        for (const color of burning(ring, (view) => felt(id, calm, view))) expect(eye.has(color), `${kind} ${id} ${look.coat}: ${color}`).toBe(true)
+      })
     }
   }
 })

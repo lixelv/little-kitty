@@ -1,5 +1,5 @@
 import type { Effect } from "./burning"
-import { COLS, ROWS } from "./grid"
+import { COLS, ROWS, isEye, isLowEye } from "./grid"
 
 /*
  * The cat is snowed in: snow on what faces up, icicles under what faces down, ice that has run down its side, frost in the fur.
@@ -95,7 +95,7 @@ export function createSnow(light: boolean): Effect {
         ice[at] = fresh ? 3 : 1
       }
       /** Frost in the fur, not beside the eyes. */
-      const eye = (at: number) => raw[at] === "2" || raw[at] === "4"
+      const eye = (at: number) => isEye(raw, at)
       const rime = (x: number, y: number, much: number, from: number) => {
         const at = y * COLS + x
         if (cold < from || (raw[at] !== "f" && raw[at] !== "s") || kept[at] || eye(at - 1) || eye(at + 1) || eye(at + COLS)) return
@@ -190,7 +190,7 @@ export function createSnow(light: boolean): Effect {
       for (let at = 0; at < out.length; at++) if (ice[at] || eye(at)) {
         const x = at % COLS
         const y = (at - x) / COLS
-        const low = raw[at - COLS] === raw[at]
+        const low = isLowEye(raw, at)
         if (ice[at] === 1) {
           const [up, down, left, right] = [open(x, y - 1), open(x, y + 1), open(x - 1, y), open(x + 1, y)]
           if (light && (up || down || left || right)) out[at] = (down && !up) || (right && !left && y > crown + 3 && grain(x, y) >= 0.3) ? MID : SKY

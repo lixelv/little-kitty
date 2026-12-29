@@ -1,5 +1,5 @@
 import type { Effect } from "./burning"
-import { COLS, ROWS } from "./grid"
+import { COLS, ROWS, isEye, isLowEye } from "./grid"
 
 /*
  * Falling code. Behind the cat it rains in two layers, the far one dim and slow. Of the cat only the eyes turn green.
@@ -80,7 +80,7 @@ export function createMatrix(light: boolean): Effect {
       for (let at = 0; at < raw.length; at++) {
         const c = raw[at]
         if (!c) continue
-        if ((c === "2" || c === "4") && power > 0.4) out[at] = tone.eyes[raw[at - COLS] === c ? 1 : 0]
+        if (isEye(raw, at) && power > 0.4) out[at] = tone.eyes[isLowEye(raw, at) ? 1 : 0]
       }
       return out
     },
