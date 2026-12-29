@@ -42,12 +42,12 @@ jobs:
       - run: npm run tauri build -- --bundles app,dmg
         env: { CI: "true" }
       - run: codesign -dv --verbose=2 target/release/bundle/macos/LittleKitty.app && mv target/release/bundle/dmg/*.dmg LittleKitty.dmg
-      # С другим сертификатом «Обновить» откажет, а после ручной установки пропадёт «Мониторинг ввода». Такой файл не выпускать.
+      # Все выпуски с 0.6.2 подписаны им. С другим «Обновить» откажет, а после ручной установки пропадёт «Мониторинг ввода».
       - name: the certificate everyone has
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           codesign -d -r- target/release/bundle/macos/LittleKitty.app 2>&1 | tee requirement.txt
-          grep -qi 'certificate leaf = H"6f43705f38990743e347c1701733588b1ee5a21d"' requirement.txt
+          grep -qi 'certificate leaf = H"8166be76e5a1a053e074b37b8ff4a8437a01f809"' requirement.txt
       - uses: actions/upload-artifact@v7
         with: { name: "${{ env.DMG_NAME }}", path: LittleKitty.dmg, if-no-files-found: error }
   windows:
