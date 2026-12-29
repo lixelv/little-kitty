@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::kitty::name_of;
-use crate::{Apps, Battery, Can, Clock, DEFAULTS, Facts, Order, OwnFiles, OwnId, OwnThing, RunningApp, Script, app_things};
+use crate::texts::en;
+use crate::{Apps, Battery, Can, Clock, DEFAULTS, Facts, Order, OwnFiles, OwnId, OwnThing, RunningApp, Script, app_things, say};
 
 const GUIDE: &str = include_str!("mcp_guide.txt");
 /// Those that we speak, the newest last.
@@ -158,7 +159,7 @@ fn tools() -> Vec<Value> {
 pub fn call(name: &str, args: &Value, things: &OwnFiles, triggers: &OwnFiles, cat: &dyn Cat) -> Answer {
     let desk = Desk { args, things, triggers, cat };
     let done = match name {
-        "guide" => Ok(Answer::Text(GUIDE.to_owned())),
+        "guide" => Ok(Answer::Text(GUIDE.replace(en::WHEN_PAGE, say!(WHEN_PAGE)))),
         "list" => Ok(Answer::Text(desk.list())),
         "read" => desk.read(),
         "save_thing" => desk.save_thing(),
@@ -258,7 +259,7 @@ impl Desk<'_> {
         let new = id.as_ref().is_none_or(|id| !Self::there(self.things, id));
         let id = self.things.write(id, &thing.name, &thing.to_text())?;
         self.cat.see_things();
-        let next = if new { " It is not worn until the user picks a trigger for it in Настройки → «Когда что надевать»." } else { "" };
+        let next = if new { format!(" It is not worn until the user picks a trigger for it in {}.", say!(WHEN_PAGE)) } else { String::new() };
         Ok(Answer::Text(format!("Saved as \"{id}\".{next}")))
     }
 
@@ -274,7 +275,7 @@ impl Desk<'_> {
         let id = self.triggers.write(id, &name, script)?;
         self.cat.see_triggers();
         let notes: String = notes.iter().map(|note| format!("\nNote: {note}")).collect();
-        Ok(Answer::Text(format!("Saved as \"{id}\". The user can pick it for a thing in Настройки → «Когда что надевать».{notes}")))
+        Ok(Answer::Text(format!("Saved as \"{id}\". The user can pick it for a thing in {}.{notes}", say!(WHEN_PAGE))))
     }
 
     fn preview(&self) -> Result<Answer, String> {
@@ -497,19 +498,19 @@ mod tests {
     #[test]
     fn a_thing_is_kept_read_replaced_and_deleted() {
         let bench = Bench::new();
-        assert!(bench.text("save_thing", &json!({ "thing": lamp() })).starts_with("Saved as \"my-lampa\". It is not worn"));
+        assert!(bench.text("save_thing", &json!({ "thing": lamp() })).starts_with("Saved as \"my-lamp\". It is not worn"));
         let mut other = lamp();
-        other["name"] = json!("Свет");
-        assert_eq!(bench.text("save_thing", &json!({ "id": "my-lampa", "thing": other.to_string() })), "Saved as \"my-lampa\".");
+        other["name"] = json!("Light");
+        assert_eq!(bench.text("save_thing", &json!({ "id": "my-lamp", "thing": other.to_string() })), "Saved as \"my-lamp\".");
         assert_eq!(bench.things.can_restore().len(), 1);
-        let kept: Value = serde_json::from_str(&bench.text("read", &json!({ "id": "my-lampa" }))).unwrap();
-        assert_eq!(kept["name"], "Свет");
+        let kept: Value = serde_json::from_str(&bench.text("read", &json!({ "id": "my-lamp" }))).unwrap();
+        assert_eq!(kept["name"], "Light");
         let listed: Value = serde_json::from_str(&bench.text("list", &json!({}))).unwrap();
-        assert_eq!(listed["own"]["things"], json!([{ "id": "my-lampa", "name": "Свет", "parts": ["top"], "looks": ["usual", "off"], "moves": ["goes-out"] }]));
-        bench.text("try_on", &json!({ "id": "my-lampa", "look": "off" }));
-        assert!(bench.failure("try_on", &json!({ "id": "my-lampa", "look": "on" })).contains("no look"));
-        bench.text("delete", &json!({ "id": "my-lampa" }));
-        assert_eq!(*bench.cat.0.borrow(), ["things", "things", "try my-lampa Some(\"off\")", "delete my-lampa"]);
+        assert_eq!(listed["own"]["things"], json!([{ "id": "my-lamp", "name": "Light", "parts": ["top"], "looks": ["usual", "off"], "moves": ["goes-out"] }]));
+        bench.text("try_on", &json!({ "id": "my-lamp", "look": "off" }));
+        assert!(bench.failure("try_on", &json!({ "id": "my-lamp", "look": "on" })).contains("no look"));
+        bench.text("delete", &json!({ "id": "my-lamp" }));
+        assert_eq!(*bench.cat.0.borrow(), ["things", "things", "try my-lamp Some(\"off\")", "delete my-lamp"]);
     }
 
     #[test]
@@ -546,13 +547,13 @@ mod tests {
         // The last one of the guide.
         let script = &GUIDE[GUIDE.find("local lamp").unwrap()..];
         assert!(!bench.text("save_trigger", &json!({ "script": script })).contains("Note"));
-        assert!(bench.failure("delete", &json!({ "id": "my-lampa" })).contains("kind"));
-        bench.text("delete", &json!({ "id": "my-lampa", "kind": "trigger" }));
+        assert!(bench.failure("delete", &json!({ "id": "my-lamp" })).contains("kind"));
+        bench.text("delete", &json!({ "id": "my-lamp", "kind": "trigger" }));
         assert_eq!((bench.things.list().len(), bench.triggers.list().len()), (1, 0));
-        let vain = "local a, b = cat.thing('my-lampa'), cat.thing('my-no')\ntrigger('Зря', function() a:look('green') a:play('goes-out') a:fill(1) b:look(nil) return true end)";
+        let vain = "local a, b = cat.thing('my-lamp'), cat.thing('my-no')\ntrigger('In vain', function() a:look('green') a:play('goes-out') a:fill(1) b:look(nil) return true end)";
         let said = bench.text("save_trigger", &json!({ "script": vain }));
         assert_eq!(said.matches("Note").count(), 4, "{said}");
-        assert!(said.starts_with("Saved as \"my-zrya\""), "{said}");
+        assert!(said.starts_with("Saved as \"my-in-vain\""), "{said}");
     }
 
     #[test]

@@ -5,7 +5,7 @@ LittleKitty is a small pixel cat that sits on top of all windows and types along
 1. `list`, and `read` one or two things to see how they are made. `preview` also draws the app's own things ("santa-hat", "crown", "parrot"): look at a few of them for the style.
 2. Draw, look at it with `preview` in several poses and on both cats, and correct it until it looks right. `preview` takes a thing that is not saved yet.
 3. `save_thing`, then `try_on` shows it on the live cat for 30 seconds.
-4. If it should come by itself, `save_trigger`. You cannot connect them: ask the user to pick the trigger for the thing in Настройки → «Когда что надевать».
+4. If it should come by itself, `save_trigger`. You cannot connect them: ask the user to pick the trigger for the thing in Settings → “What to wear when”.
 
 # A thing
 
@@ -13,12 +13,12 @@ JSON, only data:
 
 {
   "format": 1,
-  "name": "Лампа",
+  "name": "Lamp",
   "parts": ["top"],
   "colors": { "a": ["#f5d90a", "#ff990a"], "x": ["#000000", "#a1a1a1"] },
   "looks": [
-    { "id": "usual", "name": "Обычный", "pieces": [{ "on": "head", "x": 4, "y": -3, "frames": [[".aaa.", "aaaaa", ".xxx."]] }] },
-    { "id": "off", "name": "Погасла", "pieces": [{ "on": "head", "x": 4, "y": -3, "frames": [[".xxx.", "x...x", ".xxx."]] }] }
+    { "id": "usual", "name": "Usual", "pieces": [{ "on": "head", "x": 4, "y": -3, "frames": [[".aaa.", "aaaaa", ".xxx."]] }] },
+    { "id": "off", "name": "Out", "pieces": [{ "on": "head", "x": 4, "y": -3, "frames": [[".xxx.", "x...x", ".xxx."]] }] }
   ],
   "moves": [
     { "id": "goes-out", "from": "usual", "to": "off", "pieces": [{ "on": "head", "x": 4, "y": -3, "frames": [[".aaa.", "axxxa", ".xxx."], [".xxx.", "xaaax", ".xxx."]] }] }
@@ -73,7 +73,7 @@ Style: one-cell outline, few flat colours, no shading beyond one darker tone, no
 
 A Lua file. It calls `trigger(name, function)` once; the function is asked about once a second and answers true while the things it was picked for should be worn.
 
-trigger("Поздно и играет музыка", function()
+trigger("Late, and music plays", function()
   return system.clock.hour >= 23 and system.media.playback == "playing"
 end)
 
@@ -89,7 +89,7 @@ end)
 
 A trigger that dims the lamp when the network is gone:
 
-local lamp = cat.thing("my-lampa")
+local lamp = cat.thing("my-lamp")
 on("network.lost", function() lamp:look("off") end)
 on("network.back", function() lamp:look(nil) end)
-trigger("Лампа", function() return true end)
+trigger("Lamp", function() return true end)

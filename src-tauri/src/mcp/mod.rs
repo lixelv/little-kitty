@@ -24,7 +24,8 @@ use win_sensors::pipe;
 const ID: &str = "com.lixelv.desktop-cat";
 /// A question is a line: a thing is the longest there is in one.
 const LONGEST: u64 = 1024 * 1024;
-const UNREACHABLE: &str = "LittleKitty does not answer. Ask the user to start it and to turn on «Claude Code» in its settings: Настройки → «Дополнительно».";
+const UNREACHABLE: &str =
+    "LittleKitty does not answer. Ask the user to start it and to let Claude Code in: that is in its settings, on the page “Advanced”, in the language of the app.";
 /// The cat's page draws a picture in a moment, if it is there.
 const DRAWN: Duration = Duration::from_secs(10);
 

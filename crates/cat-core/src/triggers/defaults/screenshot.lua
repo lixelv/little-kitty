@@ -1,3 +1,3 @@
-trigger("Сделан снимок экрана", function()
+trigger("Screenshot taken", function()
   return system.screenshot
 end)

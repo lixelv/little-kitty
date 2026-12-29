@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use cat_core::{ClipKind, FILE, IMAGE, TEXT, clip_kind, is_secret};
+use cat_core::{ClipKind, FILE, IMAGE, TEXT, clip_kind, is_secret, say};
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -121,9 +121,6 @@ pub fn drag_out(view: &NSView, folder: &Path, picture: &[u8], place: (f64, f64, 
     drag(view, copies(&board), picture, place, done)
 }
 
-/// The name of a copied picture that somebody has pulled out.
-const PICTURE: &str = "Картинка.png";
-
 /// Each has a folder of its own: a program may read the last one later than the next is made.
 fn picture_file(board: &NSPasteboard, folder: &Path) -> Option<PathBuf> {
     let png = board.dataForType(&NSString::from_str("public.png")).or_else(|| {
@@ -135,7 +132,7 @@ fn picture_file(board: &NSPasteboard, folder: &Path) -> Option<PathBuf> {
     static NUMBER: AtomicU32 = AtomicU32::new(0);
     let folder = folder.join(NUMBER.fetch_add(1, Ordering::Relaxed).to_string());
     std::fs::create_dir_all(&folder).ok()?;
-    let file = folder.join(PICTURE);
+    let file = folder.join(say!(PICTURE));
     std::fs::write(&file, png.to_vec()).ok()?;
     Some(file)
 }

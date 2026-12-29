@@ -1,3 +1,3 @@
-trigger("AirPods подключены", function()
+trigger("AirPods connected", function()
   return system.airpods.connected
 end)

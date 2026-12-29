@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::name;
-use crate::{AudioApp, Can, Event, Id, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId};
+use crate::{AudioApp, Can, Event, Id, Language, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId, say};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -164,6 +164,7 @@ const NAME_LENGTH: usize = 40;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Config {
+    pub language: Language,
     pub color: Color,
     pub click_through: bool,
     /// Start with the system.
@@ -203,6 +204,7 @@ impl AccessoryId {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            language: Language::System,
             color: Color::System,
             click_through: false,
             autostart: true,
@@ -260,17 +262,17 @@ impl Config {
     pub fn check(&self) -> Result<(), String> {
         check_list(&self.accessories)?;
         if self.outfits.len() > MOST_OUTFITS {
-            return Err(format!("наборов больше {MOST_OUTFITS}"));
+            return Err(say!(too_many_outfits(MOST_OUTFITS)));
         }
         for (i, outfit) in self.outfits.iter().enumerate() {
             let name = &outfit.name;
             if name.trim().is_empty() || name.trim() != name || name.chars().count() > NAME_LENGTH {
-                return Err(format!("имя набора «{name}» не подходит: нужно от 1 до {NAME_LENGTH} знаков, без пробелов по краям"));
+                return Err(say!(bad_outfit_name(name, NAME_LENGTH)));
             }
             if self.outfits[..i].iter().any(|other| other.name == *name) {
-                return Err(format!("набор «{name}» записан дважды"));
+                return Err(say!(outfit_twice(name)));
             }
-            check_list(&outfit.accessories).map_err(|error| format!("в наборе «{name}»: {error}"))?;
+            check_list(&outfit.accessories).map_err(|error| say!(in_outfit(name, &error)))?;
         }
         Ok(())
     }
@@ -359,21 +361,21 @@ fn has(rule: &AccessoryRule, event: Event) -> bool {
 fn check_list(list: &[AccessoryRule]) -> Result<(), String> {
     for (i, rule) in list.iter().enumerate() {
         if list[..i].iter().any(|other| other.id == rule.id) {
-            return Err(format!("«{}» в списке дважды", rule.id));
+            return Err(say!(rule_twice(&rule.id)));
         }
         // What looks an own thing has is in its file, and that may change.
         let Id::App(id) = &rule.id else { continue };
         if let Some(look) = rule.styles.values().chain([&rule.style]).flatten().find(|look| !id.styles().iter().any(|style| Look::from(*style) == **look)) {
-            return Err(format!("у «{}» нет вида «{look}»", rule.id));
+            return Err(say!(rule_without_look(&rule.id, look)));
         }
     }
     if let Some(rule) = list.iter().find(|rule| rule.styles.contains_key(&TriggerId::from(Event::Always))) {
-        return Err(format!("у «{}» вид на «always» пишется в «style»", rule.id));
+        return Err(say!(look_for_always(&rule.id)));
     }
     match list.iter().find(|rule| rule.id == AccessoryId::None) {
         Some(none) if none.when.len() == 1 && has(none, Event::Always) => Ok(()),
-        Some(_) => Err("у «none» может быть только условие «always»".to_owned()),
-        None => Err("в списке нет «none»".to_owned()),
+        Some(_) => Err(say!(NONE_IS_ALWAYS).to_owned()),
+        None => Err(say!(NO_NONE).to_owned()),
     }
 }
 
@@ -384,7 +386,7 @@ mod tests {
     /// The whole file as it is written at first.
     fn approved() -> String {
         format!(
-            r#"{{ "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "purr": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES}, "outfits": [] }}"#
+            r#"{{ "language": "system", "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "purr": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES}, "outfits": [] }}"#
         )
     }
 
@@ -513,15 +515,15 @@ mod tests {
         let old: Vec<AccessoryRule> = new.accessories.iter().filter(|rule| rule.id != AccessoryId::Mask).cloned().collect();
         let with = |name: &str, accessories: Vec<AccessoryRule>| Config { outfits: vec![Outfit { name: name.to_owned(), color: Color::Ginger, accessories }], ..Config::default() };
         // The new things are added there, too.
-        let read = Config::parse(&with("Работа", old).to_text()).unwrap();
+        let read = Config::parse(&with("Work", old).to_text()).unwrap();
         assert_eq!(read.outfits[0].accessories.len(), new.accessories.len());
         assert_eq!(Config::parse(&read.to_text()).unwrap(), read);
         assert!(!read.wears(&read.outfits[0]));
-        assert!(Config { color: Color::Ginger, ..with("Работа", new.accessories.clone()) }.wears(&with("Работа", new.accessories.clone()).outfits[0]));
+        assert!(Config { color: Color::Ginger, ..with("Work", new.accessories.clone()) }.wears(&with("Work", new.accessories.clone()).outfits[0]));
         let bare = new.accessories.iter().filter(|rule| rule.id != AccessoryId::None).cloned().collect();
-        let error = with("Работа", bare).check().unwrap_err();
-        assert!(error.contains("Работа") && error.contains("none"), "{error}");
-        for name in ["", " ", " a", &"ы".repeat(41)] {
+        let error = with("Work", bare).check().unwrap_err();
+        assert!(error.contains("Work") && error.contains("none"), "{error}");
+        for name in ["", " ", " a", &"я".repeat(41)] {
             assert!(with(name, new.accessories.clone()).check().is_err());
         }
         let mut many = with("0", new.accessories.clone());
@@ -533,7 +535,7 @@ mod tests {
         assert!(many.check().is_err());
         many.outfits.truncate(2);
         many.outfits[1].name = "0".to_owned();
-        assert!(many.check().unwrap_err().contains("дважды"));
+        assert!(many.check().unwrap_err().contains("twice"));
     }
 
     #[test]

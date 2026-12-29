@@ -1,6 +1,10 @@
 //! The forms: each writes a script, and reads back only what it wrote itself.
 use serde::{Deserialize, Serialize};
 
+use crate::say;
+use crate::texts::en::{self, Comments};
+use crate::texts::ru;
+
 /// The same as `Template` in src/rules.ts.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
@@ -51,18 +55,16 @@ pub struct Day {
     pub day: u32,
 }
 
-const ABOVE: &str = "-- Сделано по шаблону. Если поправить руками, форма этот файл больше не откроет.\n-- ";
-
 impl Template {
     fn check(&self) -> Result<(), String> {
         let is_day = |day: &Day| (1..=12).contains(&day.month) && (1..=31).contains(&day.day);
         match self {
-            Template::AppOpen { app, .. } | Template::AppClosed { app, .. } | Template::AppFront { app, .. } if app.trim().is_empty() => Err("Выбери приложение."),
-            Template::Time { days, .. } if days.is_empty() => Err("Выбери хотя бы один день."),
-            Template::Time { from, to, days } if *from >= 24 * 60 || *to >= 24 * 60 || days.iter().any(|day| !(1..=7).contains(day)) => Err("Такого времени нет."),
-            Template::Dates { from, to } if !is_day(from) || !is_day(to) => Err("Такой даты нет."),
-            Template::Battery { below, .. } if !(1..=100).contains(below) => Err("Заряд бывает от 1 до 100 %."),
-            Template::Offline { seconds } if *seconds > 24 * 60 * 60 => Err("Слишком долго: можно до суток."),
+            Template::AppOpen { app, .. } | Template::AppClosed { app, .. } | Template::AppFront { app, .. } if app.trim().is_empty() => Err(say!(PICK_AN_APP)),
+            Template::Time { days, .. } if days.is_empty() => Err(say!(PICK_A_DAY)),
+            Template::Time { from, to, days } if *from >= 24 * 60 || *to >= 24 * 60 || days.iter().any(|day| !(1..=7).contains(day)) => Err(say!(NO_SUCH_TIME)),
+            Template::Dates { from, to } if !is_day(from) || !is_day(to) => Err(say!(NO_SUCH_DATE)),
+            Template::Battery { below, .. } if !(1..=100).contains(below) => Err(say!(BATTERY_RANGE)),
+            Template::Offline { seconds } if *seconds > 24 * 60 * 60 => Err(say!(OFFLINE_TOO_LONG)),
             _ => Ok(()),
         }
         .map_err(str::to_owned)
@@ -71,16 +73,20 @@ impl Template {
     /// The whole file.
     pub fn lua(&self, name: &str) -> Result<String, String> {
         self.check()?;
+        self.written(name, &say!(FORM))
+    }
+
+    fn written(&self, name: &str, comments: &Comments) -> Result<String, String> {
         let name = quoted(name.trim());
         let form = serde_json::to_string(self).map_err(|error| error.to_string())?;
-        let (before, body) = self.body();
+        let (before, body) = self.body(comments);
         let before = if before.is_empty() { before } else { format!("{before}\n") };
         let body: Vec<String> = body.lines().map(|line| if line.is_empty() { String::new() } else { format!("  {line}") }).collect();
-        Ok(format!("{ABOVE}{form}\n{before}\ntrigger({name}, function()\n{}\nend)\n", body.join("\n")))
+        Ok(format!("-- {}\n-- {form}\n{before}\ntrigger({name}, function()\n{}\nend)\n", comments.above, body.join("\n")))
     }
 
     /// What stands above the trigger, and what is in it.
-    fn body(&self) -> (String, String) {
+    fn body(&self, comments: &Comments) -> (String, String) {
         let simple = |body: &str| (String::new(), body.to_owned());
         match self {
             Template::AppOpen { app, .. } => simple(&format!("return system.apps.running({})", quoted(app))),
@@ -90,13 +96,15 @@ impl Template {
                 let days: Vec<&str> = (1..=7).map(|day| if days.contains(&day) { "true" } else { "false" }).collect();
                 let (from, to) = (format!("{} * 60 + {}", from / 60, from % 60), format!("{} * 60 + {}", to / 60, to % 60));
                 (
-                    format!("local from, to = {from}, {to}\n-- С понедельника.\nlocal days = {{ {} }}", days.join(", ")),
-                    "local clock = system.clock\nlocal now = clock.hour * 60 + clock.minute\nif from < to then\n  return days[clock.weekday] and now >= from and now < to\nend\n-- За полночь: день тот, когда началось.\nif now >= from then\n  return days[clock.weekday]\nend\nreturn now < to and days[(clock.weekday + 5) % 7 + 1]"
-                        .to_owned(),
+                    format!("local from, to = {from}, {to}\n-- {}\nlocal days = {{ {} }}", comments.monday, days.join(", ")),
+                    format!(
+                        "local clock = system.clock\nlocal now = clock.hour * 60 + clock.minute\nif from < to then\n  return days[clock.weekday] and now >= from and now < to\nend\n-- {}\nif now >= from then\n  return days[clock.weekday]\nend\nreturn now < to and days[(clock.weekday + 5) % 7 + 1]",
+                        comments.midnight
+                    ),
                 )
             }
             Template::Dates { from, to } => (
-                format!("-- Месяц и число: 1231 это 31 декабря.\nlocal from, to = {}, {}", from.month * 100 + from.day, to.month * 100 + to.day),
+                format!("-- {}\nlocal from, to = {}, {}", comments.dates, from.month * 100 + from.day, to.month * 100 + to.day),
                 "local today = system.clock.month * 100 + system.clock.day\nif from <= to then\n  return today >= from and today <= to\nend\nreturn today >= from or today <= to"
                     .to_owned(),
             ),
@@ -117,7 +125,8 @@ impl Template {
             ),
             Template::Media { video: false, .. } => simple("return system.media.playback == \"playing\" and system.media.medium == \"sound\""),
             Template::Media { video: true, fullscreen } => simple(&format!(
-                "-- И на паузе тоже.\nreturn system.media.playback ~= \"none\" and system.media.medium == \"video\"{}",
+                "-- {}\nreturn system.media.playback ~= \"none\" and system.media.medium == \"video\"{}",
+                comments.paused,
                 if *fullscreen { " and system.media.fullscreen" } else { "" }
             )),
             Template::Drive => simple("return system.drive.present"),
@@ -125,11 +134,13 @@ impl Template {
     }
 }
 
-/// Only if the form would write the very same file.
+/// Only if the form would write the very same file, in either language.
 pub fn template_of(text: &str) -> Option<(String, Template)> {
-    let template: Template = serde_json::from_str(text.strip_prefix(ABOVE)?.lines().next()?).ok()?;
+    let comments = [en::FORM, ru::FORM].into_iter().find(|comments| text.lines().next().and_then(|line| line.strip_prefix("-- ")) == Some(comments.above))?;
+    let template: Template = serde_json::from_str(text.lines().nth(1)?.strip_prefix("-- ")?).ok()?;
+    template.check().ok()?;
     let name = unquoted(text.lines().find_map(|line| line.strip_prefix("trigger("))?.strip_suffix(", function()")?)?;
-    (template.lua(&name).ok()? == text).then_some((name, template))
+    (template.written(&name, &comments).ok()? == text).then_some((name, template))
 }
 
 /// As Lua writes text.
@@ -169,7 +180,7 @@ mod tests {
     use crate::{Apps, Battery, Clock, Facts, Media, Medium, Playback, RunningApp, Script};
 
     fn is_on(template: &Template, facts: &Facts, clock: Clock) -> bool {
-        Script::load(&template.lua("Проба").unwrap(), facts, &clock).unwrap().see(facts, &clock).unwrap()
+        Script::load(&template.lua("Trial").unwrap(), facts, &clock).unwrap().see(facts, &clock).unwrap()
     }
 
     fn at(hour: u32, minute: u32, weekday: u32) -> Clock {
@@ -182,7 +193,7 @@ mod tests {
 
     #[test]
     fn a_form_reads_only_what_it_wrote() {
-        let title = || "Имя \"в кавычках\"\n\\ и строкой".to_owned();
+        let title = || "A name \"in quotes\"\n\\ and a line".to_owned();
         let all = [
             Template::AppOpen { app: app("com.spotify.client"), title: title() },
             Template::AppClosed { app: app("a\"b"), title: title() },
@@ -198,12 +209,30 @@ mod tests {
             Template::Drive,
         ];
         for template in all {
-            for name in ["Просто", "С \"кавычками\", function()", "Две\nстроки\\n", "\") error(\"x"] {
+            for name in ["Simply", "With \"quotes\", function()", "Two\nlines\\n", "\") error(\"x"] {
                 let text = template.lua(name).unwrap();
                 assert_eq!(template_of(&text), Some((name.to_owned(), template.clone())), "{text}");
                 assert_eq!(Script::load(&text, &Facts::default(), &Clock::default()).unwrap().name(), name);
                 assert_eq!(template_of(&text.replacen("return", "return ", 1)), None);
                 assert_eq!(template_of(&format!("{text}\n")), None);
+            }
+        }
+    }
+
+    /// The files of 0.6.0 to 0.6.2 were all written in Russian, and the language can be changed at any time.
+    #[test]
+    fn a_form_reads_what_it_wrote_in_the_other_language() {
+        let all = [
+            Template::Time { from: 540, to: 1080, days: vec![1, 2] },
+            Template::Dates { from: Day { month: 12, day: 1 }, to: Day { month: 1, day: 10 } },
+            Template::Media { video: true, fullscreen: true },
+            Template::Drive,
+        ];
+        for template in all {
+            for comments in [en::FORM, ru::FORM] {
+                let text = template.written("Name", &comments).unwrap();
+                assert!(text.starts_with(&format!("-- {}\n-- {{", comments.above)));
+                assert_eq!(template_of(&text), Some(("Name".to_owned(), template.clone())), "{text}");
             }
         }
     }
@@ -259,7 +288,7 @@ mod tests {
 
     #[test]
     fn without_a_network_for_so_long() {
-        let text = Template::Offline { seconds: 60 }.lua("Нет сети").unwrap();
+        let text = Template::Offline { seconds: 60 }.lua("No network").unwrap();
         let facts = |online| Facts { online, ..Facts::default() };
         let mut script = Script::load(&text, &facts(true), &Clock::default()).unwrap();
         let mut on = |online, uptime| script.see(&facts(online), &Clock { uptime, ..Clock::default() }).unwrap();

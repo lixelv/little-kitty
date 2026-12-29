@@ -5,7 +5,7 @@ use serde::de::value::{Error, StrDeserializer};
 use serde::de::{DeserializeOwned, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::Style;
+use crate::{Style, say};
 
 /// Every id of the user's own begins so, and none of the app's.
 pub const OWN: &str = "my-";
@@ -56,7 +56,7 @@ impl TryFrom<String> for OwnId {
     fn try_from(text: String) -> Result<OwnId, String> {
         match text.strip_prefix(OWN) {
             Some(rest) if is_plain(rest) => Ok(OwnId(text)),
-            _ => Err(format!("«{text}» не подходит: нужно «{OWN}» и дальше до {LONGEST} строчных латинских букв, цифр и дефисов")),
+            _ => Err(say!(bad_id(&text, OWN, LONGEST))),
         }
     }
 }
@@ -137,7 +137,7 @@ impl Look {
 impl TryFrom<String> for Look {
     type Error = String;
     fn try_from(text: String) -> Result<Look, String> {
-        if is_plain(&text) { Ok(Look(text)) } else { Err(format!("вида «{text}» быть не может")) }
+        if is_plain(&text) { Ok(Look(text)) } else { Err(say!(bad_look(&text))) }
     }
 }
 

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{AccessoryRule, Event, Id, Look, MOST_TEXT, OwnFiles, OwnId, OwnThing, Template, TriggerId, template_of};
+use crate::{AccessoryRule, Event, Id, Look, MOST_TEXT, OwnFiles, OwnId, OwnThing, Template, TriggerId, say, template_of};
 
 pub const ENDING: &str = "kitty";
 /// In bytes: a thing and all its triggers.
@@ -83,7 +83,7 @@ impl Kitty {
             }
         }
         if own.len() > MOST_TRIGGERS {
-            return Err(format!("У вещи больше {MOST_TRIGGERS} своих триггеров: столько в один файл не поместится."));
+            return Err(say!(too_many_own_triggers(MOST_TRIGGERS)));
         }
         let kept = |id: &TriggerId| match id {
             Id::App(_) => true,
@@ -107,15 +107,15 @@ impl Kitty {
 
     pub fn parse(text: &str) -> Result<Kitty, String> {
         if text.len() > LONGEST {
-            return Err(format!("Файл больше {} МБ.", LONGEST / 1024 / 1024));
+            return Err(say!(kitty_too_long(LONGEST / 1024 / 1024)));
         }
-        let kitty: Kitty = serde_json::from_str(text).map_err(|error| format!("Это не файл котика: {error}"))?;
+        let kitty: Kitty = serde_json::from_str(text).map_err(|error| say!(kitty_broken(error)))?;
         if kitty.kitty != FORMAT {
-            return Err("Файл сделан в более новой версии LittleKitty.".to_owned());
+            return Err(say!(KITTY_TOO_NEW).to_owned());
         }
         kitty.thing.check()?;
         if kitty.triggers.len() > MOST_TRIGGERS || kitty.triggers.values().any(|text| text.len() > MOST_TEXT) {
-            return Err("Триггеры в файле слишком большие.".to_owned());
+            return Err(say!(KITTY_TRIGGERS_TOO_LONG).to_owned());
         }
         Ok(kitty)
     }
@@ -197,8 +197,8 @@ mod tests {
     use crate::own_files::tests::Home;
     use crate::{own_things, own_triggers};
 
-    const LAMP: &str = r##"{ "format": 1, "name": "Лампа", "parts": ["top"], "colors": {}, "looks": [{ "id": "usual", "name": "Обычный" }, { "id": "off", "name": "Погасла" }] }"##;
-    const EVENING: &str = r#"trigger("Вечер", function() cat.thing("my-lamp"):look("off") return true end) -- not my-lamp-2"#;
+    const LAMP: &str = r##"{ "format": 1, "name": "Lamp", "parts": ["top"], "colors": {}, "looks": [{ "id": "usual", "name": "Usual" }, { "id": "off", "name": "Out" }] }"##;
+    const EVENING: &str = r#"trigger("Evening", function() cat.thing("my-lamp"):look("off") return true end) -- not my-lamp-2"#;
 
     fn own(text: &str) -> OwnId {
         text.to_owned().try_into().unwrap()
@@ -209,7 +209,7 @@ mod tests {
         let home = Home::new();
         let triggers = own_triggers(home.0.clone());
         triggers.write(Some(own("my-evening")), "", EVENING).unwrap();
-        triggers.write(Some(own("my-other")), "", "trigger('Другой', function() return true end)").unwrap();
+        triggers.write(Some(own("my-other")), "", "trigger('Another', function() return true end)").unwrap();
         let rule: AccessoryRule = serde_json::from_str(
             r#"{ "id": "my-lamp", "parts": ["top"], "when": ["always", "winter", "my-evening", "my-gone"], "styles": { "winter": "off", "my-gone": "off" } }"#,
         )
@@ -222,8 +222,8 @@ mod tests {
         let kitty = Kitty::parse(&packed().to_text()).unwrap();
         assert_eq!(kitty, packed());
         let offer = kitty.offer();
-        assert_eq!((offer.thing.name.as_str(), offer.when), ("Лампа", vec![Event::Always, Event::Winter]));
-        assert_eq!(offer.triggers, [Offered { name: "Вечер".to_owned(), text: EVENING.to_owned(), foreign: false }]);
+        assert_eq!((offer.thing.name.as_str(), offer.when), ("Lamp", vec![Event::Always, Event::Winter]));
+        assert_eq!(offer.triggers, [Offered { name: "Evening".to_owned(), text: EVENING.to_owned(), foreign: false }]);
     }
 
     #[test]
@@ -231,7 +231,7 @@ mod tests {
         let mut kitty = packed();
         kitty.system = "another".to_owned();
         assert!(!kitty.offer().triggers[0].foreign);
-        *kitty.triggers.get_mut(&own("my-evening")).unwrap() = Template::AppOpen { app: "com.spotify.client".to_owned(), title: "Spotify".to_owned() }.lua("Музыка").unwrap();
+        *kitty.triggers.get_mut(&own("my-evening")).unwrap() = Template::AppOpen { app: "com.spotify.client".to_owned(), title: "Spotify".to_owned() }.lua("Music").unwrap();
         assert!(kitty.offer().triggers[0].foreign);
     }
 
@@ -249,9 +249,9 @@ mod tests {
         // Another evening is there, and a lamp.
         triggers.write(Some(own("my-evening")), "", "-- mine").unwrap();
         let second = packed().unpack(&things, &triggers).unwrap();
-        assert_eq!((second.id.to_string(), second.when[1].to_string()), ("my-lampa".to_owned(), "my-evening-2".to_owned()));
+        assert_eq!((second.id.to_string(), second.when[1].to_string()), ("my-lamp-2".to_owned(), "my-evening-2".to_owned()));
         assert_eq!(triggers.read(&own("my-evening")).unwrap(), "-- mine");
-        assert_eq!(triggers.read(&own("my-evening-2")).unwrap(), EVENING.replacen("my-lamp", "my-lampa", 1));
+        assert_eq!(triggers.read(&own("my-evening-2")).unwrap(), EVENING.replacen("my-lamp", "my-lamp-2", 1));
         assert_eq!(things.list().len(), 2);
     }
 

@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, template_of};
+use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, say, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
@@ -112,7 +112,7 @@ pub fn restore_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
 #[tauri::command(async)]
 pub fn export_thing(app: AppHandle, core: State<'_, Core>, id: OwnId) -> Result<PathBuf, String> {
     let things = lock(&core.things).things();
-    let thing = things.get(&id).ok_or("Такой вещи нет.")?;
+    let thing = things.get(&id).ok_or(say!(NO_SUCH_THING))?;
     let config = core.config();
     let kitty = Kitty::pack(&id, thing, config.accessories.iter().find(|rule| rule.id == cat_core::Id::Own(id.clone())), &core.triggers)?;
     let folder = app.path().download_dir().map_err(|error| error.to_string())?;

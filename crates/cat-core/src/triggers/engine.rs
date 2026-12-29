@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use super::{Apps, Clock, DEFAULTS, Facts, Order, Script};
 use crate::own_files::Stamp;
-use crate::{Event, OwnFiles, OwnId, TriggerId};
+use crate::{Event, Lang, OwnFiles, OwnId, TriggerId, say};
 
 /// Of the user's own.
 pub const MOST_TRIGGERS: usize = 100;
@@ -33,6 +33,8 @@ pub struct Question {
     pub off: BTreeSet<OwnId>,
     /// The things there are.
     pub things: BTreeMap<String, Can>,
+    /// What is wrong with a script is said in it.
+    pub lang: Lang,
 }
 
 /// A trigger as the settings show it. The same as `Trigger` in src/rules.ts.
@@ -120,13 +122,14 @@ struct Triggers {
     ask_apps: Box<dyn Fn() -> Apps>,
     /// Those that are open, and when that was. None while no trigger wants to know.
     apps: Option<(f64, Apps)>,
+    lang: Lang,
 }
 
 impl Triggers {
     fn new(files: OwnFiles, supported: &[Event], ask_apps: Box<dyn Fn() -> Apps>) -> Triggers {
         let line = |(event, text): &(Event, &str)| Line::new((*event).into(), (*text).to_owned(), (None, 0));
         let lines = DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect();
-        Triggers { files, lines, told: BTreeMap::new(), played: 0, ask_apps, apps: None }
+        Triggers { files, lines, told: BTreeMap::new(), played: 0, ask_apps, apps: None, lang: crate::lang() }
     }
 
     fn serve(mut self, asked: &Receiver<Question>, clock: &dyn Fn() -> Clock, tell: &dyn Fn(Outcome)) {
@@ -157,6 +160,10 @@ impl Triggers {
     }
 
     fn see(&mut self, question: &Question, clock: &Clock) -> Outcome {
+        // What is wrong is said anew. Those of the app have no errors.
+        if std::mem::replace(&mut self.lang, question.lang) != question.lang {
+            self.lines.retain(|line| line.error.is_none());
+        }
         self.read_folder();
         for line in &mut self.lines {
             let enabled = !matches!(&line.id, TriggerId::Own(id) if question.off.contains(id));
@@ -234,15 +241,15 @@ impl Triggers {
             said.extend(what.map(|what| (by.clone(), what)));
         }
         let Some(can) = things.get(order.thing()) else {
-            return Err(format!("вещи «{}» нет", order.thing()));
+            return Err(say!(no_thing(order.thing())));
         };
         let told = self.told.entry(order.thing().to_owned()).or_default();
         match order {
-            Order::Look { look: Some(look), thing } if !can.looks.contains(&look) => return Err(format!("у вещи «{thing}» нет вида «{look}»")),
+            Order::Look { look: Some(look), thing } if !can.looks.contains(&look) => return Err(say!(thing_without_look(&thing, &look))),
             Order::Look { look, .. } => say(&mut told.look, by, look),
-            Order::Fill { thing, .. } if !can.fills => return Err(format!("вещь «{thing}» не наполняется")),
+            Order::Fill { thing, .. } if !can.fills => return Err(say!(thing_does_not_fill(&thing))),
             Order::Fill { share, .. } => say(&mut told.fill, by, Some(share)),
-            Order::Play { play, thing } if !can.plays.contains(&play) => return Err(format!("у вещи «{thing}» нет движения «{play}»")),
+            Order::Play { play, thing } if !can.plays.contains(&play) => return Err(say!(thing_without_move(&thing, &play))),
             Order::Play { play, .. } => {
                 self.played += 1;
                 told.play = Some((play, self.played));
@@ -296,7 +303,7 @@ impl Line {
             let script = self.script.as_mut().ok_or("")?;
             Ok::<_, String>((script.see(facts, clock)?, script.orders()))
         }));
-        match seen.unwrap_or_else(|_| Err("Скрипт сломался.".to_owned())) {
+        match seen.unwrap_or_else(|_| Err(say!(SCRIPT_BROKE).to_owned())) {
             Ok((on, orders)) => {
                 self.on = on;
                 orders
@@ -362,7 +369,7 @@ mod tests {
         outcome.triggers.iter().find(|trigger| trigger.id.to_string() == id).unwrap()
     }
 
-    const YES: &str = "trigger('Да', function() return true end)";
+    const YES: &str = "trigger('Yes', function() return true end)";
 
     #[test]
     fn files_come_change_break_and_go() {
@@ -371,27 +378,42 @@ mod tests {
         let ask = question();
         assert_eq!(on(&triggers.see(&ask, &at(0.))), ["always"]);
         write(&home, "my-b", YES);
-        write(&home, "my-a", "trigger('Нет', function() return false end)");
+        write(&home, "my-a", "trigger('No', function() return false end)");
         write(&home, "Other name", "nonsense");
         let outcome = triggers.see(&ask, &at(1.));
         assert_eq!(on(&outcome), ["always", "my-b"]);
-        assert_eq!(outcome.triggers.iter().map(|trigger| trigger.name.as_str()).collect::<Vec<_>>(), ["Всегда", "Нет сети", "Нет", "Да"]);
-        write(&home, "my-a", "trigger('Уже да', function() return true end) -- longer");
+        assert_eq!(outcome.triggers.iter().map(|trigger| trigger.name.as_str()).collect::<Vec<_>>(), ["Always", "No network", "No", "Yes"]);
+        write(&home, "my-a", "trigger('Yes by now', function() return true end) -- longer");
         assert_eq!(on(&triggers.see(&ask, &at(2.))), ["always", "my-a", "my-b"]);
-        write(&home, "my-a", "trigger('Уже да',");
+        write(&home, "my-a", "trigger('Yes by now',");
         let outcome = triggers.see(&ask, &at(3.));
         assert_eq!(on(&outcome), ["always", "my-b"]);
-        assert!(view(&outcome, "my-a").error.as_ref().unwrap().starts_with("Строка 1"));
+        assert!(view(&outcome, "my-a").error.as_ref().unwrap().starts_with("Line 1"));
         fs::remove_file(home.0.join("my-a.lua")).unwrap();
         assert_eq!(triggers.see(&ask, &at(4.)).triggers.len(), 3);
         write(&home, "my-long", &"-".repeat(MOST_TEXT + 1));
-        assert!(view(&triggers.see(&ask, &at(5.)), "my-long").error.as_ref().unwrap().contains("64 КБ"));
+        assert!(view(&triggers.see(&ask, &at(5.)), "my-long").error.as_ref().unwrap().contains("64 KB"));
+    }
+
+    #[test]
+    fn in_another_language_what_is_wrong_is_read_again() {
+        let home = Home::new();
+        write(&home, "my-a", "trigger('Broken',");
+        write(&home, "my-b", "local n = 0 trigger('Counts', function() n = n + 1 return n > 1 end)");
+        let mut triggers = triggers(&home);
+        triggers.see(&question(), &at(0.));
+        let before = triggers.lines.iter().map(|line| line.id.to_string()).collect::<Vec<_>>();
+        let outcome = triggers.see(&Question { lang: Lang::Ru, ..question() }, &at(1.));
+        assert_eq!(triggers.lines.iter().map(|line| line.id.to_string()).collect::<Vec<_>>().len(), before.len());
+        assert!(view(&outcome, "my-a").error.is_some());
+        // One that works has not begun anew.
+        assert_eq!(on(&outcome), ["always", "my-b"]);
     }
 
     #[test]
     fn switched_off_it_is_quiet_and_on_again_it_starts_anew() {
         let home = Home::new();
-        write(&home, "my-a", "local n = 0 cat.thing('my-lamp'):look('off') trigger('Раз', function() n = n + 1 if n > 2 then error('хватит') end return true end)");
+        write(&home, "my-a", "local n = 0 cat.thing('my-lamp'):look('off') trigger('Once', function() n = n + 1 if n > 2 then error('enough') end return true end)");
         let mut triggers = triggers(&home);
         let ask = question();
         let off = Question { off: [OwnId::try_from("my-a".to_owned()).unwrap()].into(), ..question() };
@@ -400,7 +422,7 @@ mod tests {
         // An error stays, and nothing of what it ordered does.
         for t in [2., 3.] {
             let outcome = triggers.see(&ask, &at(t));
-            assert!(view(&outcome, "my-a").error.as_ref().unwrap().contains("хватит") && outcome.orders.is_empty());
+            assert!(view(&outcome, "my-a").error.as_ref().unwrap().contains("enough") && outcome.orders.is_empty());
         }
         let outcome = triggers.see(&off, &at(4.));
         assert!(!view(&outcome, "my-a").enabled && view(&outcome, "my-a").error.is_none() && outcome.orders.is_empty());
@@ -422,7 +444,7 @@ mod tests {
         let outcome = triggers.see(&ask, &at(2.));
         assert_eq!(outcome.orders["my-lamp"], Orders { look: Some("on".to_owned()), fill: Some(0.5), play: Some(("blink".to_owned(), 1)) });
         assert_eq!(outcome.orders.len(), 1);
-        assert_eq!(view(&outcome, "my-c").said, ["у вещи «bow» нет вида «red»", "вещи «hat» нет"]);
+        assert_eq!(view(&outcome, "my-c").said, ["the thing “bow” has no look “red”", "there is no thing “hat”"]);
         // Without the last one the one before it counts again.
         fs::remove_file(home.0.join("my-b.lua")).unwrap();
         assert_eq!(look(&triggers.see(&ask, &at(3.))).as_deref(), Some("off"));
@@ -476,11 +498,11 @@ mod tests {
         let (mut triggers, _, asked) = with_apps(&home, &["music"]);
         let ask = question();
         // Nothing of the app's own, nor a form about something else.
-        write(&home, "my-a", &Template::Time { from: 0, to: 60, days: vec![1] }.lua("Ночь").unwrap());
+        write(&home, "my-a", &Template::Time { from: 0, to: 60, days: vec![1] }.lua("Night").unwrap());
         triggers.see(&ask, &at(0.));
         assert_eq!(asked.get(), 0);
         let off = |id: &str| Question { off: [OwnId::try_from(id.to_owned()).unwrap()].into(), ..question() };
-        write(&home, "my-b", &Template::AppOpen { app: "music".to_owned(), title: "Музыка".to_owned() }.lua("Музыка").unwrap());
+        write(&home, "my-b", &Template::AppOpen { app: "music".to_owned(), title: "Music".to_owned() }.lua("Music").unwrap());
         triggers.see(&off("my-b"), &at(1.));
         assert_eq!(asked.get(), 0);
         // The first time it runs it already knows.
@@ -504,7 +526,7 @@ mod tests {
         let home = Home::new();
         let (mut triggers, open, _) = with_apps(&home, &["music", "mail"]);
         let ask = question();
-        let hears = "for _, what in ipairs({ 'app.opened', 'app.closed' }) do on(what, function(id) print(what, id) end) end trigger('Слышит', function() return system.apps.front == 'music' end)";
+        let hears = "for _, what in ipairs({ 'app.opened', 'app.closed' }) do on(what, function(id) print(what, id) end) end trigger('Hears', function() return system.apps.front == 'music' end)";
         triggers.see(&ask, &at(0.));
         write(&home, "my-a", hears);
         for t in [1., 2.] {

@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Clock, Event, InputEvent, Player, Sensors, Shows, Signal, Source};
+use windows::Win32::Globalization::GetUserDefaultUILanguage;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 pub use clipboard::{drag_file, drag_out};
@@ -50,6 +51,13 @@ impl Sensors for WinSensors {
             Event::Offline,
             Event::Drive,
         ]
+    }
+
+    fn language(&self) -> String {
+        // The lower ten bits are the language without the country.
+        const RUSSIAN: u16 = 0x19;
+        let id = unsafe { GetUserDefaultUILanguage() };
+        if id & 0x3ff == RUSSIAN { "ru" } else { "en" }.to_owned()
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {

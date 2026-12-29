@@ -1,3 +1,3 @@
-trigger("Всегда", function()
+trigger("Always", function()
   return true
 end)

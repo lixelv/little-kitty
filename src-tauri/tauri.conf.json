@@ -22,7 +22,10 @@
     "targets": ["app"],
     "category": "Entertainment",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "fileAssociations": [{ "ext": ["kitty"], "name": "LittleKitty", "description": "Вещь для котика", "role": "Viewer", "mimeType": "application/x-littlekitty" }],
-    "macOS": { "minimumSystemVersion": "14.2" }
+    "fileAssociations": [{ "ext": ["kitty"], "name": "LittleKitty", "description": "Thing for the cat", "role": "Viewer", "mimeType": "application/x-littlekitty" }],
+    "macOS": {
+      "minimumSystemVersion": "14.2",
+      "files": { "Resources/en.lproj/InfoPlist.strings": "lproj/en.strings", "Resources/ru.lproj/InfoPlist.strings": "lproj/ru.strings" }
+    }
   }
 }

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::{fs, thread};
 
-use cat_core::Retry;
+use cat_core::{Retry, say};
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -64,7 +64,7 @@ pub fn look(current: &str) -> Result<Option<String>, String> {
     let nowhere = if cfg!(windows) { "NUL" } else { "/dev/null" };
     let address = run(curl().args(["--max-time", "30", "--output", nowhere, "--write-out", "%{redirect_url}"]).arg(format!("{RELEASES}/latest")))?;
     if !address.starts_with(RELEASES) {
-        return Err(format!("Ответ не от GitHub: {address}"));
+        return Err(say!(not_github(&address)));
     }
     Ok(cat_core::newer(&address, current))
 }
@@ -89,7 +89,7 @@ pub fn install(app: &AppHandle, version: &str) -> Result<(), String> {
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let file = folder.join(FILE);
     let done = run(curl().args(["--location", "--proto-redir", "=https", "--max-time", "900", "--output"]).arg(&file).arg(format!("{RELEASES}/download/v{version}/{FILE}")))
-        .map_err(|e| format!("Не скачалось: {e}"))
+        .map_err(|e| say!(not_downloaded(&e)))
         .and_then(|_| replace(&file, version));
     // On Windows the installer is still running from there.
     if done.is_err() || cfg!(target_os = "macos") {
@@ -109,7 +109,7 @@ fn replace(file: &Path, _version: &str) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 fn replace(file: &Path, version: &str) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let bundle = exe.ancestors().nth(3).filter(|path| path.extension().is_some_and(|e| e == "app")).ok_or("Котик запущен не из приложения")?;
+    let bundle = exe.ancestors().nth(3).filter(|path| path.extension().is_some_and(|e| e == "app")).ok_or(say!(NOT_AN_APP))?;
     swap(bundle, file, version)?;
     // Once this one has quit.
     Command::new("/bin/sh").args(["-c", "sleep 1; exec /usr/bin/open \"$0\""]).arg(bundle).spawn().map(drop).map_err(|e| e.to_string())
@@ -120,7 +120,7 @@ fn replace(file: &Path, version: &str) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 fn swap(bundle: &Path, dmg: &Path, version: &str) -> Result<(), String> {
     let signed = run(Command::new("/usr/bin/codesign").args(["--display", "--requirements", "-"]).arg(bundle))?;
-    let requirement = signed.lines().find_map(|line| line.strip_prefix("designated => ")).ok_or("У этой сборки временная подпись, новую версию не с чем сверить")?;
+    let requirement = signed.lines().find_map(|line| line.strip_prefix("designated => ")).ok_or(say!(AD_HOC))?;
 
     let beside = |name: &str| -> PathBuf { bundle.with_file_name(name) };
     let (new, old) = (beside(".LittleKitty-new.app"), beside(".LittleKitty-old.app"));
@@ -133,13 +133,12 @@ fn swap(bundle: &Path, dmg: &Path, version: &str) -> Result<(), String> {
     let _ = run(Command::new("/usr/bin/hdiutil").args(["detach", "-force"]).arg(&mount));
 
     let put = || -> Result<(), String> {
-        copied.map_err(|e| format!("Не получилось записать рядом с приложением: {e}"))?;
+        copied.map_err(|e| say!(not_written(&e)))?;
         // The copy is checked, not the image: this is what will be started.
-        run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(format!("-R={requirement}")).arg(&new))
-            .map_err(|e| format!("Подпись новой версии не та: {e}"))?;
+        run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(format!("-R={requirement}")).arg(&new)).map_err(|e| say!(wrong_signature(&e)))?;
         let inside = run(Command::new("/usr/bin/plutil").args(["-extract", "CFBundleShortVersionString", "raw", "-o", "-"]).arg(new.join("Contents/Info.plist")))?;
         if inside != version {
-            return Err(format!("В файле версия {inside}, а не {version}"));
+            return Err(say!(wrong_version(&inside, version)));
         }
         fs::rename(bundle, &old).map_err(|e| e.to_string())?;
         fs::rename(&new, bundle).map_err(|e| {
@@ -197,7 +196,7 @@ mod tests {
         let mark = bundle.join("mark");
         fs::write(&mark, "").unwrap();
 
-        assert!(swap(&bundle, &image, "99.0.0").unwrap_err().contains("версия"));
+        assert!(swap(&bundle, &image, "99.0.0").unwrap_err().contains("has version"));
         assert!(mark.exists() && left() == 0);
 
         swap(&bundle, &image, &version).unwrap();
@@ -206,7 +205,7 @@ mod tests {
         // Signed by nobody: there is nothing to compare with.
         run(Command::new("/usr/bin/codesign").args(["--force", "--sign", "-"]).arg(&bundle)).unwrap();
         fs::write(&mark, "").unwrap();
-        assert!(swap(&bundle, &image, &version).unwrap_err().contains("подпись"));
+        assert!(swap(&bundle, &image, &version).unwrap_err().contains("temporary signature"));
         assert!(mark.exists() && left() == 0);
 
         // Someone else's app in the image.
@@ -217,7 +216,7 @@ mod tests {
         run(Command::new("/usr/bin/hdiutil").args(["create", "-srcfolder"]).arg(&source).arg(&foreign)).unwrap();
         fs::remove_dir_all(&bundle).unwrap();
         run(Command::new("/usr/bin/ditto").arg(&app).arg(&bundle)).unwrap();
-        assert!(swap(&bundle, &foreign, &version).unwrap_err().contains("Подпись"));
+        assert!(swap(&bundle, &foreign, &version).unwrap_err().contains("different signature"));
         assert!(bundle.exists() && left() == 0);
         fs::remove_dir_all(folder).unwrap();
     }

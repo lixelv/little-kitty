@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 use std::{fs, io};
 
-use crate::OwnId;
 use crate::store::write_whole;
+use crate::{OwnId, say};
 
 /// When a file was written, and how long it is.
 pub type Stamp = (Option<SystemTime>, u64);
@@ -52,7 +52,7 @@ impl OwnFiles {
     }
 
     fn too_long(&self) -> String {
-        format!("Файл больше {} КБ.", self.longest / 1024)
+        say!(too_long(self.longest as u64 / 1024))
     }
 
     /// Writes over the one with this id, or a new one named after `name`.
@@ -64,7 +64,7 @@ impl OwnFiles {
         let known = |id: &OwnId| there.iter().any(|(other, _)| other == id);
         let id = id.unwrap_or_else(|| OwnId::from_name(name, |id| known(id) || self.path(id).exists()));
         if !known(&id) && there.len() >= self.most {
-            return Err(format!("Больше {} нельзя: сначала удали что-нибудь.", self.most));
+            return Err(say!(too_many_files(self.most)));
         }
         write_whole(&self.path(&id), text).map_err(|error| in_words(&error))?;
         Ok(id)
@@ -104,7 +104,7 @@ impl OwnFiles {
     pub fn keep(&self, id: &OwnId) -> Result<(), String> {
         match fs::read(self.path(id)) {
             Ok(_) if fs::create_dir_all(self.kept().folder).and_then(|()| fs::copy(self.path(id), self.kept().path(id))).is_ok() => Ok(()),
-            Ok(_) => Err("Не получилось сохранить прежнюю версию.".to_owned()),
+            Ok(_) => Err(say!(NOT_KEPT).to_owned()),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(in_words(&error)),
         }
@@ -115,7 +115,7 @@ impl OwnFiles {
         let before = self.kept().read(id)?;
         let there = self.path(id).exists();
         if !there && self.list().len() >= self.most {
-            return Err(format!("Больше {} нельзя: сначала удали что-нибудь.", self.most));
+            return Err(say!(too_many_files(self.most)));
         }
         self.keep(id)?;
         write_whole(&self.path(id), &before).map_err(|error| in_words(&error))?;
@@ -128,8 +128,8 @@ impl OwnFiles {
 
 fn in_words(error: &io::Error) -> String {
     match error.kind() {
-        io::ErrorKind::NotFound => "Такого файла нет.".to_owned(),
-        io::ErrorKind::InvalidData => "Это не текст в UTF-8.".to_owned(),
+        io::ErrorKind::NotFound => say!(NO_SUCH_FILE).to_owned(),
+        io::ErrorKind::InvalidData => say!(NOT_UTF8).to_owned(),
         _ => error.to_string(),
     }
 }
@@ -169,16 +169,16 @@ pub(crate) mod tests {
         let home = Home::new();
         let files = files(&home.0);
         assert!(files.list().is_empty());
-        let first = files.write(None, "Лампа", "one").unwrap();
-        let second = files.write(None, "лампа", "two").unwrap();
-        assert_eq!([first.as_str(), second.as_str()], ["my-lampa", "my-lampa-2"]);
-        assert_eq!(files.write(Some(first.clone()), "Другое", "three").unwrap(), first);
+        let first = files.write(None, "Lamp", "one").unwrap();
+        let second = files.write(None, "lamp", "two").unwrap();
+        assert_eq!([first.as_str(), second.as_str()], ["my-lamp", "my-lamp-2"]);
+        assert_eq!(files.write(Some(first.clone()), "Another", "three").unwrap(), first);
         assert_eq!((files.read(&first).unwrap(), files.read(&second).unwrap()), ("three".to_owned(), "two".to_owned()));
         files.write(None, "x", "").unwrap();
-        assert!(files.write(None, "y", "").unwrap_err().contains("Больше 3"));
+        assert!(files.write(None, "y", "").unwrap_err().contains("more than 3"));
         files.delete(&first).unwrap();
         files.delete(&first).unwrap();
-        assert!(files.read(&first).unwrap_err().contains("нет"));
+        assert!(files.read(&first).unwrap_err().contains("no such file"));
         assert_eq!(files.list().len(), 2);
         assert!(files.write(None, "z", "longer than ten").is_err());
     }
@@ -198,13 +198,13 @@ pub(crate) mod tests {
         assert_eq!(files.read(&id).unwrap(), "two");
         files.delete(&id).unwrap();
         assert_eq!((files.list().len(), files.can_restore()), (0, vec![id.clone()]));
-        let named = |known: bool| files.names_to_restore(|text| known.then(|| format!("«{text}»")));
-        assert_eq!((named(true), named(false)), (BTreeMap::from([(id.clone(), "«two»".to_owned())]), BTreeMap::from([(id.clone(), id.to_string())])));
+        let named = |known: bool| files.names_to_restore(|text| known.then(|| format!("<{text}>")));
+        assert_eq!((named(true), named(false)), (BTreeMap::from([(id.clone(), "<two>".to_owned())]), BTreeMap::from([(id.clone(), id.to_string())])));
         // What is taken away for good does not push it out.
         let empty = files.write(None, "x", "").unwrap();
         assert_eq!(empty, id);
         files.erase(&empty);
-        assert_eq!(named(true)[&id], "«two»");
+        assert_eq!(named(true)[&id], "<two>");
         files.restore(&id).unwrap();
         assert_eq!((files.read(&id).unwrap(), files.can_restore().len()), ("two".to_owned(), 0));
     }

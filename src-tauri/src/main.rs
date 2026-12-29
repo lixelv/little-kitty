@@ -17,7 +17,7 @@ mod state;
 mod tray;
 mod update;
 
-use cat_core::{ConfigStore, Engine, ProgressStore, Sensors, ThingStore, own_things, own_triggers};
+use cat_core::{ConfigStore, Engine, Lang, ProgressStore, Sensors, ThingStore, own_things, own_triggers, set_lang};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 /// A file that has come before the app was ready.
@@ -100,15 +100,13 @@ fn main() {
             let folder = app.path().app_data_dir()?;
             let handle = app.handle().clone();
             let triggers = own_triggers(folder.join("triggers"));
+            let config = ConfigStore::open(folder.join("config.json"));
+            let system = Lang::of(&state::SENSORS.language());
+            // Before anything has something to say.
+            set_lang(config.config().language.or(system));
             let engine =
                 Engine::start(triggers.clone(), state::SENSORS.supported(), || state::SENSORS.now(), || state::SENSORS.apps(), move |outcome| state::answer(&handle, outcome));
-            app.manage(state::Core::new(
-                ConfigStore::open(folder.join("config.json")),
-                ProgressStore::open(folder.join("progress.json")),
-                engine,
-                triggers,
-                ThingStore::new(own_things(folder.join("things"))),
-            ));
+            app.manage(state::Core::new(system, config, ProgressStore::open(folder.join("progress.json")), engine, triggers, ThingStore::new(own_things(folder.join("things")))));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");

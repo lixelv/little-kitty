@@ -175,7 +175,7 @@ mod tests {
         assert_eq!(kind(&[&["public.tiff"]]), ClipKind::Image);
         let file: &[&[&str]] = &[&["public.file-url", "public.utf8-plain-text"]];
         assert_eq!(named(file, Some("a.JPG")), ClipKind::Image);
-        assert_eq!(named(file, Some("Снимок экрана.png")), ClipKind::Image);
+        assert_eq!(named(file, Some("Screenshot.png")), ClipKind::Image);
         assert_eq!(named(file, Some("a.pdf")), ClipKind::File);
         assert_eq!(named(file, Some("png")), ClipKind::File);
         assert_eq!(kind(&[&["public.file-url"], &["public.file-url"]]), ClipKind::Files);

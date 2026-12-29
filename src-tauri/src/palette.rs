@@ -172,8 +172,8 @@ mod tests {
 
     #[test]
     fn a_name_leads_nowhere_else() {
-        assert!(is_name("Котик Взрыв мозга.gif") && is_name("Котик Класс.webp"));
-        for name in ["../Котик.gif", "a/b.gif", "a\\b.gif", "C:x.gif", "Котик", "Котик.app", ".gif", ""] {
+        assert!(is_name("Kitty Mind blown.gif") && is_name("Котик Класс.webp"));
+        for name in ["../Kitty.gif", "a/b.gif", "a\\b.gif", "C:x.gif", "Kitty", "Kitty.app", ".gif", ""] {
             assert!(!is_name(name), "{name}");
         }
     }

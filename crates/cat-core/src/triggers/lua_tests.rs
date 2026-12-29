@@ -22,24 +22,24 @@ fn app(id: &str) -> RunningApp {
 
 #[test]
 fn a_trigger_says_whether_it_is_on_and_remembers() {
-    let mut script = load("local n = 0\ntrigger('Каждый второй', function() n = n + 1 return n % 2 == 0 end)").unwrap();
-    assert_eq!(script.name(), "Каждый второй");
+    let mut script = load("local n = 0\ntrigger('Every second one', function() n = n + 1 return n % 2 == 0 end)").unwrap();
+    assert_eq!(script.name(), "Every second one");
     let facts = Facts::default();
     assert_eq!([1., 2., 3., 4.].map(|t| script.see(&facts, &at(t)).unwrap()), [false, true, false, true]);
     // `system.battery and system.battery.level < 0.2` without a battery.
     assert_eq!(ask("return system.battery and system.battery.level < 0.2", &facts), Ok(false));
-    assert!(ask("return 5", &facts).unwrap_err().contains("true или false"));
+    assert!(ask("return 5", &facts).unwrap_err().contains("true or false"));
 }
 
 #[test]
 fn a_file_has_one_trigger() {
     let one = "trigger('a', function() return true end)\n";
-    assert!(load("").unwrap_err().contains("нет вызова trigger"));
-    assert!(load(&one.repeat(2)).unwrap_err().contains("один раз"));
+    assert!(load("").unwrap_err().contains("does not call trigger"));
+    assert!(load(&one.repeat(2)).unwrap_err().contains("only once"));
     assert!(load("trigger('  ', function() end)").is_err());
     let mut late = load("trigger('a', function() trigger('b', function() end) end)").unwrap();
-    assert!(late.see(&Facts::default(), &at(1.)).unwrap_err().contains("один раз"));
-    assert!(load(&format!("{one}--{}", "a".repeat(MOST_TEXT))).unwrap_err().contains("64 КБ"));
+    assert!(late.see(&Facts::default(), &at(1.)).unwrap_err().contains("only once"));
+    assert!(load(&format!("{one}--{}", "a".repeat(MOST_TEXT))).unwrap_err().contains("64 KB"));
 }
 
 #[test]
@@ -168,9 +168,9 @@ fn whatever_never_ends_is_stopped() {
             let mut script = load(&text);
             if waits {
                 let error = script.as_mut().unwrap().see(&Facts { online: false, ..Facts::default() }, &at(1.)).unwrap_err();
-                assert!(error.contains("50 мс"), "{error}: {text}");
+                assert!(error.contains("50 ms"), "{error}: {text}");
             } else {
-                assert!(script.is_err_and(|error| error.contains("50 мс")), "{text}");
+                assert!(script.is_err_and(|error| error.contains("50 ms")), "{text}");
             }
             // A second in the app. Not optimised and on a busy machine of GitHub's it has taken four.
             assert!(start.elapsed() < Duration::from_secs(20), "{:?}: {text}", start.elapsed());
@@ -187,7 +187,7 @@ fn memory_has_an_end() {
         "local t = {} for i = 1, 1e9 do t[i] = i end",
     ] {
         let error = ask(body, &Facts::default()).unwrap_err();
-        assert!(error.contains("памяти") || error.contains("длинная") || error.contains("50 мс"), "{error}: {body}");
+        assert!(error.contains("memory") || error.contains("too long") || error.contains("50 ms"), "{error}: {body}");
     }
 }
 
@@ -230,15 +230,15 @@ fn nothing_outside_can_be_reached() {
 
 #[test]
 fn a_mistake_is_told_with_its_line() {
-    assert!(load("trigger('a', function()\n  return ture +\nend)").unwrap_err().starts_with("Строка 3: "));
+    assert!(load("trigger('a', function()\n  return ture +\nend)").unwrap_err().starts_with("Line 3: "));
     let mut script = load("trigger('a', function()\n  return system.nothing.here\nend)").unwrap();
     let error = script.see(&Facts::default(), &at(1.)).unwrap_err();
-    assert!(error.starts_with("Строка 2: ") && !error.contains("traceback"), "{error}");
+    assert!(error.starts_with("Line 2: ") && !error.contains("traceback"), "{error}");
 }
 
 #[test]
 fn what_it_prints_is_short() {
-    let mut script = load("trigger('a', function() for i = 1, 30 do print(i, ('ы'):rep(500)) end end)").unwrap();
+    let mut script = load("trigger('a', function() for i = 1, 30 do print(i, ('я'):rep(500)) end end)").unwrap();
     script.see(&Facts::default(), &at(1.)).unwrap();
     let said = script.said();
     assert_eq!((said.len(), said[0].chars().count()), (20, 200));

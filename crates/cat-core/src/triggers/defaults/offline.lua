@@ -1,4 +1,4 @@
--- Ещё управляет значком Wi‑Fi: гасит его, а когда сеть вернулась, зажигает зелёным и только потом отпускает.
+-- It also runs the Wi‑Fi sign: puts it out, and when the network is back lights it green before letting it go.
 local sign = cat.thing("wifi")
 local green = false
 
@@ -24,6 +24,6 @@ if not system.network.online then
   out()
 end
 
-trigger("Нет сети", function()
+trigger("No network", function()
   return green or not system.network.online
 end)

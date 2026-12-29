@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use mlua::{Error, Function, HookTriggers, Lua, LuaOptions, StdLib, Table, Value, VmState};
 
 use super::facts::{Clock, Facts, News};
+use crate::say;
 
 /// As long as a file may be.
 pub const MOST_TEXT: usize = 64 * 1024;
@@ -92,7 +93,7 @@ fn fail<T>(what: impl Into<String>) -> mlua::Result<T> {
 /// In the user's words, with the line if there is one.
 fn explain(error: &Error) -> String {
     let text = match error {
-        Error::MemoryError(_) => return "Скрипту не хватило памяти: можно не больше 4 МБ.".to_owned(),
+        Error::MemoryError(_) => return say!(OUT_OF_MEMORY).to_owned(),
         Error::CallbackError { cause, .. } => return explain(cause),
         Error::SyntaxError { message, .. } => message.clone(),
         Error::RuntimeError(message) => message.clone(),
@@ -101,7 +102,7 @@ fn explain(error: &Error) -> String {
     let text = text.split("\nstack traceback:").next().unwrap_or(&text).trim();
     let text = text.strip_prefix("runtime error: ").unwrap_or(text);
     match text.strip_prefix(CHUNK).and_then(|rest| rest.strip_prefix(':')).and_then(|rest| rest.split_once(": ")) {
-        Some((line, what)) => format!("Строка {line}: {what}"),
+        Some((line, what)) => say!(at_line(line, what)),
         None => text.to_owned(),
     }
 }
@@ -110,7 +111,7 @@ impl Script {
     /// Reads the file and runs it once: it must call `trigger` exactly once.
     pub fn load(text: &str, facts: &Facts, clock: &Clock) -> Result<Script, String> {
         if text.len() > MOST_TEXT {
-            return Err("Файл больше 64 КБ.".to_owned());
+            return Err(say!(SCRIPT_TOO_LONG).to_owned());
         }
         let shared: Ours = Rc::default();
         let (started, steps) = (Rc::new(Cell::new(Instant::now())), Rc::new(Cell::new(0)));
@@ -126,7 +127,7 @@ impl Script {
             shared.trigger.take()
         };
         let Some((name, run)) = trigger else {
-            return Err("В файле нет вызова trigger(название, функция).".to_owned());
+            return Err(say!(NO_TRIGGER).to_owned());
         };
         Ok(Script { lua, shared, name, run, started, steps })
     }
@@ -162,7 +163,7 @@ impl Script {
         match self.call(&self.run, None)? {
             Value::Boolean(on) => Ok(on),
             Value::Nil => Ok(false),
-            other => fail(format!("функция триггера должна вернуть true или false, а вернула {}", other.type_name())),
+            other => fail(say!(not_a_boolean(other.type_name()))),
         }
     }
 
@@ -226,7 +227,7 @@ fn open(shared: &Ours, started: &Rc<Cell<Instant>>, steps: &Rc<Cell<u32>>) -> ml
                 return lua.create_string("");
             }
             if (text.len() + between.len()).saturating_mul(times) > MEMORY {
-                return fail("получится слишком длинная строка");
+                return fail(say!(STRING_TOO_LONG));
             }
             lua.create_string(vec![&text[..]; times].join(&between[..]))
         })?,
@@ -237,7 +238,7 @@ fn open(shared: &Ours, started: &Rc<Cell<Instant>>, steps: &Rc<Cell<u32>>) -> ml
         steps.set(steps.get().saturating_add(EVERY));
         let took = started.get().elapsed();
         if took > AT_WORST || took > TIME && steps.get() > STEPS {
-            return fail("скрипт считает слишком долго, на один раз ему даётся 50 мс");
+            return fail(say!(TOO_SLOW));
         }
         Ok(VmState::Continue)
     })?;
@@ -254,10 +255,10 @@ fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
             let mut shared = ours.borrow_mut();
             let name = name.trim();
             if shared.loaded || shared.trigger.is_some() {
-                return fail("trigger можно вызвать только один раз в файле");
+                return fail(say!(TRIGGER_TWICE));
             }
             if !(1..=NAME).contains(&name.chars().count()) {
-                return fail(format!("название триггера должно быть от 1 до {NAME} знаков"));
+                return fail(say!(trigger_name(NAME)));
             }
             shared.trigger = Some((name.to_owned(), run));
             Ok(())
@@ -268,11 +269,11 @@ fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
         "on",
         lua.create_function(move |_, (event, run): (String, Function)| {
             if !News::NAMES.contains(&event.as_str()) {
-                return fail(format!("события «{event}» нет, есть {}", News::NAMES.join(", ")));
+                return fail(say!(no_event(&event, &News::NAMES.join(", "))));
             }
             let mut shared = ours.borrow_mut();
             if shared.on.len() == MOST_WAITING {
-                return fail(format!("on можно вызвать не больше {MOST_WAITING} раз"));
+                return fail(say!(too_many_on(MOST_WAITING)));
             }
             shared.on.push((event, run));
             Ok(())
@@ -284,10 +285,10 @@ fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
         lua.create_function(move |_, (seconds, run): (f64, Function)| {
             let mut shared = ours.borrow_mut();
             if !seconds.is_finite() || seconds < 0. {
-                return fail("after ждёт число секунд, не меньше нуля");
+                return fail(say!(AFTER_SECONDS));
             }
             if shared.after.len() == MOST_WAITING {
-                return fail(format!("after ждёт уже {MOST_WAITING} раза, больше нельзя"));
+                return fail(say!(too_many_after(MOST_WAITING)));
             }
             let at = shared.uptime + seconds;
             shared.after.push((at, run));
@@ -313,7 +314,7 @@ fn thing(lua: &Lua, id: String, shared: &Ours) -> mlua::Result<Table> {
     fn order(shared: &Ours, order: Order) -> mlua::Result<()> {
         let mut shared = shared.borrow_mut();
         if shared.orders.len() == MOST_ORDERS {
-            return fail(format!("за один раз можно не больше {MOST_ORDERS} приказов вещам"));
+            return fail(say!(too_many_orders(MOST_ORDERS)));
         }
         shared.orders.push(order);
         Ok(())
@@ -328,7 +329,7 @@ fn thing(lua: &Lua, id: String, shared: &Ours) -> mlua::Result<Table> {
         "fill",
         lua.create_function(move |_, (_, share): (Table, f64)| {
             if share.is_nan() {
-                return fail("fill ждёт число от 0 до 1");
+                return fail(say!(FILL_SHARE));
             }
             order(&ours, Order::Fill { thing: thing.clone(), share: share.clamp(0., 1.) })
         })?,

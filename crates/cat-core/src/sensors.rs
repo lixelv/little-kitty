@@ -176,6 +176,8 @@ pub enum InputEvent {
 pub trait Sensors: Send + Sync + 'static {
     /// The events this system can notice.
     fn supported(&self) -> &'static [Event];
+    /// The first of the languages that the user has chosen for the system, like "en-US".
+    fn language(&self) -> String;
     fn audio_apps(&self) -> Vec<AudioApp>;
     /// None also when the system does not tell.
     fn player(&self) -> Option<Player>;

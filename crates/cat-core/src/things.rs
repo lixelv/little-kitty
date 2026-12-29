@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::own_files::Stamp;
-use crate::{Can, Look, OwnFiles, OwnId, Part};
+use crate::{Can, Look, OwnFiles, OwnId, Part, say};
 
 /// The canvas, as in grid.ts.
 const COLS: usize = 22;
@@ -130,59 +130,59 @@ impl OwnThing {
 
     pub fn check(&self) -> Result<(), String> {
         if self.format != FORMAT {
-            return Err(format!("format {} этой версии незнаком, нужен {FORMAT}", self.format));
+            return Err(say!(bad_format(self.format, FORMAT)));
         }
         check_name(&self.name)?;
         if self.parts.is_empty() || (1..self.parts.len()).any(|i| self.parts[..i].contains(&self.parts[i])) {
-            return Err("parts: нужна хотя бы одна часть тела, и каждая один раз".to_owned());
+            return Err(say!(BAD_PARTS).to_owned());
         }
         if self.parts.contains(&Part::Fire) {
-            return Err("parts: горение своим не бывает".to_owned());
+            return Err(say!(NO_OWN_FIRE).to_owned());
         }
         let desk = self.parts.contains(&Part::Desk);
         if desk && self.parts.len() > 1 {
-            return Err("parts: клавиатура не бывает вместе с другими частями".to_owned());
+            return Err(say!(DESK_ALONE).to_owned());
         }
         if self.colors.len() > MOST_COLORS {
-            return Err(format!("colors: больше {MOST_COLORS} цветов"));
+            return Err(say!(too_many_colors(MOST_COLORS)));
         }
         check_colors(&self.colors).map_err(|error| format!("colors: {error}"))?;
         if desk && let Some(letter) = DESK.iter().find(|letter| !self.colors.contains_key(letter)) {
-            return Err(format!("colors: у клавиатуры нет цвета «{letter}», нужны o (контур), k (между клавишами), K (клавиши) и P (нажатая)"));
+            return Err(say!(desk_without_color(*letter)));
         }
         if self.looks.is_empty() || self.looks.len() > MOST_LOOKS {
-            return Err(format!("looks: нужно от 1 до {MOST_LOOKS} видов"));
+            return Err(say!(looks_count(MOST_LOOKS)));
         }
         if self.moves.len() > MOST_MOVES {
-            return Err(format!("moves: больше {MOST_MOVES} движений"));
+            return Err(say!(too_many_moves(MOST_MOVES)));
         }
         let mut ids = BTreeSet::new();
         for look in &self.looks {
-            let at = |error: String| format!("вид «{}»: {error}", look.id);
+            let at = |error: String| say!(in_look(&look.id, &error));
             if !ids.insert(&look.id) {
-                return Err(at("записан дважды".to_owned()));
+                return Err(at(say!(LOOK_TWICE).to_owned()));
             }
             check_name(&look.name).map_err(at)?;
             check_colors(&look.colors).map_err(at)?;
             if let Some(letter) = look.colors.keys().find(|letter| !self.colors.contains_key(letter)) {
-                return Err(at(format!("цвета «{letter}» нет в colors самой вещи")));
+                return Err(at(say!(unknown_color(*letter))));
             }
             self.check_pieces(&look.pieces, desk).map_err(at)?;
         }
         let mut moves = BTreeSet::new();
         for step in &self.moves {
-            let at = |error: String| format!("движение «{}»: {error}", step.id);
+            let at = |error: String| say!(in_move(&step.id, &error));
             if !moves.insert(&step.id) {
-                return Err(at("записано дважды".to_owned()));
+                return Err(at(say!(MOVE_TWICE).to_owned()));
             }
             if step.from.is_some() != step.to.is_some() {
-                return Err(at("from и to бывают только вместе".to_owned()));
+                return Err(at(say!(FROM_WITH_TO).to_owned()));
             }
             if step.from.is_some() && step.from == step.to {
-                return Err(at("from и to это один и тот же вид".to_owned()));
+                return Err(at(say!(FROM_IS_TO).to_owned()));
             }
             if let Some(look) = [&step.from, &step.to].into_iter().flatten().find(|look| !ids.contains(look)) {
-                return Err(at(format!("вида «{look}» нет")));
+                return Err(at(say!(no_look(look))));
             }
             self.check_pieces(&step.pieces, desk).map_err(at)?;
         }
@@ -191,21 +191,21 @@ impl OwnThing {
 
     fn check_pieces(&self, pieces: &[Piece], desk: bool) -> Result<(), String> {
         if desk && !pieces.is_empty() {
-            return Err("у клавиатуры меняются только цвета, рисунка у неё нет".to_owned());
+            return Err(say!(DESK_HAS_NO_PIECES).to_owned());
         }
         if pieces.len() > MOST_PIECES {
-            return Err(format!("больше {MOST_PIECES} кусков"));
+            return Err(say!(too_many_pieces(MOST_PIECES)));
         }
         for (i, piece) in pieces.iter().enumerate() {
-            let at = |error: String| format!("кусок {}, {error}", i + 1);
+            let at = |error: String| say!(in_piece(i + 1, &error));
             if piece.x.abs() > FAR || piece.y.abs() > FAR {
-                return Err(at(format!("x и y: не дальше {FAR} клеток")));
+                return Err(at(say!(too_far(FAR))));
             }
             if piece.frames.is_empty() || piece.frames.len() > MOST_FRAMES {
-                return Err(at(format!("frames: нужно от 1 до {MOST_FRAMES} кадров")));
+                return Err(at(say!(frames_count(MOST_FRAMES))));
             }
             for (n, art) in piece.frames.iter().enumerate() {
-                self.check_art(art).map_err(|error| at(format!("кадр {}, {error}", n + 1)))?;
+                self.check_art(art).map_err(|error| at(say!(in_frame(n + 1, &error))))?;
             }
             if let Some(art) = &piece.lying {
                 self.check_art(art).map_err(|error| at(format!("lying, {error}")))?;
@@ -216,14 +216,14 @@ impl OwnThing {
 
     fn check_art(&self, art: &Art) -> Result<(), String> {
         if art.len() > ROWS {
-            return Err(format!("больше {ROWS} строк"));
+            return Err(say!(too_many_rows(ROWS)));
         }
         for (r, line) in art.iter().enumerate() {
             if line.chars().count() > COLS {
-                return Err(format!("строка {}: длиннее {COLS} клеток", r + 1));
+                return Err(say!(row_too_long(r + 1, COLS)));
             }
             if let Some((i, letter)) = line.chars().enumerate().find(|(_, letter)| *letter != '.' && !self.colors.contains_key(letter)) {
-                return Err(format!("строка {}, клетка {}: цвета «{letter}» нет в colors", r + 1, i + 1));
+                return Err(say!(cell_without_color(r + 1, i + 1, letter)));
             }
         }
         Ok(())
@@ -232,7 +232,7 @@ impl OwnThing {
 
 fn check_name(name: &str) -> Result<(), String> {
     if name.trim().is_empty() || name.trim() != name || name.chars().count() > NAME_LENGTH || name.chars().any(char::is_control) {
-        return Err(format!("name: нужно от 1 до {NAME_LENGTH} знаков, без пробелов по краям"));
+        return Err(say!(bad_name(NAME_LENGTH)));
     }
     Ok(())
 }
@@ -240,11 +240,11 @@ fn check_name(name: &str) -> Result<(), String> {
 fn check_colors(colors: &Colors) -> Result<(), String> {
     for (letter, pair) in colors {
         if !letter.is_ascii_alphanumeric() {
-            return Err(format!("«{letter}» не подходит: цвет зовут латинской буквой или цифрой"));
+            return Err(say!(bad_letter(*letter)));
         }
         let is_color = |text: &String| text.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()));
         if let Some(bad) = pair.iter().find(|color| !is_color(color)) {
-            return Err(format!("«{letter}»: «{bad}» это не цвет, нужно как #ff990a"));
+            return Err(say!(not_a_color(*letter, bad)));
         }
     }
     Ok(())
@@ -299,6 +299,14 @@ impl ThingStore {
         changed
     }
 
+    /// What is wrong is said anew: the language is another one.
+    pub fn retell(&mut self) {
+        for known in self.known.values_mut().filter(|known| known.error.is_some()) {
+            known.stamp = (None, u64::MAX);
+        }
+        self.reload();
+    }
+
     pub fn things(&self) -> Arc<BTreeMap<OwnId, OwnThing>> {
         self.things.clone()
     }
@@ -314,11 +322,11 @@ mod tests {
     use crate::own_files::tests::Home;
 
     const LAMP: &str = r##"{
-        "format": 1, "name": "Лампа", "parts": ["top"],
+        "format": 1, "name": "Lamp", "parts": ["top"],
         "colors": { "a": ["#f5d90a", "#ff990a"], "x": ["#000000", "#a1a1a1"] },
         "looks": [
-            { "id": "usual", "name": "Обычный", "pieces": [{ "on": "head", "x": 4, "y": -5, "frames": [[".aaa.", "aaaaa", ".xxx."]] }] },
-            { "id": "off", "name": "Погасла", "by": "fill", "pieces": [] }
+            { "id": "usual", "name": "Usual", "pieces": [{ "on": "head", "x": 4, "y": -5, "frames": [[".aaa.", "aaaaa", ".xxx."]] }] },
+            { "id": "off", "name": "Out", "by": "fill", "pieces": [] }
         ],
         "moves": [{ "id": "goes-out", "from": "usual", "to": "off", "pieces": [] }, { "id": "blink", "pieces": [] }]
     }"##;
@@ -340,23 +348,23 @@ mod tests {
         let frames = vec!["[]"; 25].join(",");
         for (from, to, says) in [
             ("\"format\": 1", "\"format\": 2", "format 2"),
-            ("Лампа", " Лампа", "name"),
+            ("Lamp", " Lamp", "name"),
             ("[\"top\"]", "[]", "parts"),
-            ("[\"top\"]", "[\"top\", \"top\"]", "один раз"),
-            ("[\"top\"]", "[\"fire\"]", "горение"),
-            ("[\"top\"]", "[\"desk\"]", "«o»"),
-            ("[\"top\"]", "[\"desk\", \"top\"]", "клавиатура"),
-            ("#f5d90a", "yellow", "«a»: «yellow»"),
-            ("\"x\": [", "\"!\": [", "«!»"),
-            ("\"aaaaa\"", "\"aabaa\"", "вид «usual»: кусок 1, кадр 1, строка 2, клетка 3: цвета «b»"),
-            ("\"aaaaa\"", &long, "строка 2: длиннее 22"),
-            ("[[\".aaa.\", \"aaaaa\", \".xxx.\"]]", &format!("[{frames}]"), "24 кадров"),
-            ("\"x\": 4", "\"x\": 400", "x и y"),
-            ("\"id\": \"off\"", "\"id\": \"usual\"", "дважды"),
+            ("[\"top\"]", "[\"top\", \"top\"]", "only once"),
+            ("[\"top\"]", "[\"fire\"]", "burning"),
+            ("[\"top\"]", "[\"desk\"]", "“o”"),
+            ("[\"top\"]", "[\"desk\", \"top\"]", "a keyboard"),
+            ("#f5d90a", "yellow", "“a”: “yellow”"),
+            ("\"x\": [", "\"!\": [", "“!”"),
+            ("\"aaaaa\"", "\"aabaa\"", "look “usual”: piece 1, frame 1, row 2, cell 3: there is no color “b”"),
+            ("\"aaaaa\"", &long, "row 2: longer than 22"),
+            ("[[\".aaa.\", \"aaaaa\", \".xxx.\"]]", &format!("[{frames}]"), "24 frames"),
+            ("\"x\": 4", "\"x\": 400", "x and y"),
+            ("\"id\": \"off\"", "\"id\": \"usual\"", "twice"),
             ("\"id\": \"off\"", "\"id\": \"../off\"", "../off"),
-            ("\"to\": \"off\"", "\"to\": \"gone\"", "движение «goes-out»: вида «gone» нет"),
-            ("\"to\": \"off\", ", "", "только вместе"),
-            ("\"to\": \"off\"", "\"to\": \"usual\"", "один и тот же"),
+            ("\"to\": \"off\"", "\"to\": \"gone\"", "movement “goes-out”: there is no look “gone”"),
+            ("\"to\": \"off\", ", "", "only go together"),
+            ("\"to\": \"off\"", "\"to\": \"usual\"", "the same look"),
             ("\"on\": \"head\"", "\"on\": \"nose\"", "nose"),
             ("\"on\": \"head\"", "\"run\": 1, \"on\": \"head\"", "run"),
         ] {
@@ -368,16 +376,16 @@ mod tests {
 
     #[test]
     fn a_keyboard_is_only_colours() {
-        let desk = r##"{ "format": 1, "name": "Ночь", "parts": ["desk"],
+        let desk = r##"{ "format": 1, "name": "Night", "parts": ["desk"],
             "colors": { "o": ["#000000", "#000000"], "k": ["#000000", "#000000"], "K": ["#000000", "#000000"], "P": ["#000000", "#000000"] },
-            "looks": [{ "id": "usual", "name": "Обычный", "colors": { "K": ["#ffffff", "#ffffff"] } }] }"##;
+            "looks": [{ "id": "usual", "name": "Usual", "colors": { "K": ["#ffffff", "#ffffff"] } }] }"##;
         OwnThing::parse(desk).unwrap();
         assert!(
             OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""pieces": [{ "on": "head", "x": 0, "y": 0, "frames": [[]] }], "colors": { "K": ["##))
                 .unwrap_err()
-                .contains("только цвета")
+                .contains("only the colors")
         );
-        assert!(OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""colors": { "z": ["##)).unwrap_err().contains("«z»"));
+        assert!(OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""colors": { "z": ["##)).unwrap_err().contains("“z”"));
     }
 
     /// Everything that the tests of the editor make.

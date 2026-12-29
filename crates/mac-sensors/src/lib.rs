@@ -18,6 +18,8 @@ mod shots;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use objc2_foundation::NSLocale;
+
 use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Clock, Event, InputEvent, Player, RunningApp, Sensors, Shows, Signal, Source};
 
 pub use bluetooth::bluetooth_models;
@@ -48,6 +50,10 @@ impl Sensors for MacSensors {
             Event::Drive,
             Event::Screenshot,
         ]
+    }
+
+    fn language(&self) -> String {
+        NSLocale::preferredLanguages().firstObject().map(|tag| tag.to_string()).unwrap_or_default()
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {

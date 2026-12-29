@@ -10,8 +10,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Media, MediaTracker, Orders, Outage, Outcome,
-    OwnFiles, OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Lang, Media, MediaTracker, Orders, Outage,
+    Outcome, OwnFiles, OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things, lang, say, set_lang,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -36,6 +36,7 @@ const SHOT: Duration = Duration::from_secs(10);
 #[derive(Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppState {
+    lang: Lang,
     config: Config,
     config_error: Option<String>,
     /// The ids of the triggers that are on.
@@ -97,6 +98,8 @@ struct Seen {
 }
 
 pub struct Core {
+    /// The language of the system.
+    system: Lang,
     store: Mutex<ConfigStore>,
     progress: Mutex<ProgressStore>,
     /// When keys went down since the last look, not which: the keyboard does not wait while the progress is written.
@@ -132,8 +135,9 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, things: ThingStore) -> Core {
+    pub fn new(system: Lang, store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, things: ThingStore) -> Core {
         Core {
+            system,
             store: Mutex::new(store),
             progress: Mutex::new(progress),
             pressed: Mutex::default(),
@@ -163,6 +167,14 @@ impl Core {
         config
     }
 
+    /// Speaks the language that the settings ask for. What is wrong with the things was said in the one before.
+    fn speak(&self) {
+        let language = lock(&self.store).config().language;
+        if set_lang(language.or(self.system)) {
+            lock(&self.things).retell();
+        }
+    }
+
     pub fn state(&self) -> AppState {
         let config_error = lock(&self.store).error().map(str::to_owned);
         let (things, broken_things) = {
@@ -178,6 +190,7 @@ impl Core {
         let Outcome { triggers, orders, .. } = lock(&self.outcome).clone().unwrap_or_default();
         let seen = lock(&self.seen);
         AppState {
+            lang: lang(),
             config: self.config(),
             config_error,
             events: triggers.iter().filter(|trigger| trigger.on).map(|trigger| trigger.id.clone()).collect(),
@@ -235,7 +248,7 @@ pub fn ask(core: &Core) {
     facts.worn = lock(&core.worn).clone();
     let mut things = app_things();
     things.extend(lock(&core.things).things().iter().map(|(id, thing)| (id.to_string(), thing.can())));
-    core.engine.see(Question { facts, off: core.config().triggers_off, things });
+    core.engine.see(Question { facts, off: core.config().triggers_off, things, lang: lang() });
 }
 
 /// Tells the pages, the window and the menu, if there is something new.
@@ -250,6 +263,7 @@ pub fn tell(app: &AppHandle) {
     let _ = app.emit("state", state.clone());
     drop(telling);
     let click_through = state.config.click_through;
+    let spoken = before.as_ref().map(|b| (b.lang, b.config.language));
     let worn = before.as_ref().map(|b| (b.config.color, b.config.accessories.clone(), b.config.outfits.clone()));
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
@@ -276,6 +290,10 @@ pub fn tell(app: &AppHandle) {
             panel::set_click_through(&handle, click_through);
             tray::show_click_through(&handle, click_through);
         });
+    }
+    if spoken != Some((state.lang, state.config.language)) {
+        let (handle, language) = (app.clone(), state.config.language);
+        let _ = app.run_on_main_thread(move || tray::speak(&handle, language));
     }
     let dressed = |config: &Config| (config.color, config.accessories.clone(), config.outfits.clone());
     if worn.as_ref() != Some(&dressed(&state.config)) {
@@ -337,6 +355,11 @@ fn offer(app: &AppHandle, version: String) {
     tell(app);
 }
 
+/// The newer version there is.
+pub fn offered(app: &AppHandle) -> Option<String> {
+    lock(&app.state::<Core>().update).as_ref().map(|update| update.version.clone())
+}
+
 /// Installs what was offered, once at a time. On success the app does not come back from here.
 pub fn install(app: &AppHandle) {
     let change = |installing, error| {
@@ -357,6 +380,7 @@ pub fn install(app: &AppHandle) {
 pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
     let core = app.state::<Core>();
     let saved = lock(&core.store).save(config);
+    core.speak();
     ask(&core);
     // Told after a failure too: it may have found the file broken.
     tell(app);
@@ -392,7 +416,7 @@ pub fn open_kitty(app: &AppHandle, file: &Path) {
 
 pub fn read_kitty(file: &Path) -> Result<String, String> {
     if file.extension().is_none_or(|ending| !ending.eq_ignore_ascii_case(cat_core::ENDING)) {
-        return Err(format!("Это не файл .{}.", cat_core::ENDING));
+        return Err(say!(not_a_kitty(cat_core::ENDING)));
     }
     // More than that would not be read anyway.
     let mut text = String::new();
@@ -555,6 +579,7 @@ pub fn watch(app: AppHandle) {
         loop {
             let core = app.state::<Core>();
             lock(&core.store).reload();
+            core.speak();
             lock(&core.things).reload();
             let config = core.config();
             let ignore = config.audio.ignore.clone();
