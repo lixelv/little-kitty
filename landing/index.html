@@ -1,21 +1,33 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>LittleKitty: котик, который живёт на твоём компьютере</title>
-    <meta name="description" content="Пиксельный котик поверх всех окон: печатает вместе с тобой, следит за курсором, смотрит кино с попкорном и держит в лапках то, что ты скопировал. Бесплатно, для macOS и Windows." />
+    <title>LittleKitty: a cat that lives on your computer</title>
+    <meta name="description" content="A pixel cat on top of all your windows: it types along with you, follows the pointer, watches films with popcorn and holds what you have copied. Free, for macOS and Windows." />
     <meta property="og:title" content="LittleKitty" />
-    <meta property="og:description" content="Котик, который живёт на твоём компьютере." />
+    <meta property="og:description" content="A cat that lives on your computer." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://little.lixelv.com/" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="alternate" hreflang="en" href="https://little.lixelv.com/en/" />
+    <link rel="alternate" hreflang="ru" href="https://little.lixelv.com/ru/" />
+    <link rel="alternate" hreflang="x-default" href="https://little.lixelv.com/" />
     <link rel="icon" type="image/png" href="/icon.png" />
+    <script>
+      // To the page in the language chosen here before, or else in that of the browser: Russian, or English for all others.
+      {
+        let lang
+        try {
+          lang = localStorage.getItem("lang")
+        } catch {}
+        if (lang !== "en" && lang !== "ru") lang = /^ru\b/i.test(navigator.language) ? "ru" : "en"
+        location.replace(`/${lang}/${location.search}${location.hash}`)
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>LittleKitty, котик для macOS и Windows. Чтобы увидеть его здесь, включи JavaScript.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <p><a href="/en/" hreflang="en">LittleKitty in English</a></p>
+    <p><a href="/ru/" hreflang="ru" lang="ru">LittleKitty на русском</a></p>
   </body>
 </html>

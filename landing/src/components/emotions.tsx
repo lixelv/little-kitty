@@ -1,9 +1,10 @@
 import { EMOTION_TICKS, EMOTIONS, type EmotionId } from "@app/cat/emotions"
 import { COLS, ROWS, type Cells } from "@app/cat/grid"
 import { stickerFrames } from "@app/cat/sticker"
+import { t } from "@app/texts"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { useMedia } from "@/lib/use-media"
+import { useLight } from "@/lib/theme"
 
 const ALL = Object.keys(EMOTIONS) as EmotionId[]
 /** What is shown while nobody points at it, as in the palette of the app. */
@@ -28,8 +29,8 @@ function Emotion({ id, light }: { id: EmotionId; light: boolean }) {
     const ctx = canvas.current!.getContext("2d")!
     paint(ctx, frames[EMOTIONS[id].still ?? STILL])
     if (!alive) return
-    let t = 0
-    const playing = setInterval(() => paint(ctx, frames[t++ % EMOTION_TICKS]), TICK_MS)
+    let tick = 0
+    const playing = setInterval(() => paint(ctx, frames[tick++ % EMOTION_TICKS]), TICK_MS)
     return () => clearInterval(playing)
   }, [alive, frames, id])
   return (
@@ -42,14 +43,14 @@ function Emotion({ id, light }: { id: EmotionId; light: boolean }) {
       className="flex flex-col items-center gap-3 rounded-xl border px-1 py-4 text-center sm:px-4 transition-colors hover:border-foreground/40"
     >
       <canvas ref={canvas} width={COLS} height={ROWS} aria-hidden className="h-[124px] w-[88px] [image-rendering:pixelated]" />
-      <span className="text-sm">{EMOTIONS[id].title}</span>
+      <span className="text-sm">{t.emotions[id]}</span>
     </button>
   )
 }
 
 /** The palette of the app, all of it at once. */
 export function Emotions() {
-  const light = useMedia("(prefers-color-scheme: light)")
+  const light = useLight()
   return (
     <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">
       {ALL.map((id) => (

@@ -7,10 +7,10 @@ import { fittingOf, outfit, pick, RULES, setLook, turn } from "./fitting"
 const fit = (events: EventId[]) => outfit(fittingOf(events))
 
 test("the same as the table in CLAUDE.md", () => {
-  expect(fit([])).toMatchObject({ wear: [], names: "ничего", kind: "red" })
-  expect(fit(["new-year", "winter"])).toMatchObject({ wear: ["santa-hat", "mittens-red", "scarf"], names: "новогодняя шапка, варежки и шарф", kind: "snow" })
+  expect(fit([])).toMatchObject({ wear: [], names: "nothing", kind: "red" })
+  expect(fit(["new-year", "winter"])).toMatchObject({ wear: ["santa-hat", "mittens-red", "scarf"], names: "santa hat, mittens and scarf", kind: "snow" })
   expect(fit(["new-year", "winter", "audio-playing"]).wear).toEqual(["headphones-mono", "mittens-red", "scarf"])
-  expect(fit(["new-year", "winter", "airpods-connected", "audio-playing"])).toMatchObject({ wear: ["airpod-left", "airpod-right", "santa-hat", "mittens-red", "scarf"], names: "AirPods, новогодняя шапка, варежки и шарф" })
+  expect(fit(["new-year", "winter", "airpods-connected", "audio-playing"])).toMatchObject({ wear: ["airpod-left", "airpod-right", "santa-hat", "mittens-red", "scarf"], names: "AirPods, santa hat, mittens and scarf" })
   expect(fit(["winter"])).toMatchObject({ wear: ["mittens", "scarf"], kind: "snow" })
 })
 

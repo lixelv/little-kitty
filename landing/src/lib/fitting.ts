@@ -3,6 +3,8 @@ import type { Accessory } from "@app/cat/cat-art"
 import { asToday, drawnAs, fireOf, SIGN_OUT, worn, type AccessoryId, type AccessoryRule, type EventId, type FireKind, type Look, type Part } from "@app/rules"
 import { named } from "@app/settings/names"
 
+import { t } from "@/texts"
+
 /** What a new config.json has: the app reads the same file. */
 export const RULES = defaults as AccessoryRule[]
 const ruleOf = (id: AccessoryId) => RULES.find((rule) => rule.id === id)!
@@ -79,6 +81,6 @@ export function outfit({ events, picked, bare, looks }: Fitting): Outfit {
     styles: Object.fromEntries(rules.map(({ id, style }) => [id, style])),
     wear: drawnAs(rules, on, "both", undefined),
     kind: fireOf(on),
-    names: names.join(", ").replace(/, ([^,]*)$/, " и $1") || "ничего",
+    names: names.length ? t.fitting.list(names) : t.fitting.nothing,
   }
 }

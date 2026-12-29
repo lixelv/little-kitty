@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { listenPage, tapCode } from "@/lib/page-input"
 import { useMedia } from "@/lib/use-media"
+import { t } from "@/texts"
 import { cn } from "cn"
 
 /** What a visitor has already made the cat do. */
@@ -162,7 +163,7 @@ export function Cat({ wear, kind, light, coat, rush = 0, gift = null, playback =
       width={COLS}
       height={ROWS}
       role="img"
-      aria-label="Пиксельный котик за клавиатурой"
+      aria-label={t.cat}
       onPointerDown={tap}
       onContextMenu={(e) => e.preventDefault()}
       className={cn("block touch-manipulation select-none [image-rendering:pixelated]", className)}

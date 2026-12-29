@@ -7,14 +7,15 @@ import { Cat } from "@/components/cat"
 import { Portrait } from "@/components/portrait"
 import { Tiles } from "@/components/tiles"
 import { Button } from "@/components/ui/button"
-import { LADDER, lasting } from "@/lib/ladder"
-import { useMedia } from "@/lib/use-media"
+import { LADDER } from "@/lib/ladder"
+import { useLight } from "@/lib/theme"
+import { t } from "@/texts"
 
 type Thing = (typeof LADDER)[number]["things"][number]
 
 /** What typing opens. The one that is picked comes to the cat in a box, as in the app. */
 export function Gifts() {
-  const light = useMedia("(prefers-color-scheme: light)")
+  const light = useLight()
   // Every box has a cat of its own: the next one does not wait until this one is over.
   const [{ gift, turn }, setGift] = useState<{ gift: Prize | null; turn: number }>({ gift: null, turn: 0 })
   const tier = LADDER.find(({ rarity }) => rarity === gift?.rarity)
@@ -32,26 +33,26 @@ export function Gifts() {
             <p aria-live="polite" className="text-sm text-muted-foreground">
               {thing && tier ? (
                 <>
-                  <span className="text-foreground">{nameOf(thing.id)}</span>. {tier.one}, через {lasting(thing.at)} печати.
+                  <span className="text-foreground">{nameOf(thing.id)}</span>. {t.prizes.tiers[tier.rarity].one}, {t.prizes.after(t.prizes.lasting(thing.at))}.
                 </>
               ) : (
-                "Выбери вещь, и котик получит её в коробке."
+                t.prizes.choose
               )}
             </p>
             <Button variant="outline" disabled={!gift} onClick={() => gift && give(gift)} className="h-auto min-h-8 whitespace-normal motion-reduce:hidden">
-              Ещё раз
+              {t.prizes.again}
             </Button>
           </div>
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-6 p-5 sm:p-6">
-        {LADDER.map(({ rarity, name, things }) => (
+        {LADDER.map(({ rarity, things }) => (
           <Tiles<Thing["id"]>
             key={rarity}
-            label={name}
+            label={t.prizes.tiers[rarity].name}
             name="gift"
             value={things.find(({ id }) => id === gift?.id)?.id ?? null}
-            other={`от ${from(things[0].at)} до ${things.at(-1)!.at / 60} часов`}
+            other={t.prizes.between(things[0].at, things.at(-1)!.at)}
             tiles={things.map(({ id }) => ({ id, title: nameOf(id), picture: <Portrait wear={fireIn(id) ? [] : asWorn(id)} kind={fireIn(id)} light={light} coat={null} /> }))}
             onPick={(id) => give({ id, rarity, at: things.find((one) => one.id === id)!.at })}
           />
@@ -60,6 +61,3 @@ export function Gifts() {
     </div>
   )
 }
-
-/** «от 15 минут до 2 часов», but «от 4 до 14 часов». */
-const from = (minutes: number) => (minutes < 60 ? lasting(minutes) : minutes / 60)

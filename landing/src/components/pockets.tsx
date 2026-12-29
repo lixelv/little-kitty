@@ -5,18 +5,15 @@ import { Cat } from "@/components/cat"
 import { Panel } from "@/components/panel"
 import { Button } from "@/components/ui/button"
 import { kindOf } from "@/lib/dropped"
-import { useMedia } from "@/lib/use-media"
+import { useLight } from "@/lib/theme"
+import { t } from "@/texts"
 
 const NOTHING: [] = []
-const COPIES: { kind: Clip["kind"]; name: string }[] = [
-  { kind: "file", name: "Файл" },
-  { kind: "files", name: "Несколько файлов" },
-  { kind: "text", name: "Текст" },
-]
+const COPIES = ["file", "files", "text"] as const
 
 /** What is copied is in the cat's paws. Real copying, pasting and dropping work here, too. */
 export function Pockets() {
-  const light = useMedia("(prefers-color-scheme: light)")
+  const light = useLight()
   const [clip, setClip] = useState<Clip>({ kind: "none", count: 0, from: "start" })
   const [paste, setPaste] = useState(0)
   const [over, setOver] = useState(false)
@@ -55,26 +52,26 @@ export function Pockets() {
     >
       <div>
         <p id="copy" className="mb-2 font-medium">
-          Скопируй
+          {t.clipboard.copy}
         </p>
         <div role="group" aria-labelledby="copy" className="flex flex-wrap gap-2">
-          {COPIES.map(({ kind, name }) => (
+          {COPIES.map((kind) => (
             <Button key={kind} variant="outline" onClick={() => put(kind, "copy")}>
-              {name}
+              {t.clipboard.kinds[kind]}
             </Button>
           ))}
         </div>
       </div>
       <div>
-        <p className="mb-2 font-medium">И вставь</p>
+        <p className="mb-2 font-medium">{t.clipboard.andPaste}</p>
         <Button variant="outline" disabled={clip.kind === "none"} onClick={() => setPaste(paste + 1)}>
-          Вставить
+          {t.clipboard.paste}
         </Button>
       </div>
       <ul className="max-w-prose list-disc space-y-1.5 pl-4 text-sm text-muted-foreground">
-        <li>Через несколько секунд он прячет это за спину.</li>
-        <li className="pointer-coarse:hidden">Наведи курсор на лапки, и он достанет.</li>
-        <li className="pointer-coarse:hidden">Перетащи на него свой файл или выделенный текст, и он поймает. Страница их не читает и никуда не отправляет.</li>
+        <li>{t.clipboard.hides}</li>
+        <li className="pointer-coarse:hidden">{t.clipboard.point}</li>
+        <li className="pointer-coarse:hidden">{t.clipboard.drop}</li>
       </ul>
     </Panel>
   )

@@ -2,7 +2,8 @@ import { COLORS, skinOf, type Color } from "@app/cat/coats"
 import { viewOf } from "@app/cat/portrait"
 import { drawnAs, fireIn, type AccessoryId, type EventId, type Look, type Part } from "@app/rules"
 import { homeOf } from "@app/settings/edit"
-import { bareOf, looksOf, nameOf, PARTS } from "@app/settings/names"
+import { bareOf, looksOf, named, nameOf } from "@app/settings/names"
+import { t as app } from "@app/texts"
 import { useState } from "react"
 
 import { Cat } from "@/components/cat"
@@ -11,28 +12,14 @@ import { Tiles } from "@/components/tiles"
 import { Button } from "@/components/ui/button"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { fittingOf, outfit, pick, RULES, setLook, turn } from "@/lib/fitting"
-import { useMedia } from "@/lib/use-media"
+import { useLight } from "@/lib/theme"
+import { t } from "@/texts"
 
-const EVENTS: { id: EventId; name: string }[] = [
-  { id: "new-year", name: "Новый год" },
-  { id: "spring", name: "Весна" },
-  { id: "summer", name: "Лето" },
-  { id: "autumn", name: "Осень" },
-  { id: "winter", name: "Зима" },
-  { id: "knowledge-day", name: "1 сентября" },
-  { id: "halloween", name: "Хэллоуин" },
-  { id: "audio-playing", name: "Играет музыка" },
-  { id: "video-fullscreen", name: "Видео на весь экран" },
-  { id: "focus", name: "«Не беспокоить»" },
-  { id: "offline", name: "Нет сети" },
-  { id: "drive", name: "Вставлена флешка" },
-  { id: "screenshot", name: "Сделан снимок экрана" },
-  { id: "airpods-connected", name: "Подключены AirPods" },
-]
+const EVENTS: readonly EventId[] = ["new-year", "spring", "summer", "autumn", "winter", "knowledge-day", "halloween", "audio-playing", "video-fullscreen", "focus", "offline", "drive", "screenshot", "airpods-connected"]
 
 /** Everything the cat has, to try on. `today` are the events of the calendar that hold now. */
 export function FittingRoom({ today }: { today: readonly EventId[] }) {
-  const systemLight = useMedia("(prefers-color-scheme: light)")
+  const systemLight = useLight()
   const [fitting, setFitting] = useState(() => fittingOf(today))
   const [color, setColor] = useState<Color>("system")
   const [rush, setRush] = useState(0)
@@ -41,7 +28,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
   const { events } = fitting
 
   const turned = (next: string[]) => {
-    const { id } = EVENTS.find(({ id }) => next.includes(id) !== events.includes(id))!
+    const id = EVENTS.find((id) => next.includes(id) !== events.includes(id))!
     setFitting(turn(fitting, id, next.includes(id)))
   }
   const choose = (part: Part, id: AccessoryId) => {
@@ -60,13 +47,13 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
           </div>
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 px-4 py-3 md:p-5">
             <p aria-live="polite" className="text-sm text-muted-foreground">
-              Надето: <span className="text-foreground">{names}</span>
+              {t.fitting.on} <span className="text-foreground">{names}</span>
               <span className="motion-reduce:hidden">
-                . От быстрой печати: <span className="text-foreground">{kind ? nameOf(`fire-${kind}`).toLowerCase() : "ничего"}</span>
+                . {t.fitting.burns} <span className="text-foreground">{kind ? named(`fire-${kind}`) : t.fitting.nothing}</span>
               </span>
             </p>
             <Button variant="outline" disabled={!kind} onClick={() => setRush(rush + 1)} className="h-auto min-h-8 whitespace-normal motion-reduce:hidden">
-              Быстро напечатать
+              {t.fitting.type}
             </Button>
           </div>
         </div>
@@ -74,18 +61,18 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
       <div className="flex min-w-0 flex-col gap-8 p-5 sm:p-6">
         <div>
           <p id="events" className="mb-2 font-medium">
-            Что происходит
+            {t.fitting.events}
           </p>
           <ToggleGroup type="multiple" variant="outline" aria-labelledby="events" value={[...events]} onValueChange={turned} className="w-full flex-wrap">
-            {EVENTS.map(({ id, name }) => (
+            {EVENTS.map((id) => (
               <ToggleGroupItem key={id} value={id} className="aria-pressed:border-foreground">
-                {name}
+                {app.events[id]}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <p className="mt-2 text-sm text-muted-foreground">Котик сам надевает то, что для этого полагается. Звонки и уведомления музыкой не считаются, AirPods и «Не беспокоить» он замечает только на Mac.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t.fitting.eventsHint}</p>
         </div>
-        {(Object.keys(PARTS) as Part[]).map((part) => {
+        {(Object.keys(app.parts) as Part[]).map((part) => {
           const things = RULES.filter((rule) => rule.id !== "none" && homeOf(rule) === part)
           const now = on.find((id) => RULES.find((rule) => rule.id === id)!.parts.includes(part))
           const here = things.some(({ id }) => id === now)
@@ -93,7 +80,7 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
           return (
             <div key={part} className="flex flex-col gap-4">
               <Tiles<AccessoryId>
-                label={PARTS[part]}
+                label={app.parts[part]}
                 name={part}
                 wide={part === "fire"}
                 value={now === undefined ? "none" : here ? now : null}
@@ -111,8 +98,8 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
               {now && looks.length > 0 && (
                 <div className="border-l pl-4">
                   <Tiles<Look | "">
-                    label="Вид"
-                    of={nameOf(now).toLowerCase()}
+                    label={app.list.look}
+                    of={named(now)}
                     name={`${part}-look`}
                     value={styles[now] ?? looks[0].style ?? ""}
                     tiles={looks.map(({ style, title }) => ({ id: style ?? "", title, picture: <Portrait wear={drawnAs([{ id: now, parts: [], when: [], style }], [now])} {...skin} /> }))}
@@ -124,10 +111,10 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
           )
         })}
         <Tiles<Color>
-          label="Котик"
+          label={app.settings.cat}
           name="color"
           value={color}
-          tiles={(Object.keys(COLORS) as Color[]).map((id) => ({ id, title: COLORS[id], picture: <Portrait {...skinOf(id, systemLight)} /> }))}
+          tiles={COLORS.map((id) => ({ id, title: app.colors[id], picture: <Portrait {...skinOf(id, systemLight)} /> }))}
           onPick={setColor}
         />
       </div>

@@ -2,7 +2,8 @@ import { split } from "@app/cat/things"
 import { expect, test } from "vitest"
 
 import source from "../../../crates/cat-core/src/progress.rs?raw"
-import { LADDER, lasting } from "./ladder"
+import { setLang, t } from "@/texts"
+import { LADDER } from "./ladder"
 
 test("the page promises what the app gives", () => {
   const minutes = (at: string) => at.split(" + ").reduce((sum, part) => sum + part.split(" * ").reduce((all, n) => all * (n === "HOUR" ? 60 : n === "HALF" ? 30 : Number(n)), 1), 0)
@@ -16,5 +17,11 @@ test("the page promises what the app gives", () => {
 })
 
 test("how long it takes, in words", () => {
-  expect([15, 60, 90, 120, 660, 1260, 3300].map(lasting)).toEqual(["15 минут", "1 час", "1,5 часа", "2 часа", "11 часов", "21 час", "55 часов"])
+  const all = [15, 60, 90, 120, 660, 1260, 3300]
+  expect(all.map(t.prizes.lasting)).toEqual(["15 minutes", "1 hour", "1.5 hours", "2 hours", "11 hours", "21 hours", "55 hours"])
+  expect([t.prizes.between(15, 540), t.prizes.between(240, 780)]).toEqual(["15 minutes to 9 hours", "4 to 13 hours"])
+  setLang("ru")
+  expect(all.map(t.prizes.lasting)).toEqual(["15 минут", "1 час", "1,5 часа", "2 часа", "11 часов", "21 час", "55 часов"])
+  expect([t.prizes.between(15, 540), t.prizes.between(240, 780)]).toEqual(["от 15 минут до 9 часов", "от 4 до 13 часов"])
+  setLang("en")
 })

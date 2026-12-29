@@ -7,7 +7,7 @@ test("with a link it is a link", () => {
   const html = renderToStaticMarkup(<DownloadButton system="Mac" url="https://example.com/a.dmg" />)
   expect(html).toMatch(/^<a /)
   expect(html).toContain('href="https://example.com/a.dmg"')
-  expect(html).toContain("Скачать для Mac")
+  expect(html).toContain("Download for Mac")
 })
 
 test("without one it is a disabled button", () => {
@@ -15,5 +15,5 @@ test("without one it is a disabled button", () => {
   expect(html).toMatch(/^<button /)
   expect(html).toContain('disabled=""')
   expect(html).not.toContain("href")
-  expect(html).toContain("Скачать для Windows")
+  expect(html).toContain("Download for Windows")
 })

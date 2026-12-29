@@ -4,7 +4,8 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* The theme is set by public/theme.js and src/lib/theme.ts: as in the system until the visitor chooses. */
+@custom-variant dark (&:where([data-theme="dark"] *));
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -34,8 +35,9 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* The palette of polycode (frontend/src/index.css), by the system's theme. */
+/* The palette of polycode (frontend/src/index.css). */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
   --card: #fafafa;
@@ -58,28 +60,27 @@
   --radius: 0.4rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #000000;
-    --foreground: #ededed;
-    --card: #0a0a0a;
-    --card-foreground: #ededed;
-    --popover: #0a0a0a;
-    --popover-foreground: #ededed;
-    --primary: #ededed;
-    --primary-foreground: #0a0a0a;
-    --secondary: #1a1a1a;
-    --secondary-foreground: #ededed;
-    --muted: #1a1a1a;
-    --muted-foreground: #a1a1a1;
-    --accent: #1f1f1f;
-    --accent-foreground: #ededed;
-    --destructive: #ff6166;
-    --success: #62c073;
-    --border: #242424;
-    --input: #2e2e2e;
-    --ring: #3291ff;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ededed;
+  --card: #0a0a0a;
+  --card-foreground: #ededed;
+  --popover: #0a0a0a;
+  --popover-foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #a1a1a1;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #ff6166;
+  --success: #62c073;
+  --border: #242424;
+  --input: #2e2e2e;
+  --ring: #3291ff;
 }
 
 @layer base {
@@ -88,7 +89,6 @@
   }
   html {
     @apply font-sans;
-    color-scheme: light dark;
   }
   body {
     @apply bg-background text-foreground;

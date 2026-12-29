@@ -1,6 +1,7 @@
 import { Download } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { t } from "@/texts"
 
 const SIZE = "h-11 gap-2 px-5 text-base"
 
@@ -9,7 +10,7 @@ export function DownloadButton({ system, url }: { system: "Mac" | "Windows"; url
   const label = (
     <>
       <Download aria-hidden />
-      Скачать для {system}
+      {t.download(system)}
     </>
   )
   if (!url) {
