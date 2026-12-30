@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 
 import { frameOf, type CatView } from "../cat/cat-art"
-import { COLS } from "../cat/grid"
+import { COLS, LEFT } from "../cat/grid"
 import { stillOf, type OwnThing } from "../cat/own"
 import type { ThingId } from "../cat/things"
 import * as m from "./model"
@@ -166,7 +166,7 @@ test("a part goes with the last piece that hung there, one where nothing hung st
 
 test("a simple thing uses nothing more, and every other one does", () => {
   expect([m.blank(), dots(), m.blankDesk(), m.copyOf("crown")].map(m.usesMore)).toEqual([false, false, false, false])
-  const more = [m.addLook(dots(), 0), m.addLook(m.blankDesk(), 0), m.addMove(dots()), m.addFrame(dots(), LOOK, 0), m.addPiece(dots(), LOOK, "neck"), m.hangPiece(dots(), LOOK, 0, "neck"), m.dropPiece(dots(), LOOK, 0), m.putBehind(dots(), LOOK, 0, true), m.fillUp(dots(), 0, true)]
+  const more = [m.addLook(dots(), 0), m.addLook(m.blankDesk(), 0), m.addMove(dots()), m.addFrame(dots(), LOOK, 0), m.addPiece(dots(), LOOK, "neck"), m.setLying(m.hangPiece(dots(), LOOK, 0, "neck"), LOOK, 0, true), m.dropPiece(dots(), LOOK, 0), m.putBehind(dots(), LOOK, 0, true), m.fillUp(dots(), 0, true)]
   expect(more.map(m.usesMore)).toEqual(more.map(() => true))
 })
 
@@ -182,7 +182,52 @@ test("a new thing has a name of its own", () => {
   expect(m.freeName("Hat", ["Hat", "Hat 2", "Hat 4"])).toBe("Hat 3")
 })
 
+test("a new thing goes where it was asked to, and hangs there", () => {
+  for (const part of m.TAKES) {
+    const thing = make(m.blank(part))
+    expect(thing.parts).toEqual([part])
+    for (const { on } of m.piecesOf(thing, LOOK)) expect(m.PART[on]).toBe(part)
+  }
+  expect(m.piecesOf(m.blank("ears"), LOOK).map(({ on }) => on)).toEqual(["ear-left", "ear-right"])
+  // On the face it lies over the eyes: there it was asked for.
+  const mask = make(m.paint(m.blank("face"), LOOK, 0, 0, [[LEFT + 3, 13], [LEFT + 9, 13]], "a"))
+  expect(frameOf(cat(mask))[13 * COLS + LEFT + 3]).toBe("#f5d90a")
+})
+
+test("a keyboard and a picture in one thing", () => {
+  const both = make(m.togglePart(dots(), "desk"))
+  expect(both.parts).toEqual(["top", "desk"])
+  expect(["o", "k", "K", "P"].every((letter) => letter in both.colors)).toBe(true)
+  const seen = make(m.setColor(both, "K", ["#123456", "#123456"], null))
+  const frame = frameOf(cat(seen))
+  expect(frame).toContain("#123456")
+  expect(frame[7 * COLS + 9]).toBe("#f5d90a")
+  expect(m.togglePart(both, "desk")).toEqual(dots())
+  // What was painted with a letter of the keyboard keeps its colour under another one.
+  const scarfs = m.togglePart(m.copyOf("sushi"), "desk")
+  expect(frameOf(cat(make(scarfs)))).toEqual(frameOf(cat(m.togglePart(scarfs, "desk"))))
+})
+
+test("a thing of the app in a file looks as it did", () => {
+  const plain: CatView = { ...cat(m.blank()), own: undefined }
+  for (const id of m.SIMPLE) for (const light of [false, true]) for (const state of ["idle", "rest"] as const) {
+    const file = { [id]: stillOf(m.readyOf(id)) }
+    const drawn = frameOf({ ...plain, state, light, wear: [id], own: file })
+    expect(drawn, id).toEqual(frameOf({ ...plain, state, light, wear: [id] }))
+  }
+})
+
+test("what is locked is not there to be changed", () => {
+  const scarf = m.readyOf("scarf")
+  expect(m.withOpen("scarf", scarf, (id) => id === "scarf").looks.map(({ id }) => id)).toEqual(["usual"])
+  expect(m.withOpen("scarf", scarf, () => true)).toBe(scarf)
+})
+
 // The last one: `npx vitest run -u` writes it anew.
 test("whatever is made here cat-core takes", async () => {
   await expect(`${JSON.stringify(made, null, 1)}\n`).toMatchFileSnapshot("made.json")
+})
+
+test("cat-core has the app's things as they came", async () => {
+  await expect(`${JSON.stringify(Object.fromEntries(m.SIMPLE.map((id) => [id, m.readyOf(id)])))}\n`).toMatchFileSnapshot("app-things.json")
 })

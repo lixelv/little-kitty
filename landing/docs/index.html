@@ -12,16 +12,24 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="alternate" hreflang="en" href="https://little.lixelv.com/en/docs/" />
     <link rel="alternate" hreflang="ru" href="https://little.lixelv.com/ru/docs/" />
+    <link rel="alternate" hreflang="de" href="https://little.lixelv.com/de/docs/" />
+    <link rel="alternate" hreflang="es" href="https://little.lixelv.com/es/docs/" />
+    <link rel="alternate" hreflang="fr" href="https://little.lixelv.com/fr/docs/" />
+    <link rel="alternate" hreflang="ja" href="https://little.lixelv.com/ja/docs/" />
+    <link rel="alternate" hreflang="zh" href="https://little.lixelv.com/zh/docs/" />
+    <link rel="alternate" hreflang="ko" href="https://little.lixelv.com/ko/docs/" />
     <link rel="alternate" hreflang="x-default" href="https://little.lixelv.com/docs/" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <script>
-      // To the page in the language chosen here before, or else in that of the browser: Russian, or English for all others.
+      // To the page in the language chosen here before, or else in that of the browser, or else in English.
       {
+        const langs = ["en", "ru", "de", "es", "fr", "ja", "zh", "ko"]
         let lang
         try {
           lang = localStorage.getItem("lang")
         } catch {}
-        if (lang !== "en" && lang !== "ru") lang = /^ru\b/i.test(navigator.language) ? "ru" : "en"
+        if (!langs.includes(lang)) lang = navigator.language.toLowerCase().split("-")[0]
+        if (!langs.includes(lang)) lang = "en"
         location.replace(`/${lang}/docs/${location.search}${location.hash}`)
       }
     </script>
@@ -29,5 +37,11 @@
   <body>
     <p><a href="/en/docs/" hreflang="en">LittleKitty docs in English</a></p>
     <p><a href="/ru/docs/" hreflang="ru" lang="ru">Документация LittleKitty на русском</a></p>
+    <p><a href="/de/docs/" hreflang="de" lang="de">LittleKitty-Doku auf Deutsch</a></p>
+    <p><a href="/es/docs/" hreflang="es" lang="es">Documentación de LittleKitty en español</a></p>
+    <p><a href="/fr/docs/" hreflang="fr" lang="fr">Documentation de LittleKitty en français</a></p>
+    <p><a href="/ja/docs/" hreflang="ja" lang="ja">LittleKittyドキュメント（日本語）</a></p>
+    <p><a href="/zh/docs/" hreflang="zh" lang="zh">LittleKitty 中文文档</a></p>
+    <p><a href="/ko/docs/" hreflang="ko" lang="ko">한국어 LittleKitty 문서</a></p>
   </body>
 </html>

@@ -5,7 +5,7 @@ use serde::de::value::{Error, StrDeserializer};
 use serde::de::{DeserializeOwned, IntoDeserializer};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{Style, say};
+use crate::{Style, ThingId, is_simple, say};
 
 /// Every id of the user's own begins so, and none of the app's.
 pub const OWN: &str = "my-";
@@ -123,6 +123,58 @@ impl<T: Serialize> fmt::Display for Id<T> {
     }
 }
 
+/// What a file can draw: a thing of the user's own, or a simple one of the app's that the user has changed.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct DrawnId(String);
+
+impl DrawnId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Is it the user's own?
+    pub fn own(&self) -> Option<OwnId> {
+        OwnId::try_from(self.0.clone()).ok()
+    }
+
+    /// As the lists of things call it.
+    pub fn thing(&self) -> ThingId {
+        ThingId::read(&self.0).expect("it was checked when it was made")
+    }
+}
+
+impl TryFrom<String> for DrawnId {
+    type Error = String;
+    fn try_from(text: String) -> Result<DrawnId, String> {
+        if is_simple(&text) {
+            return Ok(DrawnId(text));
+        }
+        if matches!(ThingId::read(&text), Ok(Id::App(_))) {
+            return Err(say!(not_changeable(&text)));
+        }
+        OwnId::try_from(text).map(DrawnId::from)
+    }
+}
+
+impl From<OwnId> for DrawnId {
+    fn from(id: OwnId) -> DrawnId {
+        DrawnId(id.0)
+    }
+}
+
+impl From<DrawnId> for String {
+    fn from(id: DrawnId) -> String {
+        id.0
+    }
+}
+
+impl fmt::Display for DrawnId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 /// How a thing looks. What looks the user's own things have is known by their files.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -192,6 +244,17 @@ mod tests {
         );
         assert!(own(&id(&"щ".repeat(200))).is_ok());
         assert_eq!(OwnId::from_name("Лампа", |id| ["my-lampa", "my-lampa-2"].contains(&id.as_str())).0, "my-lampa-3");
+    }
+
+    #[test]
+    fn only_simple_things_of_the_app_can_be_changed() {
+        let drawn = |text: &str| DrawnId::try_from(text.to_owned());
+        assert!(drawn("my-lamp").unwrap().own().is_some());
+        assert!(drawn("scarf").unwrap().own().is_none() && drawn("scarf").unwrap().thing() == crate::AccessoryId::Scarf);
+        for bad in ["fire-red", "popcorn", "headphones", "airpods", "mittens", "mask", "desk-blue", "none"] {
+            assert!(drawn(bad).unwrap_err().contains("cannot be changed"), "{bad}");
+        }
+        assert!(drawn("lamp").is_err() && drawn("../scarf").is_err());
     }
 
     #[test]

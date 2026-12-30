@@ -15,8 +15,9 @@ interface Try {
 }
 
 export const en = {
-  other: "Русский",
-  otherHint: "Эта страница на русском",
+  language: "Language",
+  /** Between two sentences that are put together from parts. */
+  stop: ". ",
   docs: "Docs",
   copy: "Copy",
   copied: "Copied",
@@ -97,8 +98,8 @@ export const en = {
     file: "File",
     more: "These files work in the app just as they are. The app reads a changed file again within a second, with no build and no restart.",
     facts: [
-      { title: "Your own accessories", text: "Draw them cell by cell in the editor, or write the JSON yourself: frames, looks, transitions, a keyboard in your colors. The app fits them to the cat in every pose." },
-      { title: "Your own events", text: "An app in front, the time, the battery, the network, music, a USB stick. Put a condition together from a list, or write it in Lua. The built-in events are the same kind of scripts, and you can copy any of them." },
+      { title: "Your own accessories", text: "Draw them cell by cell in the editor, or write the JSON yourself: frames, looks, transitions, a keyboard in your colors. The app fits them to the cat in every pose. The simple things that came with it can be redrawn too, and one button brings them back." },
+      { title: "Your own events", text: "An app in front, the time, the battery, the network, music, a USB stick. Put a condition together from a list, or write it in Lua. The built-in events are the same kind of scripts, and you can copy any of them. A thing can also keep triggers of its own, right beside the drawing." },
       { title: "One file to share", text: "A thing and its scripts are saved as a single .kitty file. Whoever opens it sees the picture and the code first, and nothing runs until they add it." },
       { title: "Claude Code can do it too", text: "Turn on the built-in MCP server and ask for a thing in words. Claude Code draws it, looks at how it sits on the cat and writes the trigger." },
     ] as Fact[],
@@ -117,6 +118,7 @@ export const en = {
     /** "15 minutes", "1.5 hours", "55 hours". */
     lasting: (minutes: number) => (minutes < 60 ? `${minutes} minutes` : `${(minutes / 60).toLocaleString("en")} ${minutes === 60 ? "hour" : "hours"}`),
     after: (lasting: string) => `after ${lasting} of typing`,
+    arrived: (one: string, after: string) => `${one}, ${after}.`,
     /** "15 minutes to 2 hours", but "4 to 14 hours". */
     between: (from: number, to: number) => `${from < 60 ? `${from} minutes` : from / 60} to ${to / 60} hours`,
     choose: "Choose a thing, and the cat gets it in a box.",

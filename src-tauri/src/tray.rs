@@ -1,5 +1,5 @@
 //! The menu, by the clock and on the cat, and the settings it opens.
-use cat_core::{Config, Language, say, texts};
+use cat_core::{Config, Lang, lang, say};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
@@ -17,12 +17,14 @@ struct CatMenu {
     settings: MenuItem<Wry>,
     quit: MenuItem<Wry>,
     language: Submenu<Wry>,
-    languages: [(Language, CheckMenuItem<Wry>); 3],
+    /// One for each of `Lang::ALL`.
+    languages: Vec<CheckMenuItem<Wry>>,
 }
 
 /// The window.
 const SETTINGS: &str = "settings";
 const OUTFIT: &str = "outfit-";
+const LANGUAGE: &str = "language-";
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(app, "settings", say!(SETTINGS), true, None::<&str>)?;
@@ -31,10 +33,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let outfits = Submenu::new(app, say!(OUTFITS), false)?;
     let quit = MenuItem::with_id(app, "quit", say!(QUIT), true, None::<&str>)?;
     // Which one is ticked comes with the first word of the app: `speak`.
-    let line = |id, language| CheckMenuItem::with_id(app, id, name_of(language), true, false, None::<&str>).map(|item| (language, item));
-    let languages = [line("language-system", Language::System)?, line("language-en", Language::En)?, line("language-ru", Language::Ru)?];
-    let [(_, system), (_, english), (_, russian)] = &languages;
-    let language = Submenu::with_items(app, say!(LANGUAGE), true, &[system, english, russian])?;
+    let language = Submenu::new(app, say!(LANGUAGE), true)?;
+    let mut languages = Vec::new();
+    for (lang, name) in Lang::ALL.into_iter().zip(say!(LANGUAGES)) {
+        let line = CheckMenuItem::with_id(app, format!("{LANGUAGE}{}", lang.tag()), name, true, false, None::<&str>)?;
+        language.append(&line)?;
+        languages.push(line);
+    }
     let menu = Menu::with_items(app, &[&settings, &outfits, &click_through, &language, &PredefinedMenuItem::separator(app)?, &quit])?;
     let update = MenuItem::with_id(app, "update", "", true, None::<&str>)?;
     app.manage(CatMenu { menu: menu.clone(), click_through, outfits, update, settings, quit, language, languages });
@@ -55,13 +60,12 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let app = app.clone();
                 std::thread::spawn(move || state::install(&app));
             }
-            "language-system" => choose_language(app, Language::System),
-            "language-en" => choose_language(app, Language::En),
-            "language-ru" => choose_language(app, Language::Ru),
             "quit" => app.exit(0),
             id => {
                 if let Some(at) = id.strip_prefix(OUTFIT).and_then(|at| at.parse::<usize>().ok()) {
                     wear_outfit(app, at);
+                } else if let Some(lang) = Lang::ALL.into_iter().find(|lang| id.strip_prefix(LANGUAGE) == Some(lang.tag())) {
+                    choose_language(app, lang);
                 }
             }
         })
@@ -69,17 +73,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// A language is called as it calls itself: whoever has got the wrong one finds the way back.
-fn name_of(language: Language) -> &'static str {
-    match language {
-        Language::System => say!(AS_THE_SYSTEM),
-        Language::En => texts::en::NAME,
-        Language::Ru => texts::ru::NAME,
-    }
-}
-
 /// All that has been said already, in the language of now.
-pub fn speak(app: &AppHandle, chosen: Language) {
+pub fn speak(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(SETTINGS) {
         let _ = window.set_title(say!(SETTINGS_TITLE));
     }
@@ -89,23 +84,23 @@ pub fn speak(app: &AppHandle, chosen: Language) {
     let _ = item.outfits.set_text(say!(OUTFITS));
     let _ = item.language.set_text(say!(LANGUAGE));
     let _ = item.quit.set_text(say!(QUIT));
-    for (language, line) in &item.languages {
-        let _ = line.set_text(name_of(*language));
-        let _ = line.set_checked(*language == chosen);
+    for ((language, name), line) in Lang::ALL.into_iter().zip(say!(LANGUAGES)).zip(&item.languages) {
+        let _ = line.set_text(name);
+        let _ = line.set_checked(language == lang());
     }
     if let Some(version) = state::offered(app) {
         let _ = item.update.set_text(say!(update_to(&version)));
     }
 }
 
-fn choose_language(app: &AppHandle, language: Language) {
+fn choose_language(app: &AppHandle, language: Lang) {
     let mut config = app.state::<Core>().config();
-    config.language = language;
+    config.language = language.into();
     if state::save(app, config).is_err() {
         open_settings(app);
     }
     // The menu has changed the tick already, also where it was the same one.
-    speak(app, app.state::<Core>().config().language);
+    speak(app);
 }
 
 pub fn show_click_through(app: &AppHandle, on: bool) {

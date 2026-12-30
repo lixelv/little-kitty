@@ -10,8 +10,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use cat_core::{
-    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Lang, Media, MediaTracker, Orders, Outage,
-    Outcome, OwnFiles, OwnId, OwnThing, PRIZES, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, app_things, lang, say, set_lang,
+    AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, DrawnId, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Lang, Media, MediaTracker, Orders,
+    Outage, Outcome, OwnFiles, OwnId, OwnThing, PRIZES, PrivateView, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, Workshop,
+    app_things, lang, say, set_lang,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -37,18 +38,22 @@ const SHOT: Duration = Duration::from_secs(10);
 #[serde(rename_all = "camelCase")]
 pub struct AppState {
     lang: Lang,
+    /// The language of the system.
+    system_lang: Lang,
     config: Config,
     config_error: Option<String>,
     /// The ids of the triggers that are on.
     events: Vec<TriggerId>,
     triggers: Vec<TriggerView>,
+    /// Those that belong to one thing each.
+    privates: BTreeMap<DrawnId, PrivateView>,
     /// What triggers have told the things.
     orders: BTreeMap<String, Orders>,
-    /// The user's own.
+    /// The user's own, and those of the app's that the user has changed.
     #[serde(serialize_with = "inside")]
     things: Things,
     /// What is wrong with their files.
-    broken_things: BTreeMap<OwnId, String>,
+    broken_things: BTreeMap<DrawnId, String>,
     media: Media,
     clip: Clip,
     /// A screenshot is saved only after a few seconds.
@@ -66,7 +71,7 @@ pub struct AppState {
     prizes: &'static [Prize],
 }
 
-type Things = Arc<BTreeMap<OwnId, OwnThing>>;
+type Things = Arc<BTreeMap<DrawnId, OwnThing>>;
 fn inside<S: Serializer>(things: &Things, to: S) -> Result<S::Ok, S::Error> {
     things.as_ref().serialize(to)
 }
@@ -115,6 +120,8 @@ pub struct Core {
     engine: Engine,
     /// The user's own.
     pub triggers: OwnFiles,
+    /// Beside the things that they belong to.
+    pub privates: OwnFiles<DrawnId>,
     pub things: Mutex<ThingStore>,
     /// The text of a file that was opened with the app, until the settings have asked for it.
     pub opened: Mutex<Option<Result<String, String>>>,
@@ -135,7 +142,7 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(system: Lang, store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, things: ThingStore) -> Core {
+    pub fn new(system: Lang, store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, privates: OwnFiles<DrawnId>, things: ThingStore) -> Core {
         Core {
             system,
             store: Mutex::new(store),
@@ -149,6 +156,7 @@ impl Core {
             signals: Mutex::default(),
             engine,
             triggers,
+            privates,
             things: Mutex::new(things),
             opened: Mutex::default(),
             outcome: Mutex::default(),
@@ -165,6 +173,16 @@ impl Core {
         let mut config = lock(&self.store).config().clone();
         config.fit(&lock(&self.things).things());
         config
+    }
+
+    pub fn is_open(&self, prize: &str) -> bool {
+        lock(&self.progress).progress().has(prize)
+    }
+
+    /// Does something with the files of the things.
+    pub fn shop<T>(&self, run: impl FnOnce(&Workshop) -> T) -> T {
+        let things = lock(&self.things).files.clone();
+        run(&Workshop { things: &things, privates: &self.privates, opened: &|prize| self.is_open(prize) })
     }
 
     /// Speaks the language that the settings ask for. What is wrong with the things was said in the one before.
@@ -187,14 +205,16 @@ impl Core {
             Opened { minutes: progress.minutes as u32, open: progress.open.clone(), all: progress.all, due: store.due().map(|prize| prize.id) }
         };
         let drive = lock(&self.signals).drive;
-        let Outcome { triggers, orders, .. } = lock(&self.outcome).clone().unwrap_or_default();
+        let Outcome { triggers, privates, orders, .. } = lock(&self.outcome).clone().unwrap_or_default();
         let seen = lock(&self.seen);
         AppState {
             lang: lang(),
+            system_lang: self.system,
             config: self.config(),
             config_error,
             events: triggers.iter().filter(|trigger| trigger.on).map(|trigger| trigger.id.clone()).collect(),
             triggers,
+            privates,
             orders,
             things,
             broken_things,
@@ -263,7 +283,7 @@ pub fn tell(app: &AppHandle) {
     let _ = app.emit("state", state.clone());
     drop(telling);
     let click_through = state.config.click_through;
-    let spoken = before.as_ref().map(|b| (b.lang, b.config.language));
+    let spoken = before.as_ref().map(|b| b.lang);
     let worn = before.as_ref().map(|b| (b.config.color, b.config.accessories.clone(), b.config.outfits.clone()));
     // Not while the app is being developed: it would be the unfinished one that starts.
     if !cfg!(debug_assertions) && before.as_ref().is_none_or(|b| b.config.autostart != state.config.autostart) {
@@ -291,9 +311,9 @@ pub fn tell(app: &AppHandle) {
             tray::show_click_through(&handle, click_through);
         });
     }
-    if spoken != Some((state.lang, state.config.language)) {
-        let (handle, language) = (app.clone(), state.config.language);
-        let _ = app.run_on_main_thread(move || tray::speak(&handle, language));
+    if spoken != Some(state.lang) {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || tray::speak(&handle));
     }
     let dressed = |config: &Config| (config.color, config.accessories.clone(), config.outfits.clone());
     if worn.as_ref() != Some(&dressed(&state.config)) {
@@ -377,8 +397,9 @@ pub fn install(app: &AppHandle) {
     }
 }
 
-pub fn save(app: &AppHandle, config: Config) -> Result<(), String> {
+pub fn save(app: &AppHandle, mut config: Config) -> Result<(), String> {
     let core = app.state::<Core>();
+    config.language = config.language.settled(core.system);
     let saved = lock(&core.store).save(config);
     core.speak();
     ask(&core);
@@ -398,7 +419,7 @@ pub fn see_things(app: &AppHandle) {
 /// Keeps a thing and its triggers that have come in a file.
 pub fn add_kitty(app: &AppHandle, kitty: &Kitty) -> Result<OwnId, String> {
     let core = app.state::<Core>();
-    let rule = kitty.unpack(&lock(&core.things).files, &core.triggers)?;
+    let rule = kitty.unpack(&lock(&core.things).files, &core.triggers, &core.privates)?;
     let Id::Own(id) = rule.id.clone() else { return Err(String::new()) };
     lock(&core.things).reload();
     let mut config = core.config();
@@ -424,19 +445,23 @@ pub fn read_kitty(file: &Path) -> Result<String, String> {
     Ok(text)
 }
 
-/// The thing goes, and its lines in the lists. It can be brought back, without them.
+/// The thing goes with its triggers, and its lines in the lists. It can be brought back, without them. One of the app's is as it
+/// came and is worn as at first.
 /// With `only` it goes for good, and only while its file still is just that.
-pub fn delete_thing(app: &AppHandle, id: &OwnId, only: Option<&OwnThing>) -> Result<(), String> {
+pub fn delete_thing(app: &AppHandle, id: &DrawnId, only: Option<&OwnThing>) -> Result<(), String> {
     let core = app.state::<Core>();
     let files = lock(&core.things).files.clone();
     match only {
         Some(thing) if files.read(id).and_then(|text| OwnThing::parse(&text)).as_ref() != Ok(thing) => return Ok(()),
         Some(_) => files.erase(id),
-        None => files.delete(id)?,
+        None => core.shop(|shop| shop.delete(id))?,
     }
     lock(&core.things).reload();
     let mut config = core.config();
-    config.forget(id);
+    match id.own() {
+        Some(id) => config.forget(&id),
+        None => config.reset(&id.thing()),
+    }
     save(app, config)
 }
 
@@ -447,8 +472,8 @@ pub fn take(app: &AppHandle, prize: &str) {
 }
 
 /// Opens everything at once, or goes back to what was earned.
-pub fn open_all(app: &AppHandle, all: bool) {
-    lock(&app.state::<Core>().progress).open_all(all);
+pub fn open_all(app: &AppHandle) {
+    lock(&app.state::<Core>().progress).open_all();
     tell(app);
 }
 
@@ -591,7 +616,9 @@ pub fn watch(app: AppHandle) {
             // Only while something is worn for it.
             let wanted = {
                 let outcome = lock(&core.outcome);
-                config.accessories.iter().flat_map(|rule| &rule.when).any(|id| outcome.as_ref().is_some_and(|outcome| outcome.reads_focus.contains(id)))
+                outcome
+                    .as_ref()
+                    .is_some_and(|outcome| outcome.privates_read_focus || config.accessories.iter().flat_map(|rule| &rule.when).any(|id| outcome.reads_focus.contains(id)))
             };
             let focus = SENSORS.focus(wanted);
             let online = lock(&core.signals).online;

@@ -126,6 +126,13 @@ pub struct Progress {
     pub all: bool,
 }
 
+impl Progress {
+    /// Is it open? What is no prize was so from the start.
+    pub fn has(&self, id: &str) -> bool {
+        self.all || self.open.iter().any(|open| open == id) || PRIZES.iter().all(|prize| prize.id != id)
+    }
+}
+
 /// What has been opened, and the file it is kept in. The app alone writes it, so it is read once.
 pub struct ProgressStore {
     path: PathBuf,
@@ -150,7 +157,7 @@ impl ProgressStore {
         });
         let mut store = ProgressStore { path, progress, typing: Typing::default(), unsaved: false, saved: Duration::ZERO };
         // A new version may give things sooner: one box tells of them, not ten in a row.
-        store.unsaved = store.open_quietly(1);
+        store.unsaved = store.open_quietly();
         store
     }
 
@@ -172,10 +179,10 @@ impl ProgressStore {
         PRIZES.iter().filter(|prize| f64::from(prize.at) <= self.progress.minutes + 1e-6 && !self.progress.open.iter().any(|id| id == prize.id))
     }
 
-    /// Opens what is earned without a box, all but the last `left`. Whether there was anything.
-    fn open_quietly(&mut self, left: usize) -> bool {
+    /// Opens what is earned without a box, all but the last thing. Whether there was anything.
+    fn open_quietly(&mut self) -> bool {
         let earned: Vec<_> = self.earned().map(|prize| prize.id.to_owned()).collect();
-        let quiet = earned.len().saturating_sub(left);
+        let quiet = earned.len().saturating_sub(1);
         self.progress.open.extend(earned.into_iter().take(quiet));
         quiet > 0
     }
@@ -211,12 +218,9 @@ impl ProgressStore {
         }
     }
 
-    /// Opens everything at once, or goes back to boxes. What was earned meanwhile is open then, without a box for each.
-    pub fn open_all(&mut self, all: bool) {
-        self.progress.all = all;
-        if !all {
-            self.open_quietly(0);
-        }
+    /// Opens everything at once, for good.
+    pub fn open_all(&mut self) {
+        self.progress.all = true;
         self.save();
     }
 }
@@ -388,26 +392,18 @@ mod tests {
     }
 
     #[test]
-    fn everything_can_be_opened_and_earned_again() {
+    fn everything_can_be_opened_at_once_for_good() {
         let folder = Folder::new("all");
         let mut store = typed(&folder.file(), 20.);
-        store.open_all(true);
+        // A box is on its way.
+        assert_eq!(store.due().unwrap().id, "bow");
+        store.open_all();
+        store.take("bow");
+        assert_eq!(store.progress().open, ["bow"]);
+        // Minutes go on, but no box comes any more.
+        store.progress.minutes = 60.;
         assert_eq!(store.due(), None);
         assert!(ProgressStore::open(folder.file()).progress().all);
-        // Minutes go on meanwhile. What they bring is open afterwards, and no box comes for it.
-        store.progress.minutes = 31.;
-        store.open_all(false);
-        assert_eq!(store.due(), None);
-        assert_eq!(store.progress().open, ["bow", "sprout"]);
-        assert_eq!(ProgressStore::open(folder.file()).progress(), store.progress());
-        // The next one comes in a box again.
-        store.progress.minutes = 60.;
-        assert_eq!(store.due().unwrap().id, "bow-tie");
-        // Everything is opened while that box is: what was in it stays.
-        store.open_all(true);
-        store.take("bow-tie");
-        store.open_all(false);
-        assert_eq!(store.progress().open, ["bow", "sprout", "bow-tie"]);
     }
 
     #[test]
@@ -422,5 +418,13 @@ mod tests {
         assert!(open.iter().any(|id| id == "ushanka") && !open.iter().any(|id| id == "parrot"));
         store.take("desk-mint");
         assert_eq!(store.due(), None);
+    }
+
+    #[test]
+    fn what_is_no_prize_is_open() {
+        let mut progress = Progress { open: vec!["bow".to_owned()], ..Progress::default() };
+        assert_eq!(["bow", "scarf", "crown", "my-lamp"].map(|id| progress.has(id)), [true, true, false, true]);
+        progress.all = true;
+        assert!(progress.has("crown"));
     }
 }

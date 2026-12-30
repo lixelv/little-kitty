@@ -1,4 +1,5 @@
 import { start } from "@/lib/start"
+import { loadDocs } from "@/texts/docs"
 import { DocsPage } from "./page"
 
-start(<DocsPage />)
+void start(<DocsPage />, loadDocs)

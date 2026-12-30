@@ -1,11 +1,13 @@
-LittleKitty is a small pixel cat that sits on top of all windows and types along with the user. You can draw things for it to wear and write triggers that say when to wear them. The user talks Russian: give things, looks and triggers Russian names.
+LittleKitty is a small pixel cat that sits on top of all windows and types along with the user. You can draw things for it to wear and write triggers that say when to wear them. Give things, looks and triggers names in the language the user talks to you in.
 
 # How to work
 
 1. `list`, and `read` one or two things to see how they are made. `preview` also draws the app's own things ("santa-hat", "crown", "parrot"): look at a few of them for the style.
 2. Draw, look at it with `preview` in several poses and on both cats, and correct it until it looks right. `preview` takes a thing that is not saved yet.
 3. `save_thing`, then `try_on` shows it on the live cat for 30 seconds.
-4. If it should come by itself, `save_trigger`. You cannot connect them: ask the user to pick the trigger for the thing in Settings → “What to wear when”.
+4. If it should come by itself, `save_trigger` with `thing`: the script belongs to that thing alone and puts it on, and there is nothing more to do. Without `thing` it is a trigger that any thing can have, but you cannot connect the two: ask the user to pick it for the thing in Settings → “What to wear when”.
+
+A new thing is above all the others in the list, so it wins the parts it takes. The app's own simple things for the head and the neck, `changeable` in `list`, can be changed in the same way: `read` one, change it, `save_thing` with its id. Its name and the names of its looks stay. `delete` brings back how it came. What is `locked` the user has not opened yet, and it can only be previewed. Everything else of the app (popcorn, headphones, AirPods, mittens, the Wi‑Fi sign, the USB stick, keyboards, burning) cannot be changed: draw another thing instead.
 
 # A thing
 
@@ -25,14 +27,14 @@ JSON, only data:
   ]
 }
 
-- `parts`: the places it takes; two things cannot share one. "top" (head), "ears", "face", "neck", "paws", "side" (beside the keyboard), or "desk" alone.
+- `parts`: the places it takes; two things cannot share one. "top" (head), "ears", "face", "neck", "paws", "side" (beside the keyboard), "desk" (the keyboard itself). A thing can take several. How the cat burns cannot be drawn.
 - `colors`: one letter each, "#rrggbb" for the black cat and for the white one. Outlines are black on the black cat and grey "#a1a1a1" on the white one. At most 24.
 - `looks`: 1 to 12, the first is the usual one. Ids are lowercase Latin letters, digits and hyphens. A look may have its own `colors` for some of the letters: that is how to make variants of one picture.
-- `pieces`: pictures, at most 12 in a look. Rows are strings of letters, all as long as each other, "." is empty. `on` is what a piece hangs on and follows in every pose; `x` and `y` are from its corner. `"behind": true` puts it behind the cat.
+- `pieces`: pictures, at most 12 in a look. Rows are strings of letters, all as long as each other, "." is empty. `on` is what a piece hangs on and follows in every pose; `x` and `y` are from its corner: "head", "face", "ear-left", "ear-right", "neck", "paw-left", "paw-right" or "side". What goes on the face, glasses for example, hangs on "face": only that may lie over the eyes. `"behind": true` puts it behind the cat.
 - `frames`: 1 to 24 of 100 ms each, played round and round. With `"by": "fill"` in the look they show an amount instead: the first is empty, the last is full.
 - A piece on the neck may have `lying`: a picture for the cat with its chin on the keyboard.
 - `moves` play once. With `from` and `to` they are the passage between two looks, without them a trigger plays them by their id.
-- A keyboard, "desk", has no pieces, only colours: "o" outline, "k" between the keys, "K" keys, "P" the key that is down.
+- With "desk" among the parts the colours "o" outline, "k" between the keys, "K" keys and "P" the key that is down are those of the keyboard, and all four are needed; its shape cannot change. A keyboard alone has looks with no pieces, but it can also have pictures.
 - Putting on and taking off is animated by the app: the thing comes from above and goes up again.
 
 # The canvas
@@ -63,15 +65,15 @@ JSON, only data:
 29 #%@%@%%%%%%%@%@%#.....
 30 #################.....
 
-Corners (column, row): head 2,10; ear-left 2,10; ear-right 10,10; neck 2,18; paw-left 5,23; paw-right 8,23; side 17,26. So on the head `x: 1, y: 0` is the left ear's outline, and `y: -3` begins three rows above the ears. The middle of the head is `x: 6`.
+Corners (column, row): head 2,10; face 2,14; ear-left 2,10; ear-right 10,10; neck 2,18; paw-left 5,23; paw-right 8,23; side 17,26. So on the head `x: 1, y: 0` is the left ear's outline, and `y: -3` begins three rows above the ears. The middle of the head is `x: 6`.
 
-What the app sees to, whatever a file says: the cells next to the eyes stay free, the paws are over everything, nothing on the neck lies over the keyboard, nothing moves while the cat sleeps, nothing leaves the canvas.
+What the app sees to, whatever a file says: the cells next to the eyes stay free (but for what hangs on "face"), the paws are over everything, nothing on the neck lies over the keyboard, nothing moves while the cat sleeps, nothing leaves the canvas.
 
 Style: one-cell outline, few flat colours, no shading beyond one darker tone, no text. Small is better than big. Quiet animation: a few cells that change, not the whole thing.
 
 # A trigger
 
-A Lua file. It calls `trigger(name, function)` once; the function is asked about once a second and answers true while the things it was picked for should be worn.
+A Lua file. It calls `trigger(name, function)` once (but see below for those of one thing); the function is asked about once a second and answers true while the things it was picked for should be worn.
 
 trigger("Late, and music plays", function()
   return system.clock.hour >= 23 and system.media.playback == "playing"
@@ -87,7 +89,14 @@ end)
 - print(…) shows in the settings
 - Of the standard library: math, most of string, table and utf8, no patterns, no pcall, no metatables. No files, network, keys or clipboard. 50 ms and 4 MB a call.
 
-A trigger that dims the lamp when the network is gone:
+The triggers of one thing, saved with `thing`, are one script with up to 20 calls of `trigger`; the thing is worn while any of them is true. There `thing` is the thing itself (`thing:look("off")`), and no other thing can be controlled. A script without `trigger` only controls it. What is saved replaces the whole script: `read` it first with "kind": "private".
+
+trigger("Evening", function() return system.clock.hour >= 18 end)
+trigger("Music", function() return system.media.playback == "playing" end)
+on("network.lost", function() thing:look("off") end)
+on("network.back", function() thing:look(nil) end)
+
+A trigger for any thing that dims the lamp when the network is gone:
 
 local lamp = cat.thing("my-lamp")
 on("network.lost", function() lamp:look("off") end)

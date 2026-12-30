@@ -2,7 +2,9 @@ import { expect, test, vi } from "vitest"
 
 import type { FireKind, Prize } from "../rules"
 import { createBrain } from "./brain"
+import { ACTIVE, activeOf } from "./burning"
 import { CatFire, drawCat, type Accessory, type Act, type CatView } from "./cat-art"
+import { DESKS, type DeskKind } from "./desks"
 import { COLS, DESK, ROWS } from "./grid"
 import { createMotion } from "./motion"
 import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
@@ -35,12 +37,11 @@ const acts: ((tick: number) => Act | null)[] = [
   (tick) => ({ kind: "startle", t: (tick % 40) / 4 }),
 ]
 
-test("whatever it wears and does, only air, the outline and, by the frost, fur and eyes are covered", () => {
+test("whatever it wears and does, all of it is behind the cat: only the frost changes the fur, and some the eyes", () => {
   const wrong: string[] = []
   for (const kind of KINDS) for (const wear of EVERYTHING) for (const act of acts) {
     const fire = new CatFire()
-    // The matrix leaves the outline alone, too.
-    const covers = [...(kind === "matrix" ? [] : ["#000000"]), ...(COVERS[kind] ?? [])]
+    const covers = COVERS[kind] ?? []
     for (let tick = 0; tick < 60; tick++) {
       const view: Partial<CatView> = { kind, wear, tick, act: act(tick), press: act(tick) ? null : (tick % 9) / 8, ears: [tick % 11 === 0, tick % 13 === 0], look: [(tick % 3) - 1, ((tick >> 2) % 3) - 1] }
       const [bare, burning] = [frame(view), frame({ ...view, fire })]
@@ -70,6 +71,20 @@ test("in full swing there is much of it, on the left and on the tail too, and in
     expect(left / 40, `${kind} on the left`).toBeGreaterThan(20)
     expect(tail / 40, `${kind} on the tail`).toBeGreaterThan(20)
   }
+})
+
+test("a key that is down has the colour of the fire, and is seen on every keyboard", () => {
+  const boards: Accessory[] = Object.keys(DESKS).map((desk) => `desk-${desk as DeskKind}` as const)
+  for (const kind of KINDS) {
+    expect(frame({ kind, press: 0.3 })).toContain(ACTIVE[kind][0])
+    expect(frame({ kind, press: 0.3, state: "idle" }).filter((color, at) => at >= DESK * COLS && color === ACTIVE[kind][0])).toEqual([])
+    for (const light of [false, true]) for (const wear of [[], ...boards.map((desk) => [desk])]) for (const hit of [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
+      const [up, down] = [frame({ kind, light, wear }), frame({ kind, light, wear, press: hit })]
+      const keys = down.flatMap((color, at) => (Object.values(ACTIVE[kind]).includes(color!) && at >= (DESK + 1) * COLS && at % COLS < 17 && up[at] !== color ? [at] : []))
+      expect(keys.length, `${kind} ${light} ${wear} ${hit}`).toBeGreaterThan(0)
+    }
+  }
+  expect([activeOf("snow", "#454545"), activeOf("snow", "#ffffff"), activeOf("red", "#ffffff")]).toEqual(["#ffffff", "#52a8ff", "#ff990a"])
 })
 
 test("it goes out in a few seconds, petted sooner, and nothing stays", () => {

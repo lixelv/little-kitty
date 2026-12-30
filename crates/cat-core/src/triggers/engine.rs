@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use super::{Apps, Clock, DEFAULTS, Facts, Order, Script};
 use crate::own_files::Stamp;
-use crate::{Event, Lang, OwnFiles, OwnId, TriggerId, say};
+use crate::{DrawnId, Event, Lang, OwnFiles, OwnId, TriggerId, say};
 
 /// Of the user's own.
 pub const MOST_TRIGGERS: usize = 100;
@@ -51,6 +51,19 @@ pub struct TriggerView {
     pub said: Vec<String>,
 }
 
+/// The file of a thing with triggers that no other thing has. The same as `PrivateTriggers` in src/rules.ts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct PrivateView {
+    pub triggers: Vec<PrivateTrigger>,
+    pub error: Option<String>,
+    pub said: Vec<String>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PrivateTrigger {
+    pub name: String,
+    pub on: bool,
+}
+
 /// What a thing has been told. The same as `Orders` in src/rules.ts.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Orders {
@@ -63,9 +76,13 @@ pub struct Orders {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outcome {
     pub triggers: Vec<TriggerView>,
+    /// Those that belong to one thing each.
+    pub privates: BTreeMap<DrawnId, PrivateView>,
     pub orders: BTreeMap<String, Orders>,
     /// The triggers that ask whether a Focus is on.
     pub reads_focus: BTreeSet<TriggerId>,
+    /// One of a thing's own asks for it, too.
+    pub privates_read_focus: bool,
 }
 
 pub struct Engine {
@@ -73,17 +90,18 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// `files` are the user's own, `clock` tells the time without `uptime`, `apps` which apps are open: a list that is not cheap.
+    /// `files` are the user's own, `privates` those that belong to one thing each, `clock` tells the time without `uptime`, `apps` which apps are open: a list that is not cheap.
     /// `tell` hears of whatever changes, on the engine's thread.
     pub fn start(
         files: OwnFiles,
+        privates: OwnFiles<DrawnId>,
         supported: &'static [Event],
         clock: impl Fn() -> Clock + Send + 'static,
         apps: impl Fn() -> Apps + Send + 'static,
         tell: impl Fn(Outcome) + Send + 'static,
     ) -> Engine {
         let (ask, asked) = channel();
-        thread::spawn(move || Triggers::new(files, supported, Box::new(apps)).serve(&asked, &clock, &tell));
+        thread::spawn(move || Triggers::new(files, privates, supported, Box::new(apps)).serve(&asked, &clock, &tell));
         Engine { ask }
     }
 
@@ -93,8 +111,15 @@ impl Engine {
     }
 }
 
+/// Whose a script is. Those of all come first, the app's own before the user's, then those of one thing.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Whose {
+    Everybody(TriggerId),
+    Thing(DrawnId),
+}
+
 struct Line {
-    id: TriggerId,
+    whose: Whose,
     text: String,
     stamp: Stamp,
     enabled: bool,
@@ -105,7 +130,7 @@ struct Line {
 }
 
 /// Who ordered it, and what. The last one counts.
-type Said<T> = Vec<(TriggerId, T)>;
+type Said<T> = Vec<(Whose, T)>;
 
 #[derive(Default)]
 struct Told {
@@ -116,6 +141,7 @@ struct Told {
 
 struct Triggers {
     files: OwnFiles,
+    privates: OwnFiles<DrawnId>,
     lines: Vec<Line>,
     told: BTreeMap<String, Told>,
     played: u32,
@@ -126,10 +152,10 @@ struct Triggers {
 }
 
 impl Triggers {
-    fn new(files: OwnFiles, supported: &[Event], ask_apps: Box<dyn Fn() -> Apps>) -> Triggers {
-        let line = |(event, text): &(Event, &str)| Line::new((*event).into(), (*text).to_owned(), (None, 0));
+    fn new(files: OwnFiles, privates: OwnFiles<DrawnId>, supported: &[Event], ask_apps: Box<dyn Fn() -> Apps>) -> Triggers {
+        let line = |(event, text): &(Event, &str)| Line::new(Whose::Everybody((*event).into()), (*text).to_owned(), (None, 0));
         let lines = DEFAULTS.iter().filter(|(event, _)| supported.contains(event)).map(line).collect();
-        Triggers { files, lines, told: BTreeMap::new(), played: 0, ask_apps, apps: None, lang: crate::lang() }
+        Triggers { files, privates, lines, told: BTreeMap::new(), played: 0, ask_apps, apps: None, lang: crate::lang() }
     }
 
     fn serve(mut self, asked: &Receiver<Question>, clock: &dyn Fn() -> Clock, tell: &dyn Fn(Outcome)) {
@@ -166,7 +192,12 @@ impl Triggers {
         }
         self.read_folder();
         for line in &mut self.lines {
-            let enabled = !matches!(&line.id, TriggerId::Own(id) if question.off.contains(id));
+            let enabled = match &line.whose {
+                Whose::Everybody(TriggerId::Own(id)) => !question.off.contains(id),
+                Whose::Everybody(TriggerId::App(_)) => true,
+                // Without the thing there is nothing to put on.
+                Whose::Thing(id) => question.things.contains_key(id.as_str()),
+            };
             // Switched on again it begins anew, whatever was wrong with it.
             if enabled != line.enabled {
                 line.stop(None);
@@ -181,12 +212,12 @@ impl Triggers {
         for i in 0..self.lines.len() {
             let line = &mut self.lines[i];
             let orders = line.see(&facts, clock);
-            let id = line.id.clone();
+            let whose = line.whose.clone();
             if line.script.is_none() {
-                self.forget(&id);
+                forget(&mut self.told, &whose);
             }
             for order in orders {
-                if let Err(why) = self.obey(&id, order, &question.things) {
+                if let Err(why) = self.obey(&whose, order, &question.things) {
                     self.lines[i].note(why);
                 }
             }
@@ -206,43 +237,48 @@ impl Triggers {
 
     /// Whatever has changed there is read again.
     fn read_folder(&mut self) {
-        let files = self.files.list();
-        self.lines.retain(|line| match &line.id {
-            TriggerId::App(_) => true,
-            TriggerId::Own(id) => {
-                let stays = files.iter().any(|(other, stamp)| other == id && *stamp == line.stamp);
-                if !stays {
-                    forget(&mut self.told, &line.id);
-                }
-                stays
+        let own = |(id, stamp): (OwnId, Stamp)| (Whose::Everybody(TriggerId::Own(id)), stamp);
+        let private = |(id, stamp): (DrawnId, Stamp)| (Whose::Thing(id), stamp);
+        let files: Vec<(Whose, Stamp)> = self.files.list().into_iter().map(own).chain(self.privates.list().into_iter().map(private)).collect();
+        self.lines.retain(|line| {
+            let stays = matches!(&line.whose, Whose::Everybody(TriggerId::App(_))) || files.iter().any(|(whose, stamp)| *whose == line.whose && *stamp == line.stamp);
+            if !stays {
+                forget(&mut self.told, &line.whose);
             }
+            stays
         });
-        for (own, stamp) in files {
-            let id = TriggerId::Own(own.clone());
-            if self.lines.iter().any(|line| line.id == id) {
+        for (whose, stamp) in files {
+            if self.lines.iter().any(|line| line.whose == whose) {
                 continue;
             }
-            let (text, error) = self.files.read(&own).map_or_else(|error| (String::new(), Some(error)), |text| (text, None));
-            let mut line = Line::new(id, text, stamp);
+            let text = match &whose {
+                Whose::Everybody(TriggerId::Own(id)) => self.files.read(id),
+                Whose::Thing(id) => self.privates.read(id),
+                Whose::Everybody(TriggerId::App(_)) => continue,
+            };
+            let (text, error) = text.map_or_else(|error| (String::new(), Some(error)), |text| (text, None));
+            let mut line = Line::new(whose, text, stamp);
             line.error = error;
             // The app's own come first, then the user's by their names.
-            let at = self.lines.iter().position(|other| matches!(other.id, TriggerId::Own(_)) && other.id > line.id).unwrap_or(self.lines.len());
+            let is_app = |line: &Line| matches!(line.whose, Whose::Everybody(TriggerId::App(_)));
+            let at = self.lines.iter().position(|other| !is_app(other) && other.whose > line.whose).unwrap_or(self.lines.len());
             self.lines.insert(at, line);
         }
     }
 
-    fn forget(&mut self, id: &TriggerId) {
-        forget(&mut self.told, id);
-    }
-
-    fn obey(&mut self, by: &TriggerId, order: Order, things: &BTreeMap<String, Can>) -> Result<(), String> {
-        fn say<T>(said: &mut Said<T>, by: &TriggerId, what: Option<T>) {
+    fn obey(&mut self, by: &Whose, order: Order, things: &BTreeMap<String, Can>) -> Result<(), String> {
+        fn say<T>(said: &mut Said<T>, by: &Whose, what: Option<T>) {
             said.retain(|(other, _)| other != by);
             said.extend(what.map(|what| (by.clone(), what)));
         }
         let Some(can) = things.get(order.thing()) else {
             return Err(say!(no_thing(order.thing())));
         };
+        if let Whose::Thing(id) = by
+            && id.as_str() != order.thing()
+        {
+            return Err(say!(only_own_thing(id)));
+        }
         let told = self.told.entry(order.thing().to_owned()).or_default();
         match order {
             Order::Look { look: Some(look), thing } if !can.looks.contains(&look) => return Err(say!(thing_without_look(&thing, &look))),
@@ -261,28 +297,40 @@ impl Triggers {
     fn outcome(&self) -> Outcome {
         let last = |told: &Told| Orders { look: told.look.last().map(|(_, look)| look.clone()), fill: told.fill.last().map(|(_, share)| *share), play: told.play.clone() };
         Outcome {
-            triggers: self.lines.iter().map(Line::view).collect(),
+            triggers: self.lines.iter().filter_map(Line::view).collect(),
+            privates: self.lines.iter().filter_map(Line::private_view).collect(),
             orders: self.told.iter().map(|(thing, told)| (thing.clone(), last(told))).filter(|(_, orders)| *orders != Orders::default()).collect(),
-            reads_focus: self.lines.iter().filter(|line| line.text.contains("focus")).map(|line| line.id.clone()).collect(),
+            reads_focus: self
+                .lines
+                .iter()
+                .filter(|line| line.reads_focus())
+                .filter_map(|line| if let Whose::Everybody(id) = &line.whose { Some(id.clone()) } else { None })
+                .collect(),
+            privates_read_focus: self.lines.iter().any(|line| line.enabled && line.reads_focus() && matches!(line.whose, Whose::Thing(_))),
         }
     }
 }
 
-fn forget(told: &mut BTreeMap<String, Told>, id: &TriggerId) {
+fn forget(told: &mut BTreeMap<String, Told>, whose: &Whose) {
     for told in told.values_mut() {
-        told.look.retain(|(by, _)| by != id);
-        told.fill.retain(|(by, _)| by != id);
+        told.look.retain(|(by, _)| by != whose);
+        told.fill.retain(|(by, _)| by != whose);
     }
 }
 
 impl Line {
-    fn new(id: TriggerId, text: String, stamp: Stamp) -> Line {
-        Line { name: id.to_string(), id, text, stamp, enabled: true, script: None, on: false, error: None }
+    fn new(whose: Whose, text: String, stamp: Stamp) -> Line {
+        let name = if let Whose::Everybody(id) = &whose { id.to_string() } else { String::new() };
+        Line { name, whose, text, stamp, enabled: true, script: None, on: false, error: None }
     }
 
     /// It runs and has a word about apps in it: `system.apps`, `on("app.opened", …)`.
     fn wants_apps(&self) -> bool {
         self.enabled && self.error.is_none() && self.text.contains("app")
+    }
+
+    fn reads_focus(&self) -> bool {
+        self.text.contains("focus")
     }
 
     fn stop(&mut self, error: Option<String>) {
@@ -296,7 +344,10 @@ impl Line {
         }
         let seen = catch_unwind(AssertUnwindSafe(|| {
             if self.script.is_none() {
-                let script = Script::load(&self.text, facts, clock)?;
+                let script = match &self.whose {
+                    Whose::Everybody(_) => Script::load(&self.text, facts, clock)?,
+                    Whose::Thing(id) => Script::load_private(&self.text, id.as_str(), facts, clock)?,
+                };
                 script.name().clone_into(&mut self.name);
                 self.script = Some(script);
             }
@@ -321,15 +372,29 @@ impl Line {
         }
     }
 
-    fn view(&self) -> TriggerView {
-        TriggerView {
-            id: self.id.clone(),
+    fn view(&self) -> Option<TriggerView> {
+        let Whose::Everybody(id) = &self.whose else { return None };
+        Some(TriggerView {
+            id: id.clone(),
             name: self.name.clone(),
             on: self.on,
             enabled: self.enabled,
             error: self.error.clone(),
             said: self.script.as_ref().map(Script::said).unwrap_or_default(),
-        }
+        })
+    }
+
+    fn private_view(&self) -> Option<(DrawnId, PrivateView)> {
+        let Whose::Thing(id) = &self.whose else { return None };
+        let named = |script: &Script| script.triggers().map(|(name, on)| PrivateTrigger { name: name.to_owned(), on }).collect();
+        self.enabled.then(|| {
+            let view = PrivateView {
+                triggers: self.script.as_ref().map(named).unwrap_or_default(),
+                error: self.error.clone(),
+                said: self.script.as_ref().map(Script::said).unwrap_or_default(),
+            };
+            (id.clone(), view)
+        })
     }
 }
 
@@ -340,7 +405,7 @@ mod tests {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use super::super::{MOST_TEXT, RunningApp, Template, own_triggers};
+    use super::super::{MOST_TEXT, RunningApp, Template, own_triggers, private_triggers};
     use super::*;
     use crate::own_files::tests::Home;
 
@@ -349,7 +414,7 @@ mod tests {
     }
 
     fn triggers(home: &Home) -> Triggers {
-        Triggers::new(own_triggers(home.0.clone()), &[Event::Always, Event::Offline], Box::new(Apps::default))
+        Triggers::new(own_triggers(home.0.clone()), private_triggers(home.0.join("things")), &[Event::Always, Event::Offline], Box::new(Apps::default))
     }
 
     fn at(uptime: f64) -> Clock {
@@ -402,9 +467,9 @@ mod tests {
         write(&home, "my-b", "local n = 0 trigger('Counts', function() n = n + 1 return n > 1 end)");
         let mut triggers = triggers(&home);
         triggers.see(&question(), &at(0.));
-        let before = triggers.lines.iter().map(|line| line.id.to_string()).collect::<Vec<_>>();
+        let before = triggers.lines.len();
         let outcome = triggers.see(&Question { lang: Lang::Ru, ..question() }, &at(1.));
-        assert_eq!(triggers.lines.iter().map(|line| line.id.to_string()).collect::<Vec<_>>().len(), before.len());
+        assert_eq!(triggers.lines.len(), before);
         assert!(view(&outcome, "my-a").error.is_some());
         // One that works has not begun anew.
         assert_eq!(on(&outcome), ["always", "my-b"]);
@@ -458,7 +523,14 @@ mod tests {
         write(&home, "my-late", "local late = false after(0.2, function() late = true end) trigger('c', function() return late end)");
         let (told, heard) = channel();
         let tell = Arc::new(told);
-        let engine = Engine::start(own_triggers(home.0.clone()), &[Event::Always], || at(0.), Apps::default, move |outcome| tell.send(outcome).unwrap());
+        let engine = Engine::start(
+            own_triggers(home.0.clone()),
+            private_triggers(home.0.join("things")),
+            &[Event::Always],
+            || at(0.),
+            Apps::default,
+            move |outcome| tell.send(outcome).unwrap(),
+        );
         engine.see(question());
         let first = heard.recv_timeout(Duration::from_secs(20)).unwrap();
         assert!(on(&first).contains(&"always".to_owned()));
@@ -466,6 +538,41 @@ mod tests {
         // Nobody asks again.
         let last = if on(&first).contains(&"my-late".to_owned()) { first } else { heard.recv_timeout(Duration::from_secs(20)).unwrap() };
         assert_eq!(on(&last), ["always", "my-late"]);
+    }
+
+    #[test]
+    fn a_thing_has_triggers_of_its_own() {
+        let home = Home::new();
+        fs::create_dir_all(home.0.join("things")).unwrap();
+        let mut triggers = triggers(&home);
+        let lamp = |outcome: &Outcome| outcome.privates[&DrawnId::try_from("my-lamp".to_owned()).unwrap()].clone();
+        let named = |view: &PrivateView| view.triggers.iter().map(|trigger| (trigger.name.clone(), trigger.on)).collect::<Vec<_>>();
+        write(
+            &home,
+            "things/my-lamp",
+            "trigger('Night', function() return system.clock.hour >= 22 end) trigger('Now', function() thing:look('off') cat.thing('bow'):look('red') return true end)",
+        );
+        // There is no such thing, and a trigger of all does not take another one's place.
+        write(&home, "things/my-gone", YES);
+        write(&home, "my-lamp", YES);
+        let outcome = triggers.see(&question(), &at(0.));
+        assert_eq!(named(&lamp(&outcome)), [("Night".to_owned(), false), ("Now".to_owned(), true)]);
+        assert_eq!((outcome.privates.len(), on(&outcome)), (1, vec!["always".to_owned(), "my-lamp".to_owned()]));
+        assert_eq!(outcome.orders.keys().collect::<Vec<_>>(), ["my-lamp"]);
+        assert!(lamp(&outcome).said[0].contains("my-lamp"));
+        // It may also only order the thing about.
+        write(&home, "things/my-lamp", "thing:look('on')");
+        let outcome = triggers.see(&question(), &at(1.));
+        assert!(lamp(&outcome).triggers.is_empty() && lamp(&outcome).error.is_none());
+        assert_eq!(outcome.orders["my-lamp"].look.as_deref(), Some("on"));
+        write(&home, "things/my-lamp", &"trigger('One', function() end)\n".repeat(21));
+        let error = lamp(&triggers.see(&question(), &at(2.))).error.unwrap();
+        assert!(error.contains("at most 20"), "{error}");
+        write(&home, "things/my-lamp", "trigger('Quiet', function() return system.focus end)");
+        assert!(triggers.see(&question(), &at(3.)).privates_read_focus);
+        fs::remove_file(home.0.join("things/my-lamp.lua")).unwrap();
+        let outcome = triggers.see(&question(), &at(4.));
+        assert!(outcome.privates.is_empty() && !outcome.privates_read_focus && outcome.orders.is_empty());
     }
 
     #[test]
@@ -485,7 +592,7 @@ mod tests {
             count.set(count.get() + 1);
             apps.borrow().clone()
         };
-        (Triggers::new(own_triggers(home.0.clone()), &DEFAULTS.map(|(event, _)| event), Box::new(ask)), open, asked)
+        (Triggers::new(own_triggers(home.0.clone()), private_triggers(home.0.join("things")), &DEFAULTS.map(|(event, _)| event), Box::new(ask)), open, asked)
     }
 
     fn running(ids: &[&str]) -> Apps {

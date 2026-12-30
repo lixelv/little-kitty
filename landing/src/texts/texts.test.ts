@@ -4,6 +4,8 @@ import docs from "../../docs/index.html?raw"
 import root from "../../index.html?raw"
 import { fittingOf, outfit } from "@/lib/fitting"
 import { afterSwitch, themeOf } from "@/lib/theme"
+import { ALL } from "@app/texts/all"
+import { LANGS } from "@app/texts/languages"
 import { setLang, t } from "."
 
 /** Where `/` leads. */
@@ -18,7 +20,8 @@ function led(language: string, saved: string | null | Error, search = "", page =
 }
 
 test("the root leads by the browser's language, and by what was chosen here before", () => {
-  expect(["ru", "ru-RU", "RU-ru", "en-US", "uk", "de", "run"].map((language) => led(language, null))).toEqual(["/ru/", "/ru/", "/ru/", "/en/", "/en/", "/en/", "/en/"])
+  expect(["ru", "ru-RU", "RU-ru", "en-US", "uk", "de", "run"].map((language) => led(language, null))).toEqual(["/ru/", "/ru/", "/ru/", "/en/", "/en/", "/de/", "/en/"])
+  expect(["de-AT", "es-419", "fr", "ja-JP", "zh-Hans-CN", "ko", "pt-BR"].map((language) => led(language, null))).toEqual(["/de/", "/es/", "/fr/", "/ja/", "/zh/", "/ko/", "/en/"])
   expect(led("ru-RU", "en")).toBe("/en/")
   expect(led("en-US", "ru", "?ref=producthunt")).toBe("/ru/?ref=producthunt")
   expect(led("ru", "nonsense")).toBe("/ru/")
@@ -33,12 +36,30 @@ test("the theme is the system's until it is switched, and again when it is switc
   expect(afterSwitch("light", false)).toBe("dark")
 })
 
-test("in Russian the page and the things of the app are both Russian", () => {
-  setLang("ru")
+test("each language has its pages, and every page leads to the others", () => {
+  const pages = import.meta.glob<string>("/??/{index,docs/index}.html", { query: "?raw", import: "default", eager: true })
+  expect(Object.keys(pages).sort()).toEqual(LANGS.flatMap((lang) => [`/${lang}/docs/index.html`, `/${lang}/index.html`]).sort())
+  for (const [file, page] of [...Object.entries(pages), ["/index.html", root], ["/docs/index.html", docs]]) {
+    const at = file.includes("docs") ? "docs/" : ""
+    const others = [...page.matchAll(/hreflang="(\S+)" href="https:\/\/little\.lixelv\.com(\/\S*)"/g)].map(([, lang, to]) => [lang, to])
+    expect(others, file).toEqual([...LANGS.map((lang) => [lang, `/${lang}/${at}`]), ["x-default", `/${at}`]])
+    const lang = file.split("/")[1]
+    if (file in pages) expect(page, file).toContain(`<link rel="canonical" href="https://little.lixelv.com/${lang}/${at}" />`)
+    if (file in pages) expect(page, file).toContain(`<html lang="${lang}">`)
+  }
+})
+
+test("the page and the things of the app are in the same language", async () => {
+  await setLang("ru")
   expect(outfit(fittingOf(["new-year", "winter"])).names).toBe("новогодняя шапка, варежки и шарф")
   expect(outfit(fittingOf([])).names).toBe("ничего")
   expect(t.download("Mac")).toBe("Скачать для Mac")
-  setLang("en")
+  for (const to of LANGS) {
+    await setLang(to)
+    expect(outfit(fittingOf([])).names).toBe(t.fitting.nothing)
+    expect(outfit(fittingOf(["winter"])).names.toLowerCase()).toContain(ALL[to].things.scarf.toLowerCase())
+  }
+  await setLang("en")
 })
 
 test("the code is in English", () => {

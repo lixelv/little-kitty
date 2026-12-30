@@ -1,14 +1,13 @@
 import { expect, test } from "vitest"
 
-import { en } from "@/texts/docs/en"
-import { ru } from "@/texts/docs/ru"
+import { ALL } from "@/texts/docs/all"
 import type { Block, Docs, Page } from "@/texts/docs"
 import { DEMOS, demoOf, WORLD, type DemoId } from "./demos"
 import { BUILT_IN, example, THINGS, type Example } from "./examples"
 import { markdownOf } from "./markdown"
 import { LINK, PIECES } from "./rich"
 
-const LANGUAGES = { en, ru }
+const { en } = ALL
 const pagesOf = (docs: Docs) => docs.groups.flatMap(({ pages }) => pages)
 const deep = (blocks: readonly Block[]): Block[] => blocks.flatMap((block) => [block, ...(typeof block === "object" && "steps" in block ? block.steps.flatMap((step) => deep(step.blocks)) : [])])
 const placesOf = (page: Page) => deep(page.blocks).flatMap((block) => (typeof block === "object" && "id" in block ? [block.id] : []))
@@ -27,7 +26,7 @@ function wordsOf(block: Block): string[] {
 }
 const marks = (text: string) => text.split(PIECES).filter((_, i) => i % 2).map((piece) => LINK.exec(piece)?.[2] ?? piece).sort()
 
-/** All that has to be the same in both languages. */
+/** All that has to be the same in all languages. */
 function boneOf(block: Block): unknown {
   const words = wordsOf(block).map(marks)
   if (typeof block === "string") return words
@@ -43,12 +42,12 @@ function boneOf(block: Block): unknown {
   return block
 }
 
-test("both languages say the same", () => {
-  expect(pagesOf(ru).map(({ slug }) => slug)).toEqual(pagesOf(en).map(({ slug }) => slug))
-  for (const [i, page] of pagesOf(en).entries()) expect(pagesOf(ru)[i].blocks.map(boneOf), page.title).toEqual(page.blocks.map(boneOf))
+test.each(Object.entries(ALL))("%s says the same as English", (_, docs) => {
+  expect(pagesOf(docs).map(({ slug }) => slug)).toEqual(pagesOf(en).map(({ slug }) => slug))
+  for (const [i, page] of pagesOf(en).entries()) expect(pagesOf(docs)[i].blocks.map(boneOf), page.title).toEqual(page.blocks.map(boneOf))
 })
 
-for (const [lang, docs] of Object.entries(LANGUAGES)) {
+for (const [lang, docs] of Object.entries(ALL)) {
   test(`${lang}: every link leads somewhere`, () => {
     const pages = new Map(pagesOf(docs).map((page) => [page.slug, page]))
     expect(pages.size).toBe(pagesOf(docs).length)

@@ -13,6 +13,7 @@ export const share: Group = {
         {
           list: [
             "the thing itself, with all its looks and movements;",
+            "the [triggers of this thing only](private-triggers);",
             "your triggers that are chosen for it;",
             "your triggers that control it with [cat.thing](cat-thing), chosen or not.",
           ],
@@ -48,20 +49,20 @@ export const share: Group = {
         {
           rows: [
             ["guide", "the format of things and the Lua API, for the model to read first"],
-            ["list", "your things and triggers, and what is wrong with them"],
+            ["list", "your things and triggers, what is wrong with them, and which of the built-in things can be changed"],
             ["read", "one file"],
             ["save_thing", "checks a thing and saves it"],
-            ["save_trigger", "checks a trigger, runs it on made-up data and saves it"],
+            ["save_trigger", "checks a trigger, runs it on made-up data and saves it: for any thing or [for one only](private-triggers)"],
             ["preview", "a picture of the thing on cats: in any pose, look or color, by frames too"],
             ["try_on", "puts it on your cat for 30 seconds"],
-            ["delete", "deletes a thing or a trigger"],
+            ["delete", "deletes a thing or a trigger, or brings a built-in thing back to how it came"],
           ],
         },
         "`preview` is what makes it work well: the model sees what it has drawn and corrects it.",
         { h2: "What it can reach", id: "reach" },
         {
           list: [
-            "Only your own things and triggers. It changes neither the built-in ones nor the settings.",
+            "Only your own things and triggers, and the [simple built-in things](change-builtin) that are open. It does not change the settings.",
             "It learns nothing about your keys, the clipboard, open apps or the state of the computer.",
             "Before it changes or deletes a file, the app keeps the previous version. “Restore” brings it back.",
             "It works through a local socket that only your user can open. No port is opened, and with the switch off there is no socket either.",

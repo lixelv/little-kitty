@@ -1,9 +1,10 @@
 import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
-import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Opened, type Part, type Prize, type PrizeId, type Trigger, type TriggerId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Active, type Opened, type Part, type Prize, type PrizeId, type Trigger } from "../rules"
 import { choose, chosen, homeOf, wornOn } from "./edit"
 import { t } from "../texts"
 import { bareOf, nameOf } from "./names"
+import { ownThings, privateOn } from "./own-things"
 import { Preview } from "./preview"
 import { Tiles } from "./tiles"
 
@@ -11,7 +12,7 @@ interface Props {
   rules: AccessoryRule[]
   /** What is on now, and the conditions that hold. */
   worn: AccessoryId[]
-  active: ReadonlySet<TriggerId>
+  active: Active
   triggers: readonly Trigger[]
   prizes: readonly Prize[]
   opened: Opened
@@ -25,9 +26,10 @@ export function Instead({ part, chosen, rules, worn, active, triggers }: Pick<Pr
   const now = wornOn(rules, worn, part)
   if (!now || now === chosen) return null
   const why = rules.find((rule) => rule.id === now)!.when.find((event) => event !== "always" && active.has(event))
+  const own = why ? isOwn(why) && (triggers.find(({ id }) => id === why)?.name ?? why) : privateOn(now)
   return (
     <p className="hint now">
-      {t.wardrobe.instead(nameOf(now), why && why !== "always" ? (isOwn(why) ? t.wardrobe.ownTrigger(triggers.find(({ id }) => id === why)?.name ?? why) : t.because[why]) : undefined)}
+      {t.wardrobe.instead(nameOf(now), own ? t.wardrobe.ownTrigger(own) : why && why !== "always" && !isOwn(why) ? t.because[why] : undefined)}
     </p>
   )
 }
@@ -53,7 +55,7 @@ export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes,
             { id: "none", title: bareOf(part), picture: <Preview {...skin} whole={part === "fire"} at={viewOf(part)} /> },
             ...things.map((rule) => {
               const locked = !opened(rule.id as PrizeId)
-              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened)} looks={stylesOf(today)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
+              return { id: rule.id, title: nameOf(rule.id), locked: locked ? comes(rule.id as PrizeId) : undefined, picture: <Preview wear={drawnAs(today, [rule.id], "both", opened, ownThings())} looks={stylesOf(today)} kind={fireIn(rule.id)} whole={part === "fire"} {...skin} locked={locked} /> }
             }),
           ]}
           onPick={(id) => onChange(choose(rules, part, id === "none" ? null : id))}

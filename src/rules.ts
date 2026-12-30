@@ -2,7 +2,7 @@ import type { Accessory } from "./cat/cat-art"
 import type { Color } from "./cat/coats"
 import type { DeskId } from "./cat/desks"
 import type { OwnThings } from "./cat/own"
-import { split, type Style, type Styled, type ThingId } from "./cat/things"
+import { isLook, split, type Style, type Styled, type ThingId } from "./cat/things"
 import type { Lang } from "./texts"
 
 export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "winter" | "knowledge-day" | "halloween" | "audio-playing" | "video-playing" | "video-fullscreen" | "airpods-connected" | "focus" | "offline" | "drive" | "screenshot"
@@ -10,6 +10,10 @@ export type EventId = "always" | "new-year" | "spring" | "summer" | "autumn" | "
 export type OwnId = `my-${string}`
 export const isOwn = (id: string): id is OwnId => id.startsWith("my-")
 export type TriggerId = EventId | OwnId
+/** What is drawn by a file: a thing of the user's own, or a simple one of the app's that the user has changed. */
+export type DrawnId = OwnId | ThingId
+/** One of the triggers in the thing's own file is on. No other thing can wait for it. */
+export type PrivateEvent = `own:${DrawnId}`
 /** "fire" is what typing fast does to it, "desk" its keyboard, "side" what stands beside that. */
 export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk" | "side"
 export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix"
@@ -131,6 +135,13 @@ export interface Trigger {
   said: string[]
 }
 
+/** The file with the triggers that only one thing has, the same as `PrivateView` in cat-core. */
+export interface PrivateTriggers {
+  triggers: { name: string; on: boolean }[]
+  error: string | null
+  said: string[]
+}
+
 /** The forms for triggers, the same as `Template` in cat-core. */
 export type Template =
   | { kind: "app-open" | "app-closed" | "app-front"; app: string; title: string }
@@ -181,17 +192,21 @@ export interface Progress {
 export interface AppState {
   /** What the app speaks now. */
   lang: Lang
+  /** The language of the system. */
+  systemLang: Lang
   config: Config
   /** What is wrong with the file; `config` is then the last good one. */
   configError: string | null
   /** The triggers that are on. */
   events: TriggerId[]
   triggers: Trigger[]
+  /** Those that belong to one thing only. */
+  privates: Partial<Record<DrawnId, PrivateTriggers>>
   orders: AllOrders
-  /** The user's own. */
+  /** The user's own, and those of the app that the user has changed. */
   things: OwnThings
   /** What is wrong with their files; `things` has then the last good one, if there was any. */
-  brokenThings: Partial<Record<OwnId, string>>
+  brokenThings: Partial<Record<DrawnId, string>>
   media: Media
   clip: Clip
   /** The system saves a screenshot only after a few seconds, for it shows it in the corner. */
@@ -227,6 +242,14 @@ export function activeEvents(system: readonly EventId[], date: Date): Set<EventI
   return active
 }
 
+/** All that holds now. */
+export const activeOf = ({ events, privates }: Pick<AppState, "events" | "privates">): Set<TriggerId | PrivateEvent> =>
+  new Set([...events, ...(Object.keys(privates) as DrawnId[]).filter((id) => privates[id]!.triggers.some(({ on }) => on)).map((id) => `own:${id}` as const)])
+export type Active = ReadonlySet<TriggerId | PrivateEvent>
+
+/** Does the thing want to be worn? */
+export const isWanted = ({ id, when }: Pick<AccessoryRule, "id" | "when">, active: Active) => when.some((event) => active.has(event)) || active.has(`own:${id as DrawnId}`)
+
 /** Is it open? What is no prize always was. */
 export type Opened = (id: PrizeId | AccessoryId) => boolean
 const everything: Opened = () => true
@@ -238,12 +261,13 @@ export function openedBy({ all, open }: Pick<Progress, "all" | "open">, prizes: 
 }
 
 /** Down the list: an accessory is worn when one of its conditions holds and all its parts are still free. `none` ends the list, what is locked is not there. */
-export function worn(rules: readonly AccessoryRule[], active: ReadonlySet<TriggerId>, opened = everything): AccessoryId[] {
+export function worn(rules: readonly AccessoryRule[], active: Active, opened = everything): AccessoryId[] {
   const taken = new Set<Part>()
   const on: AccessoryId[] = []
-  for (const { id, parts, when } of rules) {
+  for (const rule of rules) {
+    const { id, parts } = rule
     if (id === "none") break
-    if (!opened(id) || !when.some((event) => active.has(event)) || parts.some((part) => taken.has(part))) continue
+    if (!opened(id) || !isWanted(rule, active) || parts.some((part) => taken.has(part))) continue
     for (const part of parts) taken.add(part)
     on.push(id)
   }
@@ -263,11 +287,12 @@ export function lookOn({ id, style, styles }: AccessoryRule, day?: TriggerId, op
 }
 
 /** The rules with the look that each thing has now: what a holiday brings may be another one than usual, and what a trigger has ordered goes before both. */
-export const asToday = (rules: readonly AccessoryRule[], active: ReadonlySet<TriggerId>, opened = everything, orders: AllOrders = {}): AccessoryRule[] =>
+export const asToday = (rules: readonly AccessoryRule[], active: Active, opened = everything, orders: AllOrders = {}): AccessoryRule[] =>
   rules.map((rule) => {
     const ordered = orders[rule.id]?.look
-    const style = ordered && (isOwn(rule.id) || opened(`${rule.id}-${ordered}` as PrizeId)) ? ordered : lookOn(rule, ownDays(rule).find((event) => active.has(event)), opened)
-    return { ...rule, style }
+    const may = (look?: Look) => look && (isOwn(rule.id) || opened(`${rule.id}-${look}` as PrizeId))
+    const style = may(ordered ?? undefined) ? ordered! : lookOn(rule, ownDays(rule).find((event) => active.has(event)), opened)
+    return { ...rule, style: may(style) ? style : undefined }
   })
 /** How each thing looks. */
 export const stylesOf = (rules: readonly AccessoryRule[]): Partial<Record<AccessoryId, Look>> => Object.fromEntries(rules.map(({ id, style }) => [id, style]))
@@ -281,16 +306,21 @@ export function roomFor(rules: readonly AccessoryRule[], { id, boxed }: { id: Pr
   return rules.filter((rule) => rule.id === "none" || !rule.parts.some((part) => parts.includes(part)))
 }
 
-/** The accessories as the drawing knows them, a locked style as the plain one. A bud is on the same side as the user's own, as in a mirror. */
-export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything): Accessory[] {
+/**
+ * The accessories as the drawing knows them, a locked style as the plain one. A bud is on the same side as the user's own, as in a
+ * mirror. What is in `things` has its look in its file (`own.ts`).
+ */
+export function drawnAs(rules: readonly AccessoryRule[], ids: readonly AccessoryId[], buds: Buds = "both", opened = everything, things: OwnThings = {}): Accessory[] {
   return ids.flatMap((id): Accessory[] => {
     if (id === "none" || isFire(id)) return []
     if (isOwn(id)) return [id]
+    if (id in things) return [id as ThingId]
     if (id === "airpods") return buds === "both" ? ["airpod-left", "airpod-right"] : [`airpod-${buds}`]
     const style = rules.find((r) => r.id === id)?.style
     if (id === "wifi") return [style === "off" ? "wifi-off" : id]
     const styled = `${id}-${style}` as Styled
-    if (style && opened(styled)) return [styled]
+    // A look that only a changed file had is gone with it.
+    if (style && opened(styled) && isLook(id, style)) return [styled]
     return [id === "headphones" ? "headphones-mono" : id]
   })
 }

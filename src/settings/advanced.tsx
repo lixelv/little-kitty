@@ -25,14 +25,14 @@ export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boole
   )
 }
 
-/** For whoever does not want to earn things: everything at once, and back to boxes. */
-export function Everything({ all, onOpen }: { all: boolean; onOpen: (all: boolean) => void }) {
+/** For whoever does not want to earn things. It is pressed once, and then there is nothing left to open. */
+export function Everything({ onOpen }: { onOpen: () => void }) {
   return (
     <section>
-      <h2>{all ? t.settings.allOpen : t.settings.everything}</h2>
-      <p className="hint">{all ? t.settings.allOpenHint : t.settings.everythingHint}</p>
-      <button className="below" onClick={() => onOpen(!all)}>
-        {all ? t.settings.boxes : t.settings.openAll}
+      <h2>{t.settings.everything}</h2>
+      <p className="hint">{t.settings.everythingHint}</p>
+      <button className="below" onClick={onOpen}>
+        {t.settings.openAll}
       </button>
     </section>
   )

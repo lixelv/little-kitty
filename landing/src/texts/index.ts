@@ -1,7 +1,6 @@
-import { setLang as setAppLang, type Lang } from "@app/texts"
+import { speak, type Lang, type Texts as AppTexts } from "@app/texts"
 
 import { en } from "./en"
-import { ru } from "./ru"
 
 export type { Lang }
 /** A text that one of the languages lacks does not compile. */
@@ -11,9 +10,13 @@ export type Texts = typeof en
 export let t: Texts = en
 export let lang: Lang = "en"
 
-/** Before anything is drawn. */
-export function setLang(to: Lang) {
+const SITE = import.meta.glob<Record<string, Texts>>("./??.ts")
+const APP = import.meta.glob<Record<string, AppTexts>>("../../../src/texts/??.ts")
+
+/** Before anything is drawn. A page loads only its own language. */
+export async function setLang(to: Lang) {
+  const [site, app] = await Promise.all([SITE[`./${to}.ts`](), APP[`../../../src/texts/${to}.ts`]()])
   lang = to
-  t = { en, ru }[to]
-  setAppLang(to)
+  t = site[to]
+  speak(to, app[to])
 }

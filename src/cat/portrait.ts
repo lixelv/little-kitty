@@ -1,8 +1,8 @@
-import { isOwn, type FireKind, type OwnId, type Part } from "../rules"
+import type { DrawnId, FireKind, Part } from "../rules"
 import { CatFire, COLS, drawCat, ROWS, type Accessory, type CatView } from "./cat-art"
 import type { Coat } from "./coats"
 import { isDesk } from "./desks"
-import type { OwnFrames } from "./own"
+import type { OwnFrame, OwnFrames } from "./own"
 import { isThing, OnNeck, split, THINGS } from "./things"
 
 /* A still picture of the cat in one thing, to choose it by. */
@@ -14,7 +14,7 @@ export const viewOf = (part: Part): View => (part === "neck" || part === "paws" 
 
 export interface Portrait {
   wear?: readonly Accessory[]
-  /** The pictures of the user's own things among them. */
+  /** The pictures of those among them that have a file. */
   own?: OwnFrames
   light: boolean
   coat?: Coat | null
@@ -51,17 +51,17 @@ function ablaze(kind: FireKind, light: boolean, coat: Coat | null) {
 }
 
 /** Where most of an own thing is. */
-function ownAt(id: OwnId, own: OwnFrames): View {
-  const { desk, pieces = [] } = own[id] ?? {}
-  if (desk) return "desk"
+function ownAt({ desk, pieces }: OwnFrame): View {
+  if (desk && !pieces.some(({ art }) => art.length)) return "desk"
   const [first] = pieces
   if (first?.on === "side") return "side"
-  if (!first || first.on === "head" || first.on.startsWith("ear")) return pieces.some(({ on, y }) => on === "head" && y < -8) ? "above" : "head"
+  if (!first || first.on === "head" || first.on === "face" || first.on.startsWith("ear")) return pieces.some(({ on, y }) => on === "head" && y < -8) ? "above" : "head"
   return "body"
 }
 
 function seenAt(one: Accessory, own: OwnFrames): View {
-  if (isOwn(one)) return ownAt(one, own)
+  const theirs = own[one as DrawnId]
+  if (theirs) return ownAt(theirs)
   const { id } = split(one)
   if (id === "wifi" || id === "wifi-off") return "above"
   if (id === "usb") return "side"

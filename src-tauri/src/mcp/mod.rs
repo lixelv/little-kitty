@@ -6,7 +6,7 @@ use std::sync::{Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use cat_core::OwnId;
+use cat_core::DrawnId;
 use cat_core::mcp::{Answer, Cat, Shot, answer, call};
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager};
@@ -98,7 +98,7 @@ fn hear(app: &AppHandle, mut stream: pipe::Stream) -> io::Result<()> {
     let (name, args): (String, Value) = serde_json::from_str(&line)?;
     let core = app.state::<Core>();
     let things = lock(&core.things).files.clone();
-    let answer = call(&name, &args, &things, &core.triggers, &Live(app));
+    let answer = call(&name, &args, &things, &core.privates, &core.triggers, &Live(app));
     writeln!(stream, "{}", serde_json::to_string(&answer)?)?;
     stream.flush()
 }
@@ -114,7 +114,7 @@ pub fn drawn(png: String) {
 }
 
 /// The cat wears it for a while, whatever it had on. The settings do it, too, and need no pipe for that.
-pub fn try_on(app: &AppHandle, id: &OwnId, look: Option<&str>) -> Result<(), String> {
+pub fn try_on(app: &AppHandle, id: &DrawnId, look: Option<&str>) -> Result<(), String> {
     app.emit_to(panel::LABEL, "trial", json!({ "id": id, "look": look })).map_err(|error| error.to_string())
 }
 
@@ -129,8 +129,12 @@ impl Cat for Live<'_> {
         state::ask(&self.0.state::<Core>());
     }
 
-    fn delete_thing(&self, id: &OwnId) -> Result<(), String> {
+    fn delete_thing(&self, id: &DrawnId) -> Result<(), String> {
         state::delete_thing(self.0, id, None)
+    }
+
+    fn is_open(&self, prize: &str) -> bool {
+        self.0.state::<Core>().is_open(prize)
     }
 
     fn shoot(&self, shots: Vec<Shot>) -> Result<String, String> {
@@ -143,7 +147,7 @@ impl Cat for Live<'_> {
         hear.recv_timeout(DRAWN).ok().filter(|png| !png.is_empty()).ok_or_else(|| "The cat could not be drawn.".to_owned())
     }
 
-    fn try_on(&self, id: &OwnId, look: Option<&str>) -> Result<(), String> {
+    fn try_on(&self, id: &DrawnId, look: Option<&str>) -> Result<(), String> {
         try_on(self.0, id, look)
     }
 }

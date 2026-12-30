@@ -17,7 +17,7 @@ mod state;
 mod tray;
 mod update;
 
-use cat_core::{ConfigStore, Engine, Lang, ProgressStore, Sensors, ThingStore, own_things, own_triggers, set_lang};
+use cat_core::{Config, ConfigStore, Engine, Lang, ProgressStore, Sensors, ThingStore, own_things, own_triggers, private_triggers, set_lang};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
 /// A file that has come before the app was ready.
@@ -66,6 +66,9 @@ fn main() {
             commands::shot,
             commands::restore_thing,
             commands::restore_trigger,
+            commands::read_private,
+            commands::save_private,
+            commands::restore_private,
             commands::known_apps,
             commands::request_input,
             commands::request_bluetooth,
@@ -100,13 +103,26 @@ fn main() {
             let folder = app.path().app_data_dir()?;
             let handle = app.handle().clone();
             let triggers = own_triggers(folder.join("triggers"));
-            let config = ConfigStore::open(folder.join("config.json"));
+            let privates = private_triggers(folder.join("things"));
+            let mut config = ConfigStore::open(folder.join("config.json"));
             let system = Lang::of(&state::SENSORS.language());
+            let settled = config.config().language.settled(system);
+            if settled != config.config().language {
+                // What cannot be written now is spoken all the same.
+                let _ = config.save(Config { language: settled, ..config.config().clone() });
+            }
             // Before anything has something to say.
             set_lang(config.config().language.or(system));
-            let engine =
-                Engine::start(triggers.clone(), state::SENSORS.supported(), || state::SENSORS.now(), || state::SENSORS.apps(), move |outcome| state::answer(&handle, outcome));
-            app.manage(state::Core::new(system, config, ProgressStore::open(folder.join("progress.json")), engine, triggers, ThingStore::new(own_things(folder.join("things")))));
+            let engine = Engine::start(
+                triggers.clone(),
+                privates.clone(),
+                state::SENSORS.supported(),
+                || state::SENSORS.now(),
+                || state::SENSORS.apps(),
+                move |outcome| state::answer(&handle, outcome),
+            );
+            let things = ThingStore::new(own_things(folder.join("things")));
+            app.manage(state::Core::new(system, config, ProgressStore::open(folder.join("progress.json")), engine, triggers, privates, things));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");

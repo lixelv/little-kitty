@@ -1,3 +1,4 @@
+import ACCESSORIES from "../accessories.json"
 import { isThing } from "../cat/things"
 import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type Look, type Outfit, type Part, type TriggerId } from "../rules"
 
@@ -75,6 +76,13 @@ export function setStyle(rules: readonly AccessoryRule[], id: AccessoryId, look?
     }
     return { ...rest, ...(usual && { style: usual }), ...(Object.keys(own).length > 0 && { styles: own }) }
   })
+}
+
+/** Is its line as it came? Its place in the list does not matter. */
+export function isAsCame(rule: AccessoryRule): boolean {
+  const said = ({ parts, when, style, styles }: AccessoryRule) => JSON.stringify([[...parts].sort(), [...when].sort(), style ?? null, Object.entries(styles ?? {}).sort()])
+  const first = (ACCESSORIES as AccessoryRule[]).find(({ id }) => id === rule.id)
+  return !first || said(first) === said(rule)
 }
 
 export function setIgnored(config: Config, bundleId: string, on: boolean): Config {

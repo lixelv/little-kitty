@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "cat-core"
-version = "0.6.3"
+version = "0.7.0"
 dependencies = [
  "mlua",
  "serde",
@@ -665,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "desktop-cat"
-version = "0.6.3"
+version = "0.7.0"
 dependencies = [
  "cat-core",
  "mac-sensors",
@@ -1843,7 +1843,7 @@ dependencies = [
 
 [[package]]
 name = "mac-sensors"
-version = "0.6.3"
+version = "0.7.0"
 dependencies = [
  "block2",
  "cat-core",
@@ -4016,7 +4016,7 @@ dependencies = [
 
 [[package]]
 name = "win-sensors"
-version = "0.6.3"
+version = "0.7.0"
 dependencies = [
  "cat-core",
  "windows",

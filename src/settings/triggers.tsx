@@ -9,10 +9,10 @@ import { blank, copied, FORMS, formOf, nameFor, starter, type Form } from "./tem
 import { useKept } from "./things"
 import { TriggerForm } from "./trigger-form"
 
-const NAME_LENGTH = 60
+export const NAME_LENGTH = 60
 
 /** What wears them, in words. */
-const wornFor = (rules: readonly AccessoryRule[], id: TriggerId) => rules.filter((rule) => rule.id !== "none" && rule.when.includes(id)).map((rule) => nameOf(rule.id))
+export const wornFor = (rules: readonly AccessoryRule[], id: TriggerId) => rules.filter((rule) => rule.id !== "none" && rule.when.includes(id)).map((rule) => nameOf(rule.id))
 
 /** All there are, and how each is now. */
 export function Triggers({ triggers, config, onChange, onOpen }: { triggers: readonly Trigger[]; config: Config; onChange: (change: Partial<Config>) => void; onOpen: (id: TriggerId | null) => void }) {
@@ -53,7 +53,7 @@ export function Triggers({ triggers, config, onChange, onOpen }: { triggers: rea
     )
   }
   const own = triggers.filter(({ id }) => isOwn(id))
-  const kept = useKept(own.map(({ id }) => id).join(), "triggers")
+  const kept = useKept(own.map(({ id }) => id).join()).triggers
   const gone = (Object.keys(kept) as OwnId[]).filter((id) => !own.some((trigger) => trigger.id === id))
   return (
     <>
@@ -145,7 +145,7 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
     )
   }
   const things = id ? wornFor(rules, id) : []
-  const kept = useKept(id, "triggers")
+  const kept = useKept(id).triggers
   /** The version before the last edit of Claude Code. */
   const restore = async () => {
     try {
@@ -232,7 +232,7 @@ export function TriggerPage({ id, triggers, rules, onSaved, onDeleted, onCopy, s
 }
 
 /** What a script can read and do. */
-const Library = () => (
+export const Library = () => (
   <details>
     <summary>{t.triggers.library}</summary>
     <dl className="library">

@@ -2,13 +2,11 @@ import type { DemoId } from "@/docs/demos"
 import type { Example } from "@/docs/examples"
 import type { Lang } from "@/lib/highlight"
 import { lang } from ".."
-import { en } from "./en"
-import { ru } from "./ru"
 
 /** In every text, what is in backticks is code, and `[words](page#place)` is a link to a page of the documentation. */
 export type Block =
   | string
-  /** The same `id` in both languages: it is in links. */
+  /** The same `id` in all languages: it is in links. */
   | { h2: string; id: string }
   | { h3: string; id: string }
   | { list: string[] }
@@ -28,7 +26,7 @@ export type Block =
   | { show: "canvas" | "things" | "triggers" }
 
 export interface Page {
-  /** In the address, the same in both languages; the first page has none. */
+  /** In the address, the same in all languages; the first page has none. */
   slug: string
   title: string
   /** Also for search engines. */
@@ -66,4 +64,10 @@ export interface Docs {
   groups: Group[]
 }
 
-export const docs = (): Docs => ({ en, ru })[lang]
+const FILES = import.meta.glob<Record<string, Docs>>("./??/index.ts")
+let now: Docs
+/** Only of the language of this page: all of them together are ten times as much. Before anything is drawn. */
+export async function loadDocs() {
+  now = (await FILES[`./${lang}/index.ts`]())[lang]
+}
+export const docs = () => now

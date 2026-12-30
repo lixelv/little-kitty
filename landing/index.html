@@ -12,16 +12,24 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="alternate" hreflang="en" href="https://little.lixelv.com/en/" />
     <link rel="alternate" hreflang="ru" href="https://little.lixelv.com/ru/" />
+    <link rel="alternate" hreflang="de" href="https://little.lixelv.com/de/" />
+    <link rel="alternate" hreflang="es" href="https://little.lixelv.com/es/" />
+    <link rel="alternate" hreflang="fr" href="https://little.lixelv.com/fr/" />
+    <link rel="alternate" hreflang="ja" href="https://little.lixelv.com/ja/" />
+    <link rel="alternate" hreflang="zh" href="https://little.lixelv.com/zh/" />
+    <link rel="alternate" hreflang="ko" href="https://little.lixelv.com/ko/" />
     <link rel="alternate" hreflang="x-default" href="https://little.lixelv.com/" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <script>
-      // To the page in the language chosen here before, or else in that of the browser: Russian, or English for all others.
+      // To the page in the language chosen here before, or else in that of the browser, or else in English.
       {
+        const langs = ["en", "ru", "de", "es", "fr", "ja", "zh", "ko"]
         let lang
         try {
           lang = localStorage.getItem("lang")
         } catch {}
-        if (lang !== "en" && lang !== "ru") lang = /^ru\b/i.test(navigator.language) ? "ru" : "en"
+        if (!langs.includes(lang)) lang = navigator.language.toLowerCase().split("-")[0]
+        if (!langs.includes(lang)) lang = "en"
         location.replace(`/${lang}/${location.search}${location.hash}`)
       }
     </script>
@@ -29,5 +37,11 @@
   <body>
     <p><a href="/en/" hreflang="en">LittleKitty in English</a></p>
     <p><a href="/ru/" hreflang="ru" lang="ru">LittleKitty на русском</a></p>
+    <p><a href="/de/" hreflang="de" lang="de">LittleKitty auf Deutsch</a></p>
+    <p><a href="/es/" hreflang="es" lang="es">LittleKitty en español</a></p>
+    <p><a href="/fr/" hreflang="fr" lang="fr">LittleKitty en français</a></p>
+    <p><a href="/ja/" hreflang="ja" lang="ja">LittleKitty（日本語）</a></p>
+    <p><a href="/zh/" hreflang="zh" lang="zh">LittleKitty 中文版</a></p>
+    <p><a href="/ko/" hreflang="ko" lang="ko">한국어 LittleKitty</a></p>
   </body>
 </html>

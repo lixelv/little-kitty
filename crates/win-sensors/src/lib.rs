@@ -55,9 +55,18 @@ impl Sensors for WinSensors {
 
     fn language(&self) -> String {
         // The lower ten bits are the language without the country.
-        const RUSSIAN: u16 = 0x19;
         let id = unsafe { GetUserDefaultUILanguage() };
-        if id & 0x3ff == RUSSIAN { "ru" } else { "en" }.to_owned()
+        match id & 0x3ff {
+            0x04 => "zh",
+            0x07 => "de",
+            0x0a => "es",
+            0x0c => "fr",
+            0x11 => "ja",
+            0x12 => "ko",
+            0x19 => "ru",
+            _ => "en",
+        }
+        .to_owned()
     }
 
     fn audio_apps(&self) -> Vec<AudioApp> {

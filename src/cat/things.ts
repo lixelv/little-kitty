@@ -1,7 +1,7 @@
 /*
  * The simple things the cat can wear: each is one picture that goes with its head. To add one:
  *  1. a line in THINGS here; `npm run entry -- file.kitty` makes it of a thing that was drawn in the app's editor;
- *  2. its id in AccessoryId of cat-core's config.rs, its name under "things" in src/texts, in both languages;
+ *  2. its id in AccessoryId of cat-core's config.rs, its name under "things" in src/texts, in every language;
  *  3. its parts and conditions in accessories.json, above "none";
  *  4. either a line in PRIZES of cat-core's progress.rs, and then in LADDER of landing/src/lib/ladder.ts and in the number
  *     of prizes in gift.test.ts, or its name in FROM_THE_START of things.test.ts;
@@ -47,6 +47,8 @@ export interface Pose {
 
 /** The row of the neck, from the top of the head. */
 export const NECK = 8
+/** The same for the face: the eyes are in the row after it. */
+export const FACE = 4
 
 export abstract class Thing {
   /** The colour of the nose of whoever wears it. */
@@ -118,7 +120,7 @@ class Glasses extends Thing {
   override readonly coversEyes = true
 
   fit() {
-    return { art: this.art, y: 4 }
+    return { art: this.art, y: FACE }
   }
 
   override draw(stamp: (art: Art, x: number, y: number, dye?: Dye) => void, pose: Pose, up = 0) {
@@ -272,3 +274,6 @@ export function split<T extends string>(what: T): { id: Exclude<T, Styled> | Sty
   const id = STYLED.find((id) => what.startsWith(`${id}-`))
   return id ? { id, style: what.slice(id.length + 1) as Style } : { id: what as Exclude<T, Styled> }
 }
+/** Has the thing such a look? */
+export const isLook = (id: string, style: string): style is Style =>
+  style in (id === "headphones" ? HEADPHONES : id === "mittens" ? MITTENS.variants : isThing(id) ? (THINGS[id] as Thing).variants : {})

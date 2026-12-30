@@ -6,7 +6,8 @@ import { encodeGif } from "../cat/gif"
 import { COLS, ROWS, type Cells } from "../cat/grid"
 import { stickerFrames, type Appearance } from "../cat/sticker"
 import { encodeWebp } from "../cat/webp"
-import { setLang, t, type Lang } from "../texts"
+import { t, type Lang } from "../texts"
+import { setLang } from "../texts/all"
 
 /** 100 ms, as the cat has them. */
 const TICK_MS = 100

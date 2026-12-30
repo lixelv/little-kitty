@@ -3899,5 +3899,535 @@
    }
   ],
   "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "top"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "ears"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "ear-left",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     },
+     {
+      "on": "ear-right",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "face"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "face",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "neck"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "neck",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "paws"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "paw-left",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     },
+     {
+      "on": "paw-right",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "side"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "side",
+      "x": 0,
+      "y": 0,
+      "frames": [
+       []
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New keyboard",
+  "parts": [
+   "desk"
+  ],
+  "colors": {
+   "o": [
+    "#171717",
+    "#454545"
+   ],
+   "k": [
+    "#454545",
+    "#666666"
+   ],
+   "K": [
+    "#8f8f8f",
+    "#a1a1a1"
+   ],
+   "P": [
+    "#ff990a",
+    "#ff990a"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": []
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "face"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "face",
+      "x": 3,
+      "y": -1,
+      "frames": [
+       [
+        "a.....a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "top",
+   "desk"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ],
+   "o": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "k": [
+    "#1a1a1a",
+    "#e5e5e5"
+   ],
+   "K": [
+    "#454545",
+    "#ffffff"
+   ],
+   "P": [
+    "#3291ff",
+    "#0070f3"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "New thing",
+  "parts": [
+   "top",
+   "desk"
+  ],
+  "colors": {
+   "a": [
+    "#f5d90a",
+    "#f5d90a"
+   ],
+   "b": [
+    "#da2f35",
+    "#da2f35"
+   ],
+   "x": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "w": [
+    "#ffffff",
+    "#ffffff"
+   ],
+   "o": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "k": [
+    "#1a1a1a",
+    "#e5e5e5"
+   ],
+   "K": [
+    "#123456",
+    "#123456"
+   ],
+   "P": [
+    "#3291ff",
+    "#0070f3"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 6,
+      "y": -4,
+      "frames": [
+       [
+        "aa",
+        ".a"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
+ },
+ {
+  "format": 1,
+  "name": "Sushi, copy",
+  "parts": [
+   "top",
+   "desk"
+  ],
+  "colors": {
+   "H": [
+    "#ff6166",
+    "#ff6166"
+   ],
+   "J": [
+    "#297c3b",
+    "#62c073"
+   ],
+   "w": [
+    "#ededed",
+    "#ffffff"
+   ],
+   "o": [
+    "#000000",
+    "#a1a1a1"
+   ],
+   "k": [
+    "#1a1a1a",
+    "#e5e5e5"
+   ],
+   "K": [
+    "#454545",
+    "#ffffff"
+   ],
+   "P": [
+    "#3291ff",
+    "#0070f3"
+   ]
+  },
+  "looks": [
+   {
+    "id": "usual",
+    "name": "Usual",
+    "pieces": [
+     {
+      "on": "head",
+      "x": 1,
+      "y": -4,
+      "frames": [
+       [
+        "..HHHJHHH..",
+        ".HwHHJHHwH.",
+        "HHwHHJHHwHH",
+        "wwwwwJwwwww",
+        ".wwwwJwwww."
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "moves": []
  }
 ]

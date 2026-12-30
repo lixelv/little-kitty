@@ -56,6 +56,7 @@ export const DEMOS = {
   lunch: { files: ["lunch.lua"], wear: "sushi", controls: ["time", "weekday"], start: { minutes: 13 * 60 }, returns: ({ minutes, weekday }) => weekday <= 5 && minutes >= 13 * 60 && minutes < 13 * 60 + 45 },
   friday: { files: ["friday.lua"], wear: "crown", controls: ["weekday", "hour"], start: { minutes: 18 * 60 }, returns: ({ minutes, weekday }) => (weekday === 5 && minutes >= 18 * 60) || weekday > 5 },
   paused: { files: ["paused.lua", "mug.json"], wear: "my-mug", controls: ["playback"], start: { playback: "paused" }, returns: ({ playback }) => playback === "paused" },
+  coffee: { files: ["coffee.lua", "mug.json"], wear: "my-mug", controls: ["hour", "playback"], start: { minutes: 8 * 60, playback: "none" }, returns: ({ minutes, playback }) => (minutes >= 6 * 60 && minutes < 10 * 60) || playback === "playing" },
   "low-battery": { files: ["low-battery.lua"], wear: "cactus", controls: ["battery", "charging"], start: { level: 0.15 }, returns: ({ level, charging }) => level <= 0.2 && !charging },
   battery: {
     files: ["battery.lua", "battery.json"],

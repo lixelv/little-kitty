@@ -4,7 +4,7 @@ import { COLORS, skinOf, type Color } from "../cat/coats"
 import { COLS, ROWS } from "../cat/grid"
 import type { Hook, OwnThing } from "../cat/own"
 import { POSES, type Pose } from "../cat/poses"
-import type { Part } from "../rules"
+import { isOwn } from "../rules"
 import { t } from "../texts"
 import { Canvas } from "./canvas"
 import * as m from "./model"
@@ -21,8 +21,6 @@ const letterOf = (tool: Tool) => Object.keys(TOOL_KEYS).find((key) => TOOL_KEYS[
 const TYPED = "input:not([type=checkbox], [type=radio], [type=color], [type=range]), textarea"
 /** and there letters and arrows choose. */
 const CHOSEN = "select, [type=range]"
-/** Those that a thing of one's own can take. */
-const TAKES: readonly Part[] = ["top", "ears", "face", "neck", "paws", "side"]
 /** The rest of a stroke may still come. Whatever comes while it saves goes after that. */
 const SAVE_MS = 50
 
@@ -46,7 +44,7 @@ function useRoom() {
 }
 
 /** Counts as it is typed. Whoever leaves it empty gets back what was there. */
-function Name({ value, label, onChange }: { value: string; label: string; onChange: (name: string) => void }) {
+function Name({ value, label, fixed, onChange }: { value: string; label: string; fixed?: boolean; onChange: (name: string) => void }) {
   const [typed, setTyped] = useState(value)
   const before = useRef(value)
   const type = (text: string) => {
@@ -56,7 +54,7 @@ function Name({ value, label, onChange }: { value: string; label: string; onChan
   }
   // Not while there is only a space more.
   useEffect(() => setTyped((typed) => (m.named(typed) === value ? typed : value)), [value])
-  return <input type="text" aria-label={label} maxLength={m.MOST.name} value={typed} onFocus={() => (before.current = value)} onChange={(e) => type(e.target.value)} onBlur={() => type(m.named(typed) ?? before.current)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+  return <input type="text" aria-label={label} readOnly={fixed} maxLength={m.MOST.name} value={typed} onFocus={() => (before.current = value)} onChange={(e) => type(e.target.value)} onBlur={() => type(m.named(typed) ?? before.current)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
 }
 
 /** As useState, but it is found again after the way to the triggers and back. */
@@ -110,7 +108,10 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   const piece = Math.min(pieceNo, Math.max(0, pieces.length - 1))
   const frames = m.framesOf(pieces)
   const frame = frameNo === m.LYING ? (pieces[piece]?.lying ? m.LYING : 0) : Math.min(frameNo, frames - 1)
-  const desk = thing.parts.includes("desk")
+  /** There is no picture, only the colours of the keyboard. */
+  const flat = m.isFlat(thing)
+  /** One of the app's keeps its names. */
+  const theirs = session.id !== null && !isOwn(session.id)
   const look = at.kind === "looks" ? at.index : Math.max(0, thing.looks.findIndex(({ id }) => id === thing.moves[at.index].to))
   const move = at.kind === "moves" ? thing.moves[at.index] : null
   const colors = m.colorsAt(thing, look)
@@ -225,19 +226,19 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
       <div className="tabs" role="tablist" aria-label={t.editor.looks}>
         {looks.map((look, index) => tab({ kind: "looks", index }, look.name))}
       </div>
-      {!desk && thing.moves.length > 0 && (
+      {!flat && thing.moves.length > 0 && (
         <div className="tabs" role="tablist" aria-label={t.editor.moves}>
           {thing.moves.map((move, index) => tab({ kind: "moves", index }, titleOf(move)))}
         </div>
       )}
     </>
   )
-  const chooses = looks.length + (desk ? 0 : thing.moves.length) > 1
+  const chooses = looks.length + (flat ? 0 : thing.moves.length) > 1
   const free = looks.flatMap((a) => looks.flatMap((b) => (a.id !== b.id && !thing.moves.some(({ from, to }) => from === a.id && to === b.id) ? [[a.id, b.id] as const] : [])))
   const pick = (pair: readonly [string, string]) => letter && change(m.setColor(thing, letter, pair, oneLook ? look : null), `color ${letter} ${oneLook ? look : ""}`)
 
   const painted = letter ? m.cellsOf(thing, letter) : 0
-  const strip = !desk && pieces[piece] && (
+  const strip = !flat && pieces[piece] && (
     <div className="tabs" role="group" aria-label={t.editor.frames}>
       <span className="hint">{t.editor.frames}</span>
       {Array.from({ length: frames }, (_, i) => (
@@ -271,8 +272,13 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
     <div ref={root} className={wide ? "editor wide" : "editor"}>
       <div className="board" style={wide ? { width: COLS * size + 136 } : undefined}>
         <div className="easel">
-          {desk ? (
-            <p className="hint">{t.editor.deskHint}</p>
+          {flat ? (
+            <div>
+              <p className="hint">{t.editor.deskHint}</p>
+              <button className="below" onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(0))}>
+                {t.editor.addPiece}
+              </button>
+            </div>
           ) : pieces[piece] ? (
             <Canvas thing={thing} place={at} look={look} piece={piece} frame={frame} light={light} size={size} onStroke={stroke} />
           ) : (
@@ -285,7 +291,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
           )}
           <div className="beside">
             <Stage thing={thing} look={looks[look].id} move={move} fill={amount} pose={pose} light={light} coat={coat} small={size < 13} />
-            {!desk && pieces[piece] && (
+            {!flat && pieces[piece] && (
               <div className="tools" role="toolbar" aria-label={t.editor.toolbar}>
                 {TOOLS.map((id) => (
                   <button key={id} className="tab" aria-pressed={tool === id} aria-keyshortcuts={letterOf(id)} onClick={() => setTool(id)}>
@@ -322,9 +328,9 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
           </div>
           <div className="tabs" role="radiogroup" aria-label={t.editor.color}>
             {Object.entries(colors).map(([id, [dark, pale]]) => (
-              <button key={id} role="radio" aria-checked={letter === id} aria-label={t.editor.deskColors[id] ?? t.editor.colorOf(id, dark, pale)} title={t.editor.deskColors[id]} className="ink" style={{ background: `linear-gradient(90deg, ${dark} 50%, ${pale} 50%)` }} onClick={() => setLetter(id)} />
+              <button key={id} role="radio" aria-checked={letter === id} aria-label={(m.isDeskColor(thing, id) && t.editor.deskColors[id]) || t.editor.colorOf(id, dark, pale)} title={m.isDeskColor(thing, id) ? t.editor.deskColors[id] : undefined} className="ink" style={{ background: `linear-gradient(90deg, ${dark} 50%, ${pale} 50%)` }} onClick={() => setLetter(id)} />
             ))}
-            {!desk && (
+            {!flat && (
               <button
                 disabled={Object.keys(thing.colors).length >= m.MOST.colors}
                 onClick={() => {
@@ -338,7 +344,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
           </div>
           {letter && (
             <div className="tabs">
-              {t.editor.deskColors[letter] && desk && <span className="hint">{t.editor.deskColors[letter]}</span>}
+              {m.isDeskColor(thing, letter) && <span className="hint">{t.editor.deskColors[letter]}</span>}
               {([0, 1] as const).map((side) => {
                 const value = colors[letter][side]
                 const pair = (color: string): [string, string] => (side ? [colors[letter][0], color] : [color, colors[letter][1]])
@@ -350,7 +356,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                   {t.editor.onlyLook(looks[look].name)}
                 </label>
               )}
-              {!desk && Object.keys(colors).length > 1 && <button onClick={() => change(m.dropColor(thing, letter))}>{t.editor.dropColor(painted)}</button>}
+              {!m.isDeskColor(thing, letter) && Object.keys(colors).length > 1 && <button onClick={() => change(m.dropColor(thing, letter))}>{t.editor.dropColor(painted)}</button>}
             </div>
           )}
         </section>
@@ -377,11 +383,11 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
       <div className="rest">
         <label className="column">
           {t.editor.name}
-          <Name label={t.editor.thingName} value={thing.name} onChange={(name) => change({ ...thing, name }, "name")} />
+          <Name label={t.editor.thingName} value={thing.name} fixed={theirs} onChange={(name) => change({ ...thing, name }, "name")} />
         </label>
         {children}
         <details open={more}>
-          <summary onClick={(e) => (e.preventDefault(), setMore(!more))}>{desk ? t.editor.looks : t.editor.more}</summary>
+          <summary onClick={(e) => (e.preventDefault(), setMore(!more))}>{flat ? t.editor.looks : t.editor.more}</summary>
           <div className="more">
             <section>
               <h2>{t.editor.looks}</h2>
@@ -396,7 +402,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                 >
                   {t.editor.addLook}
                 </button>
-                {!desk &&
+                {!flat &&
                   (adding ? (
                     <select
                       autoFocus
@@ -428,7 +434,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
               </div>
             </section>
             {!several && strip}
-            {!desk && (
+            {!flat && (
               <section>
                 <h2>{t.editor.pieces}</h2>
                 <p className="hint">{t.editor.piecesHint}</p>
@@ -467,9 +473,9 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                 <p className="hint">{move.from ? t.editor.playsItself : `${t.editor.playedBy} cat.thing(…):play("${move.id}")`}</p>
               ) : (
                 <>
-                  <Name label={t.editor.lookName} value={looks[at.index].name} onChange={(name) => change(m.renameLook(thing, at.index, name), `look ${at.index}`)} />
+                  <Name label={t.editor.lookName} value={looks[at.index].name} fixed={theirs && m.isTheirs(session.id!, looks[at.index].id)} onChange={(name) => change(m.renameLook(thing, at.index, name), `look ${at.index}`)} />
                   <p className="hint">{t.editor.lookedBy} cat.thing(…):look("{looks[at.index].id}")</p>
-                  {!desk && (
+                  {!flat && (
                     <label className="line">
                       <input type="checkbox" checked={looks[at.index].by === "fill"} onChange={(e) => change(m.fillUp(thing, at.index, e.target.checked))} />
                       {t.editor.fills}
@@ -485,20 +491,18 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
             </section>
           </div>
         </details>
-        {!desk && (
-          <section>
-            <h2>{t.editor.takes}</h2>
-            <div className="events">
-              {TAKES.map((part) => (
-                <label key={part}>
-                  <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
-                  {t.parts[part]}
-                </label>
-              ))}
-            </div>
-            <p className="hint">{t.editor.takesHint}</p>
-          </section>
-        )}
+        <section>
+          <h2>{t.editor.takes}</h2>
+          <div className="events">
+            {m.TAKES.map((part) => (
+              <label key={part}>
+                <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
+                {t.parts[part]}
+              </label>
+            ))}
+          </div>
+          <p className="hint">{t.editor.takesHint}</p>
+        </section>
         <div className="tabs">
           <button disabled={canon(thing) === canon(session.opened)} onClick={() => travel((history) => m.did(history, session.opened))}>
             {t.editor.asItWas}

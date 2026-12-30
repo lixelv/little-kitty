@@ -3,7 +3,7 @@ import { COLS, ROWS, isEye, isLowEye } from "./grid"
 
 /*
  * A thunderstorm of its own: a cloud gathers over the cat, it rains, and violet lightning strikes its tail,
- * its ears or the ground beside it, one bolt after another and so often that two or three are seen; then sparks run along the cat's outline. Only that tick is bright, and never two close together.
+ * its ears or the ground beside it, one bolt after another and so often that two or three are seen; then sparks run around the cat. Only that tick is bright, and never two close together.
  */
 
 const TONES = {
@@ -19,6 +19,7 @@ const MORE = 1
 /** So many ticks a bolt is seen: bright, then violet, then going out. */
 const BOLT = 7
 const DROPS = 13
+const PLUS = [[0, -1], [-1, 0], [1, 0], [0, 1]]
 
 interface Drop {
   x: number
@@ -34,7 +35,7 @@ interface Bolt {
   way: Way
   age: number
 }
-/** They run along the outline from where the bolt struck. */
+/** They run close around the cat from where the bolt struck. */
 interface Spark {
   at: number
   before: number
@@ -70,8 +71,8 @@ export function createStorm(light: boolean): Effect {
       const put = (x: number, y: number, color: string) => {
         if (air(x, y)) out[y * COLS + x] = color
       }
-      /** The outline may shine, but not that of the keyboard. */
-      const edge = (at: number) => raw[at] === "o" && at < desk * COLS
+      /** The air right around the cat may shine, not the cat itself: all this is behind it. */
+      const edge = (at: number) => at >= 0 && at < desk * COLS && !raw[at] && PLUS.some(([dx, dy]) => cell((at % COLS) + dx, Math.floor(at / COLS) + dy) === "o")
 
       // Rain, slanted by the wind.
       if (step) {
@@ -148,11 +149,11 @@ export function createStorm(light: boolean): Effect {
         // The side towards it is lit up for one tick.
         if (old === 0) for (let at = 0; at < raw.length; at++) if (edge(at)) {
           const [x, y] = [at % COLS, Math.floor(at / COLS)]
-          if (cells.some(([bx, by]) => Math.abs(bx - x) + Math.abs(by - y) < 4) && (!cell(x + 1, y) || !cell(x - 1, y) || !cell(x, y - 1))) out[at] = tone.bolt[1]
+          if (cells.some(([bx, by]) => Math.abs(bx - x) + Math.abs(by - y) < 4)) out[at] = tone.bolt[1]
         }
       }
 
-      // Sparks on the outline.
+      // Sparks around it.
       if (step) sparks = sparks.filter((spark) => {
         spark.left -= burning ? 1 : haste
         const ways = [-1, 1, -COLS, COLS, -COLS - 1, -COLS + 1, COLS - 1, COLS + 1].map((way) => spark.at + way).filter((at) => edge(at) && at !== spark.before)

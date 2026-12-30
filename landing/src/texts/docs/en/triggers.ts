@@ -66,6 +66,39 @@ export const triggers: Group = {
       ],
     },
     {
+      slug: "private-triggers",
+      title: "Triggers of one thing",
+      lead: "Keep the triggers of a thing in one file beside it, and edit them where you draw it.",
+      blocks: [
+        { demo: "coffee" },
+        "The coffee comes out in the morning and with music. Both triggers are in one file, and no other thing can use them.",
+        { h2: "In the settings", id: "settings" },
+        {
+          steps: [
+            { title: "Open the thing", blocks: ["It is in “My things”. Under “When to wear” there is “Triggers of this thing only”."] },
+            { title: "Press “Create a file”", blocks: ["A script with one trigger appears. Change it right there: it is saved by itself."] },
+            { title: "Or press “Add with a form”", blocks: ["It is the same [form](trigger-form) as for all triggers. What it writes is added to the end of the file."] },
+          ],
+        },
+        { h2: "The file", id: "file" },
+        "It is in the folder `things` and has the name of the thing: `my-mug.lua` beside `my-mug.json`. You can edit it in your own editor too.",
+        { h2: "What is different", id: "different" },
+        {
+          list: [
+            "[trigger](trigger) may be called up to 20 times. The cat wears the thing while at least one of them is on.",
+            "There is nothing to choose: they work from the start, together with the triggers you have chosen for the thing.",
+            "The thing itself is in the variable `thing`. The file cannot control other things.",
+            "You will not find them in “Triggers”, among the triggers of other things or in `config.json`.",
+            "If the file does not call `trigger`, it only controls the thing and does not put it on.",
+          ],
+        },
+        { code: 'trigger("At night", function()\n  return system.clock.hour >= 22\nend)\n\non("network.lost", function()\n  thing:look("off")\nend)\n\non("network.back", function()\n  thing:look(nil)\nend)', lang: "lua", file: "my-lamp.lua" },
+        { note: "It is one script, so a mistake in one trigger stops them all until you correct it. The page of the thing shows the line." },
+        { h2: "Which ones to choose", id: "which" },
+        "If several things need a trigger, make it on the page “Triggers”. If only this one does, write it in the thing: it goes along in a [.kitty file](kitty) and is deleted together with the thing.",
+      ],
+    },
+    {
       slug: "recipes",
       title: "Recipes",
       lead: "Whole scripts to copy and change. Each one is a file that works just as it is.",

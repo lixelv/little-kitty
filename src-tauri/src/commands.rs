@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use cat_core::{Clock, Config, DEFAULTS, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, say, template_of};
+use cat_core::{Clock, Config, DEFAULTS, DrawnId, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
@@ -66,37 +66,70 @@ pub fn delete_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
     Ok(())
 }
 
-/// Written over the one with this id, or a new one. One with a mistake is not kept: the page makes none.
+/// Written over the one with this id, or a new one. One with a mistake is not kept: the page makes none. A thing of the app's comes
+/// without what is locked, and is kept with it.
 #[tauri::command(async)]
-pub fn save_thing(app: AppHandle, core: State<'_, Core>, id: Option<OwnId>, thing: OwnThing) -> Result<OwnId, String> {
-    thing.check()?;
-    let id = lock(&core.things).files.write(id, &thing.name, &thing.to_text())?;
+pub fn save_thing(app: AppHandle, core: State<'_, Core>, id: Option<DrawnId>, thing: OwnThing) -> Result<DrawnId, String> {
+    let id = core.shop(|shop| shop.save(id, thing, false))?;
     state::see_things(&app);
     Ok(id)
 }
 
 /// `only`: there is nothing in it to bring back, unless somebody else has changed it.
 #[tauri::command(async)]
-pub fn delete_thing(app: AppHandle, id: OwnId, only: Option<OwnThing>) -> Result<(), String> {
+pub fn delete_thing(app: AppHandle, id: DrawnId, only: Option<OwnThing>) -> Result<(), String> {
     state::delete_thing(&app, &id, only.as_ref())
 }
 
 /// On the cat itself, for half a minute.
 #[tauri::command]
-pub fn try_on(app: AppHandle, id: OwnId, look: Option<String>) -> Result<(), String> {
+pub fn try_on(app: AppHandle, core: State<'_, Core>, id: DrawnId, look: Option<String>) -> Result<(), String> {
+    core.shop(|shop| shop.show(&id))?;
     mcp::try_on(&app, &id, look.as_deref())
 }
 
-/// What can be brought back as it was before the last change, and how it was called: the things and the triggers.
+/// What can be brought back as it was before the last change, and how it was called.
+#[derive(Serialize)]
+pub struct Kept {
+    things: BTreeMap<DrawnId, String>,
+    triggers: BTreeMap<OwnId, String>,
+    /// The triggers that belong to these things only.
+    privates: BTreeMap<DrawnId, String>,
+}
 #[tauri::command(async)]
-pub fn kept(core: State<'_, Core>) -> (BTreeMap<OwnId, String>, BTreeMap<OwnId, String>) {
+pub fn kept(core: State<'_, Core>) -> Kept {
     let things = lock(&core.things).files.clone();
-    (things.names_to_restore(|text| OwnThing::parse(text).ok().map(|thing| thing.name)), core.triggers.names_to_restore(name_of))
+    Kept {
+        things: things.names_to_restore(|text| OwnThing::parse(text).ok().map(|thing| thing.name)),
+        triggers: core.triggers.names_to_restore(name_of),
+        privates: core.privates.names_to_restore(name_of),
+    }
+}
+
+/// The triggers that belong to one thing only; none is an empty text.
+#[tauri::command(async)]
+pub fn read_private(core: State<'_, Core>, id: DrawnId) -> Result<String, String> {
+    if core.privates.has(&id) { core.privates.read(&id) } else { Ok(String::new()) }
+}
+
+/// One with a mistake is kept, too: the page shows what is wrong. An empty text takes them away.
+#[tauri::command(async)]
+pub fn save_private(core: State<'_, Core>, id: DrawnId, text: String) -> Result<(), String> {
+    core.shop(|shop| shop.save_private(&id, &text, false))?;
+    state::ask(&core);
+    Ok(())
 }
 
 #[tauri::command(async)]
-pub fn restore_thing(app: AppHandle, core: State<'_, Core>, id: OwnId) -> Result<(), String> {
-    lock(&core.things).files.restore(&id)?;
+pub fn restore_private(core: State<'_, Core>, id: DrawnId) -> Result<(), String> {
+    core.privates.restore(&id)?;
+    state::ask(&core);
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn restore_thing(app: AppHandle, core: State<'_, Core>, id: DrawnId) -> Result<(), String> {
+    core.shop(|shop| shop.restore(&id))?;
     state::see_things(&app);
     Ok(())
 }
@@ -108,13 +141,15 @@ pub fn restore_trigger(core: State<'_, Core>, id: OwnId) -> Result<(), String> {
     Ok(())
 }
 
-/// Writes the thing and its triggers into one file among the downloads, and shows it there.
+/// Writes the thing and its triggers into one file among the downloads, and shows it there. `named`: a thing of the app's as the
+/// page has it, with its names in the language that is spoken.
 #[tauri::command(async)]
-pub fn export_thing(app: AppHandle, core: State<'_, Core>, id: OwnId) -> Result<PathBuf, String> {
-    let things = lock(&core.things).things();
-    let thing = things.get(&id).ok_or(say!(NO_SUCH_THING))?;
+pub fn export_thing(app: AppHandle, core: State<'_, Core>, id: DrawnId, named: Option<OwnThing>) -> Result<PathBuf, String> {
+    let kept = core.shop(|shop| shop.show(&id))?;
+    let thing = named.filter(|_| id.own().is_none()).unwrap_or(kept);
+    thing.check()?;
     let config = core.config();
-    let kitty = Kitty::pack(&id, thing, config.accessories.iter().find(|rule| rule.id == cat_core::Id::Own(id.clone())), &core.triggers)?;
+    let kitty = Kitty::pack(&id, &thing, config.accessories.iter().find(|rule| rule.id == id.thing()), &core.triggers, &core.privates)?;
     let folder = app.path().download_dir().map_err(|error| error.to_string())?;
     // Whatever a name has that a file may not.
     let name: String = thing.name.chars().map(|c| if c.is_alphanumeric() || " -_().,!".contains(c) { c } else { '-' }).collect();
@@ -245,10 +280,10 @@ pub fn take_prize(app: AppHandle, prize: String) {
     state::take(&app, &prize);
 }
 
-/// Everything can be worn at once. Or no longer: then what was not earned is locked again.
+/// Everything can be worn at once, from now on.
 #[tauri::command(async)]
-pub fn open_all(app: AppHandle, all: bool) {
-    state::open_all(&app, all);
+pub fn open_all(app: AppHandle) {
+    state::open_all(&app);
 }
 
 /// The cat was pressed: it hangs at once, and `follow` tells when it is let go.

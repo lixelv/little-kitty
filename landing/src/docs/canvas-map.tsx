@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useLight } from "@/lib/theme"
 import { docs } from "@/texts/docs"
 
-const HOOKS: readonly Hook[] = ["head", "ear-left", "ear-right", "neck", "paw-left", "paw-right", "side"]
+const HOOKS: readonly Hook[] = ["head", "face", "ear-left", "ear-right", "neck", "paw-left", "paw-right", "side"]
 
 const LINES = [...Array.from({ length: COLS + 1 }, (_, x) => `M${x} 0V${ROWS}`), ...Array.from({ length: ROWS + 1 }, (_, y) => `M0 ${y}H${COLS}`)].join("")
 

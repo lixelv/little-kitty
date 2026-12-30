@@ -1,15 +1,13 @@
 use std::fmt::Display;
 
-/// What the language calls itself.
-pub const NAME: &str = "English";
-
 // The menu and the windows.
 pub const SETTINGS: &str = "Settings…";
 pub const SETTINGS_TITLE: &str = "Kitty settings";
 pub const CLICK_THROUGH: &str = "Let clicks through";
 pub const OUTFITS: &str = "Outfit";
 pub const LANGUAGE: &str = "Language";
-pub const AS_THE_SYSTEM: &str = "Same as system";
+/// In the order of `Lang::ALL`.
+pub const LANGUAGES: [&str; 8] = ["English", "Russian", "German", "Spanish", "French", "Japanese", "Chinese", "Korean"];
 pub const QUIT: &str = "Quit";
 pub fn update_to(version: &str) -> String {
     format!("Update to {version}")
@@ -93,6 +91,9 @@ pub const NO_NONE: &str = "there is no “none” in the list";
 pub fn bad_id(id: &str, own: &str, longest: usize) -> String {
     format!("“{id}” does not fit: it must be “{own}” and then up to {longest} lowercase Latin letters, digits and hyphens")
 }
+pub fn not_changeable(id: &str) -> String {
+    format!("“{id}” cannot be changed: of the app's things only the simple ones for the head and the neck can")
+}
 pub fn bad_look(look: &str) -> String {
     format!("there can be no look “{look}”")
 }
@@ -103,7 +104,6 @@ pub fn bad_format(format: impl Display, needed: impl Display) -> String {
 }
 pub const BAD_PARTS: &str = "parts: at least one part of the body is needed, and each only once";
 pub const NO_OWN_FIRE: &str = "parts: burning cannot be your own";
-pub const DESK_ALONE: &str = "parts: a keyboard cannot go with other parts";
 pub fn too_many_colors(most: usize) -> String {
     format!("colors: more than {most} colors")
 }
@@ -112,6 +112,12 @@ pub fn desk_without_color(letter: char) -> String {
 }
 pub fn looks_count(most: usize) -> String {
     format!("looks: 1 to {most} looks are needed")
+}
+pub fn look_locked(id: impl Display) -> String {
+    format!("the look “{id}” is still locked")
+}
+pub fn thing_locked(id: impl Display) -> String {
+    format!("“{id}” is still locked: it can be changed once it is open")
 }
 pub fn too_many_moves(most: usize) -> String {
     format!("moves: more than {most} movements")
@@ -132,7 +138,6 @@ pub const FROM_IS_TO: &str = "from and to are the same look";
 pub fn no_look(look: impl Display) -> String {
     format!("there is no look “{look}”")
 }
-pub const DESK_HAS_NO_PIECES: &str = "only the colors of a keyboard change, it has no picture";
 pub fn too_many_pieces(most: usize) -> String {
     format!("more than {most} pieces")
 }
@@ -171,6 +176,9 @@ pub fn not_a_color(letter: char, color: &str) -> String {
 pub fn no_thing(id: &str) -> String {
     format!("there is no thing “{id}”")
 }
+pub fn only_own_thing(id: impl Display) -> String {
+    format!("the triggers of “{id}” can only control “{id}”")
+}
 pub fn thing_without_look(id: &str, look: &str) -> String {
     format!("the thing “{id}” has no look “{look}”")
 }
@@ -193,6 +201,10 @@ pub fn not_a_boolean(what: &str) -> String {
 pub const STRING_TOO_LONG: &str = "the string would be too long";
 pub const TOO_SLOW: &str = "the script takes too long, it has 50 ms at a time";
 pub const TRIGGER_TWICE: &str = "trigger can be called only once in a file";
+pub const TRIGGER_LATE: &str = "trigger can be called only while the file is read, not later";
+pub fn too_many_triggers(most: usize) -> String {
+    format!("one thing can have at most {most} triggers of its own")
+}
 pub fn trigger_name(longest: usize) -> String {
     format!("the trigger's name must have 1 to {longest} characters")
 }

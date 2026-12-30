@@ -25,7 +25,7 @@ export const api: Group = {
         },
         "In Lua `and` and `or` give back one of the two values, not always `true` or `false`. `return system.apps.front and 1` would be a mistake. If in doubt, compare: `return system.apps.front ~= nil`.",
         { h2: "Once in a file", id: "once" },
-        "A file without `trigger` does not load, and neither does one that calls it twice. For two events make two files. It cannot be called later either, for example from `after`.",
+        "A file without `trigger` does not load, and neither does one that calls it twice. For two events make two files. It cannot be called later either, for example from `after`. Only the file with the [triggers of one thing](private-triggers) may call it up to 20 times.",
       ],
     },
     {
@@ -254,8 +254,9 @@ export const api: Group = {
         {
           api: [
             ["cat.thing(id)", "(string) → thing", "a thing by its id, yours or a [built-in one](builtin-things). It need not be on the cat"],
+            ["thing", "thing", "only in the file with the [triggers of one thing](private-triggers): that thing"],
             [":look(look)", "(string | nil) → nothing", "changes the look. `nil` gives back the one that the settings say"],
-            [":play(move)", "(string) → nothing", "plays a [movement](animation#moves) once. Only for your own things"],
+            [":play(move)", "(string) → nothing", "plays a [movement](animation#moves) once. Only for your own things and those you have changed"],
             [":fill(share)", "(number) → nothing", "how full it is, from 0 to 1. For looks with [fill](fill)"],
             [":worn()", "() → boolean", "whether the cat has it on now"],
           ],
@@ -269,7 +270,7 @@ export const api: Group = {
         { h2: "If the thing cannot do it", id: "notes" },
         "A thing, a look or a movement that does not exist is not a mistake. The script goes on, and a line appears under the code: “the thing “my-lamp” has no look “of””. The same happens if you delete the thing.",
         { h2: "Built-in things", id: "built-in" },
-        "They cannot be redrawn and have no movements, but several of them have looks: `cat.thing(\"headphones\"):look(\"retro\")`. A look that typing has not opened yet is drawn as usual. All the ids and looks are on the page [Built-in things](builtin-things).",
+        "They have no movements, but several of them have looks: `cat.thing(\"headphones\"):look(\"retro\")`. A look that typing has not opened yet is drawn as usual. All the ids and looks are on the page [Built-in things](builtin-things). The simple ones can be [changed](change-builtin), and then they can have movements too.",
         { h2: "Two things together", id: "worn" },
         { example: "together.lua", file: "my-together.lua" },
       ],

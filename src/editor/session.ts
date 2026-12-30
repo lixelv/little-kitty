@@ -1,5 +1,5 @@
 import type { OwnThing } from "../cat/own"
-import type { OwnId } from "../rules"
+import type { DrawnId } from "../rules"
 
 /** The same whatever the order of the fields, and without those that say nothing. */
 export const canon = (value: unknown): string =>
@@ -12,11 +12,11 @@ export const canon = (value: unknown): string =>
 /** What the app does for it. */
 interface App {
   /** Without an id a new one is made. */
-  save: (id: OwnId | null, thing: OwnThing) => Promise<OwnId>
+  save: (id: DrawnId | null, thing: OwnThing) => Promise<DrawnId>
   /** For good, if it is still this. */
-  drop: (id: OwnId, thing: OwnThing) => Promise<unknown>
+  drop: (id: DrawnId, thing: OwnThing) => Promise<unknown>
   /** Has it any triggers? */
-  isWorn: (id: OwnId) => boolean
+  isWorn: (id: DrawnId) => boolean
   /** The new one has its id. */
   onMade: () => void
   /** Null: it is over. */
@@ -29,7 +29,7 @@ let begun = 0
  * The work on one thing, from the list and back to it. The way to its triggers does not end it. It saves one at a time,
  * and nothing counts as saved before the app has said so. Without an id it is a new one: that is made with its first change.
  */
-export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
+export function createSession(id: DrawnId | null, opened: OwnThing, app: App) {
   const isNew = id === null
   let saved = canon(opened)
   /** What was sent and may still come back, the oldest first. */
@@ -81,6 +81,8 @@ export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
     tried: 0,
     /** It was deleted, or is left as it is: nothing is saved any more. */
     stopped: false,
+    /** Saves the triggers that only it has. False if it could not. */
+    script: async (): Promise<boolean> => true,
 
     /** Saves whatever is not saved yet, and waits for it. False if it could not. */
     flush: (): Promise<boolean> => (going ??= run().finally(() => (going = null))),
@@ -103,7 +105,8 @@ export function createSession(id: OwnId | null, opened: OwnThing, app: App) {
     },
     /** Its page is left. False if something is not saved. A new one that is as it was at first, and that nothing puts on, is taken away. */
     async end() {
-      if (!(await it.flush())) return false
+      // The thing first: triggers without one are not kept.
+      if (!(await it.flush()) || !(await it.script())) return false
       if (!isNew || !it.id || it.stopped || canon(it.now) !== canon(opened) || app.isWorn(it.id)) return true
       it.stopped = true
       await app.drop(it.id, it.now).catch(() => {})

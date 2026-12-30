@@ -56,6 +56,22 @@ const RED = ["#da2f35", "#ee5a1c", "#ff990a", "#f5d90a"]
 const BLUE = { dark: ["#0070f3", "#3291ff", "#52a8ff", "#ffffff"], light: ["#99ceff", "#52a8ff", "#3291ff", "#0070f3"] }
 export const embersOf = (kind: FireKind, light: boolean): readonly string[] | null => (kind === "red" ? RED : kind === "blue" ? BLUE[light ? "light" : "dark"] : null)
 
+/** The colour of a key that is down while the cat burns, and the one for a key that is too much like it by itself. */
+export const ACTIVE: Record<FireKind, readonly [color: string, other: string]> = {
+  red: ["#ff990a", "#da2f35"],
+  blue: ["#99ceff", "#0058c9"],
+  snow: ["#ffffff", "#52a8ff"],
+  ice: ["#cce6ff", "#3291ff"],
+  storm: ["#a64dff", "#d9a6ff"],
+  matrix: ["#62c073", "#1d5c2e"],
+}
+const ALIKE = 130
+const apart = (a: string, b: string) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)))
+export function activeOf(kind: FireKind, key: string): string {
+  const [color, other] = ACTIVE[kind]
+  return apart(color, key) < ALIKE && apart(other, key) > apart(color, key) ? other : color
+}
+
 /** So many times faster one kind goes out when another waits. */
 const GIVES_WAY = 4
 

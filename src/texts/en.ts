@@ -3,6 +3,7 @@ import type { EmotionId } from "../cat/emotions"
 import type { Hook } from "../cat/own"
 import type { Pose } from "../cat/poses"
 import type { AccessoryId, Buds, Check, EventId, OwnId, Part, Rarity, Size } from "../rules"
+import type { Lang } from "./languages"
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -23,6 +24,7 @@ export const en = {
   noThing: "There is no such thing.",
   blind: "A script cannot see files, the network, your keys or the clipboard.",
 
+  languages: { en: "English", ru: "Russian", de: "German", es: "Spanish", fr: "French", ja: "Japanese", zh: "Chinese", ko: "Korean" } satisfies Record<Lang, string>,
   things: {
     airpods: "AirPods",
     headphones: "Headphones",
@@ -164,10 +166,12 @@ export const en = {
     triggers: "Triggers",
     triggersHint: "An app is open, it is time, the battery is low: your own conditions for things",
     things: "My things",
-    thingsHint: "Draw your own, take one from a .kitty file or give yours away",
+    thingsHint: "Draw your own, change one of LittleKitty's, take one from a .kitty file or give yours away",
     offer: "Thing from a file",
     more: "Advanced",
     moreHint: "Sound, Claude Code and everything at once",
+    /** When everything is open. */
+    moreHintOpen: "Sound and Claude Code",
 
     cat: "Cat",
     size: "Size",
@@ -193,14 +197,11 @@ export const en = {
     heed: "Count as music",
     silence: "Nothing plays right now.",
     claude: "Let it draw things and write triggers",
-    claudeHint: "Ask it to draw a thing, and it will show up in “My things”. It can only change your own things and triggers, and you can go back to the previous version. It does not see your keys, the clipboard or the apps you have open.",
+    claudeHint: "Ask it to draw a thing, and it will show up in “My things”. It can only change your own things and triggers and the simple things of LittleKitty that are open, and you can go back to the previous version. It does not see your keys, the clipboard or the apps you have open.",
     claudeCommand: "Run this once in a terminal:",
     everything: "Everything at once",
-    everythingHint: "No need to wait until typing opens things, and no more boxes. You can bring them back at any time.",
+    everythingHint: "No need to wait until typing opens things. It is for good: there will be no more boxes.",
     openAll: "Open everything at once",
-    allOpen: "Everything is open",
-    allOpenHint: "Your typing minutes still count. If you bring the boxes back, what you have earned stays open and the rest is locked again.",
-    boxes: "Get things in boxes",
   },
 
   wardrobe: {
@@ -234,6 +235,7 @@ export const en = {
     broken: "The file of this thing is missing or has a mistake",
     notWorn: "Not worn",
     bluetooth: "To wear only the AirPod that is in your ear, the cat needs Bluetooth.",
+    edit: "Change this thing",
     up: (name: string) => `${name}: move up`,
     down: (name: string) => `${name}: move down`,
   },
@@ -276,6 +278,7 @@ export const en = {
       ["after(seconds, function)", "once, later"],
       ["cat.thing(id):look(look)", "changes the look of a thing; look(nil) brings back the usual one"],
       ["cat.thing(id):play(movement), :fill(0 to 1), :worn()", "a movement once, how full it is, whether it is worn"],
+      ["thing:look(…), :play(…), :fill(…), :worn()", "only in the file of a thing's own triggers: the thing itself. There can be up to 20 triggers in that file"],
       ["print(…)", "shown here, under the code"],
     ] as [code: string, what: string][],
   },
@@ -336,11 +339,9 @@ export const en = {
   own: {
     hint: "Draw a thing yourself: the cat will wear it always, or when the trigger you choose goes off. You can save it as a .kitty file and give it to someone.",
     create: "New thing",
-    createDesk: "New keyboard",
     fromReady: "From a ready one",
     openFile: "Open a file",
     startWith: "Which one to start with",
-    orStart: "Or start with a ready one",
     oldWorks: "There is a mistake in the file, the previous version is used.",
     noTriggers: "No triggers yet",
     unreadable: "Cannot be read",
@@ -349,12 +350,26 @@ export const en = {
     when: "When to wear",
     always: "Always wear",
     firstEdit: "After your first change the thing is saved by itself, and then the cat can wear it.",
-    triggers: (names: string) => `Triggers: ${names}`,
     notWorn: "There are no triggers yet, so the cat does not wear it.",
     tryOnHint: "The real cat will wear it for half a minute",
     tryOn: "Try it on",
     trying: "On the cat now",
-    pick: "Choose triggers",
+    where: "Where does it go?",
+    whereHint: "This is only where to start: a thing can take several places, and its pieces can hold on to any part of the cat.",
+    theirs: "From LittleKitty",
+    theirsHint: "Simple things for the head and the neck can be redrawn, and they can get triggers of their own. Whatever you do, one button brings back how they came. Locked ones can be changed once they are open.",
+    changed: "changed",
+    private: "Triggers of this thing only",
+    privateHint: "They are all in one file that belongs to this thing, and other things cannot use them. The cat wears the thing while at least one of them is on.",
+    privateFile: "Create a file",
+    privateForm: "Add with a form",
+    privateDrop: "Delete them all",
+    privateCode: "Code of the triggers of this thing",
+    privateOrders: "There is no trigger(…) in the file, so it only controls the thing and does not put it on.",
+    cancel: "Cancel",
+    reset: "Reset to factory",
+    resetHint: "The picture, the looks and the triggers will be as they came",
+    resetSure: "Really reset?",
     wornWhen: (names: string) => `Worn when: ${names}`,
     triggersIn: "Triggers in the file",
     notYet: "They only start to work if you add the thing.",
@@ -370,7 +385,7 @@ export const en = {
     lookNo: (n: string) => `Look ${n}`,
     copy: (name: string) => `${name}, copy`,
     tools: { pencil: "Pencil", eraser: "Eraser", bucket: "Fill", picker: "Eyedropper", hand: "Move" },
-    hooks: { head: "Head", "ear-left": "Left ear", "ear-right": "Right ear", neck: "Neck", "paw-left": "Left paw", "paw-right": "Right paw", side: "Beside the keyboard" } satisfies Record<Hook, string>,
+    hooks: { head: "Head", face: "Face", "ear-left": "Left ear", "ear-right": "Right ear", neck: "Neck", "paw-left": "Left paw", "paw-right": "Right paw", side: "Beside the keyboard" } satisfies Record<Hook, string>,
     deskColors: { o: "Outline", k: "Between the keys", K: "Keys", P: "Pressed key" } as Record<string, string>,
     moveNo: (n?: string) => `Movement ${n}`,
     looks: "Looks",
@@ -381,7 +396,7 @@ export const en = {
     later: "Later",
     dropFrame: "Remove frame",
     lying: "Lying down",
-    deskHint: "Only the colors of your own keyboard change: the keys stay where they are.",
+    deskHint: "Your own keyboard changes only its colors: the keys stay where they are. If you want a picture with it, add a piece.",
     empty: "There is nothing here yet.",
     addPiece: "+ Piece",
     toolbar: "Tools",

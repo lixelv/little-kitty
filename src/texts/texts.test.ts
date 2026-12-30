@@ -3,17 +3,18 @@ import { afterEach, expect, test } from "vitest"
 import { HEADPHONES, MITTENS, THINGS, type StyledId, type Thing } from "../cat/things"
 import { looksOf, named, titleOf, triggerName } from "../settings/names"
 import { copied, FORMS, nameFor, starter } from "../settings/templates"
-import { inside, setLang, t, type Lang } from "."
-import { en } from "./en"
-import { ru } from "./ru"
+import { inside, t } from "."
+import { ALL, setLang } from "./all"
+import { FLAG, flagOf } from "./flags"
+import { LANGS, langOf, type Lang } from "./languages"
 
 afterEach(() => setLang("en"))
-const both = (check: (lang: Lang) => void) => (["en", "ru"] as const).forEach((lang) => (setLang(lang), check(lang)))
+const each = (check: (lang: Lang) => void) => LANGS.forEach((lang) => (setLang(lang), check(lang)))
 
-test("every look has a name in both languages, and no name is left over", () => {
+test("every look has a name in every language, and no name is left over", () => {
   const looks: Record<string, string[]> = { headphones: Object.keys(HEADPHONES), mittens: ["plain", ...Object.keys(MITTENS.variants)] }
   for (const [id, thing] of Object.entries(THINGS) as [string, Thing][]) if (Object.keys(thing.variants).length) looks[id] = ["plain", ...Object.keys(thing.variants)]
-  for (const { looks: names } of [en, ru]) {
+  for (const { looks: names } of Object.values(ALL)) {
     expect(Object.keys(names).sort()).toEqual(Object.keys(looks).sort())
     for (const id of Object.keys(looks)) expect(Object.keys(names[id as StyledId]).sort(), id).toEqual(looks[id].sort())
   }
@@ -24,6 +25,44 @@ test("a change of the language is seen by whoever asks again", () => {
   setLang("ru")
   expect([looksOf("scarf").map(({ title }) => title), titleOf("bow-tie-pink"), named("wifi")]).toEqual([["Красный", "Чёрно-белый"], "бабочка «Розовая»", "значок Wi‑Fi"])
   expect(["AirPods", "USB stick", "Нимб"].map(inside)).toEqual(["AirPods", "USB stick", "нимб"])
+  setLang("de")
+  expect(named("crown")).toBe("Krone")
+})
+
+/** Every text, by its path; what a function says is asked for with made-up words. */
+function said(texts: unknown, path = ""): [path: string, text: string][] {
+  if (typeof texts === "string") return [[path, texts]]
+  if (typeof texts === "function") return [[path, String(texts(...(SAYS[path] ?? ["Aa", "Bb", "Cc"])))]]
+  return Object.entries(texts as object).flatMap(([key, text]) => said(text, path ? `${path}.${key}` : key))
+}
+const SAYS: Record<string, unknown[]> = {
+  "prizes.open": [3, 40], "editor.dropColor": [2], "editor.at": [4, 5, "#ffffff"], "outfits.most": [12], "prizes.hours": [2], "prizes.minutes": [5],
+  "naming.time": ["22:00", "07:05", [5, 7]], "naming.dates": [{ day: 1, month: 3 }, { day: 8, month: 4 }], "naming.battery": [20, true],
+}
+test("every language says all that the English one says, and with the same words in it", () => {
+  const english = said(ALL.en)
+  each((lang) => {
+    const own = said(ALL[lang])
+    expect(own.map(([path]) => path)).toEqual(english.map(([path]) => path))
+    for (const [i, [path, text]] of own.entries()) {
+      const [, wanted] = english[i]
+      // A language may do without a word where a form has one: "from" is nothing in Japanese.
+      if (wanted && !["forms.from", "forms.longerThan"].includes(path)) expect(text, `${lang} ${path}`).not.toBe("")
+      expect(text, `${lang} ${path}`).not.toMatch(/undefined|∅|\s{2}/)
+      const names = (from: string) => from.match(/\b(Aa|Bb|Cc|Claude Code|LittleKitty|GitHub|config\.json|macOS|Cmd\+Z|true|false|nil)\b/g)?.sort() ?? []
+      if (!SAYS[path]) expect([...new Set(names(text))], `${lang} ${path}: ${text}`).toEqual([...new Set(names(wanted))])
+    }
+  })
+})
+
+test("each language is named in the one that is spoken, and has a flag of its own", () => {
+  setLang("ru")
+  expect([t.languages.ru, t.languages.en]).toEqual(["Русский", "Английский"])
+  for (const texts of Object.values(ALL)) expect(new Set(LANGS.map((lang) => texts.languages[lang])).size).toBe(LANGS.length)
+  expect(new Set(LANGS.map((lang) => JSON.stringify(flagOf(lang)))).size).toBe(LANGS.length)
+  for (const lang of LANGS) expect(flagOf(lang)[0].path, lang).toMatch(/^M/)
+  expect([FLAG.width, FLAG.height]).toEqual([17, 11])
+  expect(["ru-RU", "zh-Hans-CN", "KO", "pt-BR", "de_AT", ""].map(langOf)).toEqual(["ru", "zh", "ko", "en", "de", "en"])
 })
 
 test("in Russian it says what it said before there was English", () => {
@@ -35,8 +74,8 @@ test("in Russian it says what it said before there was English", () => {
 })
 
 test("a trigger of the app is called as the page calls it, also in a copy", () => {
-  both((lang) => {
-    expect(triggerName("winter", [])).toBe({ en: "Winter", ru: "Зима" }[lang])
+  each((lang) => {
+    expect(triggerName("winter", [])).toBe({ en: "Winter", ru: "Зима", de: "Winter", es: "Invierno", fr: "Hiver", ja: "冬", zh: "冬天", ko: "겨울" }[lang])
     expect(copied("-- x\ntrigger(\"Winter\", function() end)", t.events.winter)).toBe(`-- x\ntrigger("${t.events.winter}", function() end)`)
     expect(starter()).toContain(t.triggers.starter)
     for (const form of FORMS) expect(t.forms.kinds[form]).toBeTruthy()
@@ -46,7 +85,7 @@ test("a trigger of the app is called as the page calls it, also in a copy", () =
 })
 
 /** Russian letters are only where somebody has to read or type them. */
-const RUSSIAN = ["/src/texts/", "/src/settings/search", "/src/settings/settings.tsx", "/crates/cat-core/src/texts/ru.rs", "/crates/cat-core/src/ids.rs", "/crates/cat-core/src/config.rs", "/crates/cat-core/src/triggers/lua_tests.rs", "/src-tauri/src/palette.rs"]
+const RUSSIAN = ["/src/texts/", "/src/settings/search", "/crates/cat-core/src/texts/ru.rs", "/crates/cat-core/src/ids.rs", "/crates/cat-core/src/config.rs", "/crates/cat-core/src/triggers/lua_tests.rs", "/src-tauri/src/palette.rs"]
 test("the code is in English", () => {
   const files = import.meta.glob<string>(["/src/**/*.{ts,tsx,css,json}", "/crates/**/*.{rs,lua,txt,js}", "/src-tauri/src/**/*.rs", "/*.html"], { query: "?raw", import: "default", eager: true })
   expect(Object.keys(files).length).toBeGreaterThan(100)

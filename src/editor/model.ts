@@ -2,7 +2,7 @@ import { cornerOf, inkOf } from "../cat/cat-art"
 import { COLS, LEFT, ROWS } from "../cat/grid"
 import type { Hook, OwnColors, OwnLook, OwnMove, OwnPiece, OwnThing } from "../cat/own"
 import { NECK, OnHead, OnNeck, THINGS, type Art, type Dye, type Pose, type StyledId, type Thing, type ThingId } from "../cat/things"
-import type { Part } from "../rules"
+import { isOwn, type DrawnId, type Opened, type Part, type PrizeId } from "../rules"
 import { lookName, t } from "../texts"
 
 /* What the editor does to a thing. Each gives a new copy, and each copy is one that cat-core accepts. */
@@ -141,7 +141,7 @@ export function moveFrame(thing: OwnThing, place: Place, from: number, to: numbe
 
 /* Pieces. */
 
-const PART: Record<Hook, Part> = { head: "top", "ear-left": "ears", "ear-right": "ears", neck: "neck", "paw-left": "paws", "paw-right": "paws", side: "side" }
+export const PART: Record<Hook, Part> = { head: "top", face: "face", "ear-left": "ears", "ear-right": "ears", neck: "neck", "paw-left": "paws", "paw-right": "paws", side: "side" }
 /** A thing takes the part that its piece hangs on; the user can say otherwise. */
 const taking = (thing: OwnThing, on: Hook): OwnThing => (thing.parts.includes(PART[on]) ? thing : { ...thing, parts: [...thing.parts, PART[on]] })
 
@@ -179,9 +179,9 @@ export function letGo(before: OwnThing, next: OwnThing): OwnThing {
 
 /* Looks and movements. */
 
-/** Is there more to it than one still picture on the head? */
+/** Is there more to it than one still picture? */
 export const usesMore = (thing: OwnThing) =>
-  thing.looks.length > 1 || thing.moves.length > 0 || (!thing.parts.includes("desk") && thing.looks.some(({ by, pieces }) => by || pieces.length !== 1 || pieces.some(({ on, frames, lying, behind }) => on !== "head" || frames.length > 1 || lying || behind)))
+  thing.looks.length > 1 || thing.moves.length > 0 || (!isFlat(thing) && thing.looks.some(({ by, pieces }) => by || pieces.length !== 1 || pieces.some(({ frames, lying, behind }) => frames.length > 1 || lying || behind)))
 
 function freeId(taken: readonly { id: string }[], stem: string) {
   for (let n = taken.length + 1; ; n++) if (!taken.some(({ id }) => id === `${stem}-${n}`)) return `${stem}-${n}`
@@ -239,10 +239,41 @@ export function dropColor(thing: OwnThing, letter: string): OwnThing {
   return { ...thing, colors: rest(thing.colors), looks: thing.looks.map((look) => ({ ...clean(look), ...(look.colors && { colors: rest(look.colors) }) })), moves: thing.moves.map(clean) }
 }
 
+/** A keyboard and nothing else: there is no picture. */
+export const isFlat = (thing: OwnThing) => thing.parts.includes("desk") && allPieces(thing).length === 0
+/** The letters are those of desks.ts, the colours those of the usual keyboard. */
+const PLAIN_DESK: OwnColors = Object.fromEntries(["o", "k", "K", "P"].map((letter) => [letter, inkOf(letter)]))
+/** Whatever was painted with one letter is painted with another. */
+function relettered(thing: OwnThing, from: string, to: string): OwnThing {
+  const art = (art: string[]) => art.map((line) => line.replaceAll(from, to))
+  const again = <T extends { pieces: OwnPiece[] }>(part: T): T => ({ ...part, pieces: part.pieces.map((piece) => ({ ...piece, frames: piece.frames.map(art), ...(piece.lying && { lying: art(piece.lying) }) })) })
+  const colors = (colors: OwnColors) => Object.fromEntries(Object.entries(colors).map(([letter, pair]) => [letter === from ? to : letter, pair]))
+  return { ...thing, colors: colors(thing.colors), looks: thing.looks.map((look) => ({ ...again(look), ...(look.colors && { colors: colors(look.colors) }) })), moves: thing.moves.map(again) }
+}
+/** Its keyboard has colours of its own: a picture that has the same letters gives them up. */
+function withDesk(thing: OwnThing): OwnThing {
+  let next = thing
+  for (const letter of Object.keys(PLAIN_DESK)) {
+    if (!(letter in next.colors)) continue
+    const free = [...LETTERS].find((other) => !(other in next.colors) && !(other in PLAIN_DESK))!
+    next = cellsOf(next, letter) ? relettered(next, letter, free) : dropColor(next, letter)
+  }
+  const colors = { ...next.colors, ...PLAIN_DESK }
+  return Object.keys(colors).length <= MOST.colors ? { ...next, colors } : thing
+}
+const withoutDesk = (thing: OwnThing) => Object.keys(PLAIN_DESK).reduce((next, letter) => (cellsOf(next, letter) ? next : dropColor(next, letter)), thing)
+/** Can the colour go? */
+export const isDeskColor = (thing: OwnThing, letter: string) => thing.parts.includes("desk") && letter in PLAIN_DESK
+
 /** There is always one part. */
 export const togglePart = (thing: OwnThing, part: Part): OwnThing => {
-  const parts = thing.parts.includes(part) ? thing.parts.filter((other) => other !== part) : [...thing.parts, part]
-  return parts.length ? { ...thing, parts } : thing
+  const has = thing.parts.includes(part)
+  const parts = has ? thing.parts.filter((other) => other !== part) : [...thing.parts, part]
+  if (!parts.length) return thing
+  if (part !== "desk") return { ...thing, parts }
+  if (has) return { ...withoutDesk(thing), parts }
+  const next = withDesk(thing)
+  return next === thing ? thing : { ...next, parts }
 }
 
 /* What to begin with. */
@@ -255,12 +286,17 @@ export function freeName(name: string, taken: readonly string[]) {
   }
 }
 
-export const blank = (): OwnThing => ({
+/** Where a thing can go: everywhere but into the fire. */
+export const TAKES = ["top", "ears", "face", "neck", "paws", "side", "desk"] as const satisfies readonly Part[]
+export type Takes = (typeof TAKES)[number]
+const HOOKS: Record<Exclude<Takes, "desk">, readonly Hook[]> = { top: ["head"], ears: ["ear-left", "ear-right"], face: ["face"], neck: ["neck"], paws: ["paw-left", "paw-right"], side: ["side"] }
+
+export const blank = (part: Takes = "top"): OwnThing => (part === "desk" ? blankDesk() : {
   format: 1,
   name: t.editor.newThing,
-  parts: ["top"],
+  parts: [part],
   colors: { a: ["#f5d90a", "#f5d90a"], b: ["#da2f35", "#da2f35"], x: ["#000000", "#a1a1a1"], w: ["#ffffff", "#ffffff"] },
-  looks: [{ id: "usual", name: t.editor.usual, pieces: [{ on: "head", x: 0, y: 0, frames: [[]] }] }],
+  looks: [{ id: "usual", name: t.editor.usual, pieces: HOOKS[part].map((on) => ({ on, x: 0, y: 0, frames: [[]] })) }],
   moves: [],
 })
 /** The letters are those of desks.ts. */
@@ -273,12 +309,25 @@ export const blankDesk = (): OwnThing => ({
   moves: [],
 })
 
-/** The app's things that are pictures and nothing else. */
+/** The app's things that are pictures and nothing else: only these can be changed. What the app itself brings to life is not among them, and nor are the keyboards. */
 export const SIMPLE = (Object.keys(THINGS) as ThingId[]).filter((id) => {
   const thing: Thing = THINGS[id]
   return thing instanceof OnHead || thing instanceof OnNeck
 })
-export function copyOf(id: ThingId): OwnThing {
+export const isSimple = (id: string): id is ThingId => (SIMPLE as readonly string[]).includes(id)
+/** Is it one of the looks that the thing came with? */
+export const isTheirs = (id: DrawnId, look: string) => isSimple(id) && (look === "usual" || look in (THINGS[id] as Thing).variants)
+/** Another one, of the user's own. */
+export const copyOf = (id: ThingId): OwnThing => ({ ...readyOf(id), name: t.editor.copy(t.things[id]) })
+/** The looks of a thing of the app that are still locked are nobody's to change. They are drawn as they came, once they are open. */
+export function withOpen(id: DrawnId, thing: OwnThing, opened: Opened): OwnThing {
+  if (isOwn(id)) return thing
+  const looks = thing.looks.filter((look, i) => i === 0 || opened(`${id}-${look.id}` as PrizeId))
+  const has = (id?: string) => id === undefined || looks.some((look) => look.id === id)
+  return looks.length === thing.looks.length ? thing : { ...thing, looks, moves: thing.moves.filter(({ from, to }) => has(from) && has(to)) }
+}
+/** One of the app's as it came, in the form of a file. All of them are in app-things.json, for cat-core. */
+export function readyOf(id: ThingId): OwnThing {
   const thing: Thing = THINGS[id]
   const neck = thing instanceof OnNeck
   const styled = Object.keys(thing.variants).length > 0
@@ -295,7 +344,7 @@ export function copyOf(id: ThingId): OwnThing {
   const inks = (dye: Dye) => Object.fromEntries(Object.entries(dye).filter(([letter]) => letters.includes(letter)).map(([letter, [dark, light]]) => [letter, [dark, light] as [string, string]]))
   return {
     format: 1,
-    name: t.editor.copy(t.things[id]),
+    name: t.things[id],
     parts: [neck ? "neck" : "top"],
     colors: Object.fromEntries(letters.map((letter) => [letter, inkOf(letter)])),
     looks: [{ id: "usual", name: styled ? lookName(id as StyledId, "plain") : t.editor.usual, pieces: [piece] }, ...Object.entries(thing.variants).map(([style, { dye }]) => ({ id: style, name: lookName(id as StyledId, style), pieces: [piece], colors: inks(dye) }))],

@@ -2,16 +2,13 @@ use std::fmt::Display;
 
 use super::en::Comments;
 
-/// What the language calls itself.
-pub const NAME: &str = "Русский";
-
 // The menu and the windows.
 pub const SETTINGS: &str = "Настройки…";
 pub const SETTINGS_TITLE: &str = "Настройки котика";
 pub const CLICK_THROUGH: &str = "Пропускать клики";
 pub const OUTFITS: &str = "Набор";
 pub const LANGUAGE: &str = "Язык";
-pub const AS_THE_SYSTEM: &str = "Как в системе";
+pub const LANGUAGES: [&str; 8] = ["Английский", "Русский", "Немецкий", "Испанский", "Французский", "Японский", "Китайский", "Корейский"];
 pub const QUIT: &str = "Выход";
 pub fn update_to(version: &str) -> String {
     format!("Обновить до {version}")
@@ -93,6 +90,9 @@ pub const NO_NONE: &str = "в списке нет «none»";
 pub fn bad_id(id: &str, own: &str, longest: usize) -> String {
     format!("«{id}» не подходит: нужно «{own}» и дальше до {longest} строчных латинских букв, цифр и дефисов")
 }
+pub fn not_changeable(id: &str) -> String {
+    format!("«{id}» изменить нельзя: из вещей приложения меняются только простые, на голову и на шею")
+}
 pub fn bad_look(look: &str) -> String {
     format!("вида «{look}» быть не может")
 }
@@ -103,7 +103,6 @@ pub fn bad_format(format: impl Display, needed: impl Display) -> String {
 }
 pub const BAD_PARTS: &str = "parts: нужна хотя бы одна часть тела, и каждая один раз";
 pub const NO_OWN_FIRE: &str = "parts: горение своим не бывает";
-pub const DESK_ALONE: &str = "parts: клавиатура не бывает вместе с другими частями";
 pub fn too_many_colors(most: usize) -> String {
     format!("colors: больше {most} цветов")
 }
@@ -112,6 +111,12 @@ pub fn desk_without_color(letter: char) -> String {
 }
 pub fn looks_count(most: usize) -> String {
     format!("looks: нужно от 1 до {most} видов")
+}
+pub fn look_locked(id: impl Display) -> String {
+    format!("вид «{id}» ещё закрыт")
+}
+pub fn thing_locked(id: impl Display) -> String {
+    format!("«{id}» ещё закрыта: изменить её можно, когда она откроется")
 }
 pub fn too_many_moves(most: usize) -> String {
     format!("moves: больше {most} движений")
@@ -132,7 +137,6 @@ pub const FROM_IS_TO: &str = "from и to это один и тот же вид";
 pub fn no_look(look: impl Display) -> String {
     format!("вида «{look}» нет")
 }
-pub const DESK_HAS_NO_PIECES: &str = "у клавиатуры меняются только цвета, рисунка у неё нет";
 pub fn too_many_pieces(most: usize) -> String {
     format!("больше {most} кусков")
 }
@@ -171,6 +175,9 @@ pub fn not_a_color(letter: char, color: &str) -> String {
 pub fn no_thing(id: &str) -> String {
     format!("вещи «{id}» нет")
 }
+pub fn only_own_thing(id: impl Display) -> String {
+    format!("триггеры вещи «{id}» управляют только ей самой")
+}
 pub fn thing_without_look(id: &str, look: &str) -> String {
     format!("у вещи «{id}» нет вида «{look}»")
 }
@@ -193,6 +200,10 @@ pub fn not_a_boolean(what: &str) -> String {
 pub const STRING_TOO_LONG: &str = "получится слишком длинная строка";
 pub const TOO_SLOW: &str = "скрипт считает слишком долго, на один раз ему даётся 50 мс";
 pub const TRIGGER_TWICE: &str = "trigger можно вызвать только один раз в файле";
+pub const TRIGGER_LATE: &str = "trigger можно вызывать, только пока файл читается, а не позже";
+pub fn too_many_triggers(most: usize) -> String {
+    format!("у одной вещи может быть не больше {most} своих триггеров")
+}
 pub fn trigger_name(longest: usize) -> String {
     format!("название триггера должно быть от 1 до {longest} знаков")
 }

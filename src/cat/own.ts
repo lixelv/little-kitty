@@ -1,14 +1,14 @@
-import type { AllOrders, OwnId, Part } from "../rules"
+import type { AllOrders, DrawnId, Part } from "../rules"
 import type { CatView } from "./cat-art"
 import type { Art, Dye } from "./things"
 
 /*
- * Things of the user's own: only data, checked by `OwnThing` in cat-core before it comes here. This picks the picture for the
- * moment, `cat-art.ts` hangs it on the cat.
+ * Things of the user's own, and the app's own that the user has changed: only data, checked by `OwnThing` in cat-core before it
+ * comes here. This picks the picture for the moment, `cat-art.ts` hangs it on the cat.
  */
 
-/** What a piece hangs on, and follows in every pose. */
-export type Hook = "head" | "ear-left" | "ear-right" | "neck" | "paw-left" | "paw-right" | "side"
+/** What a piece hangs on, and follows in every pose. On the face it lies over the eyes, too, as glasses do. */
+export type Hook = "head" | "face" | "ear-left" | "ear-right" | "neck" | "paw-left" | "paw-right" | "side"
 /** `x` and `y` are from the corner of what it hangs on. */
 export interface OwnPiece {
   on: Hook
@@ -45,16 +45,16 @@ export interface OwnThing {
   looks: OwnLook[]
   moves: OwnMove[]
 }
-export type OwnThings = Readonly<Record<OwnId, OwnThing>>
+export type OwnThings = Readonly<Partial<Record<DrawnId, OwnThing>>>
 
 /** One thing at one moment. */
 export interface OwnFrame {
   pieces: readonly { on: Hook; x: number; y: number; art: Art; lying?: Art; behind?: boolean }[]
   dye: Dye
-  /** It is a keyboard: only the colours count. */
+  /** It is a keyboard, too: that has only colours. */
   desk?: boolean
 }
-export type OwnFrames = Readonly<Record<OwnId, OwnFrame>>
+export type OwnFrames = Readonly<Partial<Record<DrawnId, OwnFrame>>>
 
 export const OWN_FRAME_MS = 100
 /** One that was taken off is still seen for a while. */
@@ -93,7 +93,7 @@ interface Playing {
 
 /** Brings them to life: each is as it was ordered, and gets there by its own movements. */
 export function createOwn() {
-  const playing = new Map<OwnId, Playing>()
+  const playing = new Map<DrawnId, Playing>()
   /** The last movement that was ordered from each. Whatever was before the page is not played. */
   let heard: Map<string, number> | null = null
   let last: number | null = null
@@ -101,7 +101,7 @@ export function createOwn() {
   let clock = 0
 
   /** `looks` says how each is to look; without a word it is as at first. */
-  return (view: CatView, things: OwnThings, looks: Readonly<Partial<Record<OwnId, string>>>, orders: AllOrders, now: number): CatView => {
+  return (view: CatView, things: OwnThings, looks: Readonly<Partial<Record<string, string>>>, orders: AllOrders, now: number): CatView => {
     const asleep = view.state === "rest" && !view.act
     if (!asleep) clock += now - (last ?? now)
     last = now
@@ -109,9 +109,9 @@ export function createOwn() {
     const before = heard ?? news
     heard = new Map([...before, ...news])
 
-    const own: Record<OwnId, OwnFrame> = {}
-    for (const id of Object.keys(things) as OwnId[]) {
-      const thing = things[id]
+    const own: Partial<Record<DrawnId, OwnFrame>> = {}
+    for (const id of Object.keys(things) as DrawnId[]) {
+      const thing = things[id]!
       const on = view.wear.includes(id)
       let it = playing.get(id)
       if (!on && (!it || now - it.seen > GONE_MS)) {

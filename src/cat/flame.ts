@@ -204,9 +204,10 @@ export function createFlame(kind: "red" | "blue", light: boolean): Effect {
       heat.fill(0)
       tongues.forEach(burn)
       each((i, x, y) => {
-        // The outline glows by itself, first at the tips of the ears and the tail. It goes out the other way round.
+        // The outline glows by itself and lights the air right beside it, first at the tips of the ears and the tail. It goes out the other way round.
         const late = (above(y, x < 15 ? crown : tail.y) + 2 * smooth(patch, x * 0.35 + y * 0.45)) / 12
-        const glow = what[i] === WICK ? Math.min(0.5, power * 2.2 - late) : 0
+        const lit = what[i] === WICK || (open[i] && ((x > 0 && what[i - 1] === WICK) || (x < COLS - 1 && what[i + 1] === WICK) || what[i + COLS] === WICK))
+        const glow = lit ? Math.min(0.5, power * 2.2 - late) : 0
         const h = Math.max(glow, heat[i] - (!x || x === COLS - 1 || !y ? 0.6 : 0))
         layer[i] = what[i] > WICK ? -1 : layers.filter((least) => h > least).length - 1
       })
@@ -221,8 +222,8 @@ export function createFlame(kind: "red" | "blue", light: boolean): Effect {
       each((i, x, y) => {
         const beside = cold(x - 1, y) + cold(x + 1, y)
         const ends = cold(x, y - 1) + cold(x, y + 1)
-        // A flame does not stick out sideways.
-        if (layer[i] < 0 || raw[i] === "y" || (!raw[i] && beside && ends === 2)) return
+        // It burns behind the cat: the outline only feeds it. And a flame does not stick out sideways.
+        if (layer[i] < 0 || raw[i] || (beside && ends === 2)) return
         out[i] = inks[beside + ends ? Math.min(layer[i], RIM[Math.min(3, beside + ends)]) : Math.max(layer[i], 2)]
       })
       if (step) {

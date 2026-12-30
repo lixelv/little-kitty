@@ -311,6 +311,39 @@ test("a paw is whole wherever it is, in a mitten too", () => {
   }
 })
 
+test("a paw in the air has an outline below, too, whatever has lifted it", () => {
+  const lifted: Partial<CatView>[] = [
+    ...[null, 300, 650].map((bite) => ({ wear: ["popcorn"], film: { paused: false, bite } }) as Partial<CatView>),
+    ...acts.filter((act) => act.kind !== "carry").map((act) => ({ act })),
+    { hands: [[4, DESK - 3], [9, DESK - 4]] },
+  ]
+  let seen = 0
+  for (const pose of lifted) for (const wool of [false, true]) {
+    const cells = drawn({ ...pose, wear: [...(pose.wear ?? []), ...(wool ? ["mittens" as const] : [])], coat: wool ? null : "siamese" })
+    const [outline, shade] = wool ? ["#000000", WOOL[1]] : [COATS.siamese.o, COATS.siamese.paw[1]]
+    for (const [at, color] of cells) {
+      const [x, y] = at.split(",").map(Number)
+      // The lower row of a paw: the outline, two cells of the shade, the outline.
+      if (color !== outline || y + 1 >= DESK || ![1, 2].every((dx) => cells.get(`${x + dx},${y}`) === shade) || cells.get(`${x + 3},${y}`) !== outline) continue
+      seen++
+      // The other paw may lie over it.
+      for (const dx of [1, 2]) expect([outline, shade, COATS.siamese.paw[0], WOOL[0]], `${JSON.stringify(pose)} ${wool} at ${at}`).toContain(cells.get(`${x + dx},${y + 1}`))
+    }
+  }
+  expect(seen).toBeGreaterThan(20)
+})
+
+test("the keyboard lies over the cat and what it wears, and only the paws over the keyboard", () => {
+  const edge = (cells: Map<string, string>) => Array.from({ length: 17 }, (_, x) => cells.get(`${x},${DESK}`))
+  const poses: Partial<CatView>[] = [{}, { state: "rest", since: LIES + 5 }, { state: "rest", since: 24 }, { wear: ["popcorn"] }, ...acts.filter(({ kind, t }) => kind !== "carry" && (kind !== "land" || t > 1)).map((act) => ({ act }))]
+  for (const wear of [[], ...CLEAR.map((what) => [what])] as CatView["wear"][]) for (const pose of poses) {
+    const cells = edge(drawn({ coat: "ginger", ...pose, wear: [...wear, ...(pose.wear ?? [])] }))
+    // A paw that kneads stands on the edge.
+    const paws = [COATS.ginger.o, ...COATS.ginger.paw, ...(pose.act?.kind === "pet" ? ["#000000", ...WOOL] : [])]
+    expect(cells.every((c) => c === "#000000" || (pose.act?.kind === "pet" && paws.includes(c!))), `${wear} ${JSON.stringify(pose)} ${cells}`).toBe(true)
+  }
+})
+
 test("two keys go down at once, each under a paw of its own", () => {
   const places = [..."QWERTYUIOPASDFGHJKLZXCVBNM"].map((c) => keyPlace("Key" + c)!).concat("ctrl", "alt", "space", "altRight", "ctrlRight", 0, 1)
   for (const a of places) for (const b of places) {

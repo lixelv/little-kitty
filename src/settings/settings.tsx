@@ -4,17 +4,22 @@ import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type
 
 import { COLORS, skinOf, type Color } from "../cat/coats"
 import type { OwnThing } from "../cat/own"
+import type { ThingId } from "../cat/things"
+import { readyOf, withOpen } from "../editor/model"
 import { createSession, type Session } from "../editor/session"
-import { asToday, drawnAs, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Config, type Language, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
+import { activeOf, asToday, drawnAs, isOwn, openedBy, stylesOf, worn, type AccessoryId, type AccessoryRule, type Config, type DrawnId, type OwnId, type PrizeId, type Size, type TriggerId } from "../rules"
 import { AccessoryList } from "./accessory-list"
 import { ClaudeCode, Everything } from "./advanced"
 import { setIgnored, settle, toggleEvent } from "./edit"
-import { setLang, t } from "../texts"
+import { t } from "../texts"
+import { setLang } from "../texts/all"
+import { LANGS, type Lang } from "../texts/languages"
 import { comes, triggerName } from "./names"
-import { know, ownThing } from "./own-things"
+import { drawnThing, know, ownThings, privateOf } from "./own-things"
 import { Preview } from "./preview"
 import { Outfits } from "./outfits"
 import { ProgressCard } from "./progress-card"
+import { Flag, Select } from "./select"
 import { OfferPage, ThingPage, Things, type Offer } from "./things"
 import { Tiles } from "./tiles"
 import { TriggerPage, Triggers } from "./triggers"
@@ -23,8 +28,6 @@ import { useLight } from "./use-light"
 import { Wardrobe } from "./wardrobe"
 
 const SIZES: readonly Size[] = ["small", "normal", "large"]
-/** Each language is called as it calls itself. */
-const LANGUAGES: readonly (readonly [Language, string])[] = [["system", ""], ["en", "English"], ["ru", "Русский"]]
 
 type Page = "main" | "when" | "triggers" | "trigger" | "things" | "thing" | "offer" | "more"
 
@@ -33,7 +36,7 @@ interface AtTrigger {
   id: TriggerId | null
   /** Its code to begin with. */
   start?: string
-  from: "when" | "triggers"
+  from: "when" | "triggers" | "thing"
   /** The thing that gets the new one. */
   wearer?: AccessoryId
 }
@@ -56,8 +59,8 @@ export function Settings() {
   /** The work on the thing whose page it is; the list of conditions may lie over it. */
   const [session, setSession] = useState<Session | null>(null)
   const [, redraw] = useReducer((count: number) => count + 1, 0)
-  /** Where the list of conditions was opened from. */
-  const [whenFrom, setWhenFrom] = useState<"main" | "thing">("main")
+  /** Where the page of a thing was opened from. */
+  const [thingFrom, setThingFrom] = useState<"things" | "when">("things")
   /** What came in a file. */
   const [offer, setOffer] = useState<(Offer & { text: string }) | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
@@ -81,7 +84,7 @@ export function Settings() {
     if (page === "main") left.current = scrollY
     setPage(to)
     setDraft(false)
-    if (to === "thing" || to === "when" || to === "trigger") return
+    if (to === "thing" || to === "trigger") return
     setSession(null)
     setUnsaved(null)
   }
@@ -95,12 +98,13 @@ export function Settings() {
     return true
   }
   /** Without an id it is a new one, that begins with this. */
-  const goThing = (id: OwnId | null, thing: OwnThing) => {
+  const goThing = (id: DrawnId | null, thing: OwnThing, from = thingFrom) => {
+    setThingFrom(from)
     setSession(
       createSession(id, thing, {
-        save: (id, thing) => invoke<OwnId>("save_thing", { id, thing }),
+        save: (id, thing) => invoke<DrawnId>("save_thing", { id, thing }),
         drop: (id, only) => invoke("delete_thing", { id, only }),
-        isWorn: (id) => !!latest.current.rules.find((rule) => rule.id === id)?.when.length,
+        isWorn: (id) => !!latest.current.rules.find((rule) => rule.id === id)?.when.length || !!privateOf(id),
         onMade: redraw,
         onFailed: (error) => {
           setUnsaved(error)
@@ -109,10 +113,6 @@ export function Settings() {
       }),
     )
     setPage("thing")
-  }
-  const goWhen = (from: "main" | "thing") => {
-    setWhenFrom(from)
-    go("when")
   }
   const goTrigger = (to: AtTrigger) => {
     setAt(to)
@@ -156,10 +156,10 @@ export function Settings() {
   const things = state?.things
   const opened = useMemo(() => openedBy(progress ?? { all: true, open: [] }, prizes ?? [], things), [progress, prizes, things])
   if (!state || !prizes || !progress) return null
-  know(state.things)
   setLang(state.lang)
+  know(state)
 
-  const { configError, events, buds, bluetooth, inputAllowed, playingApps, update, check } = state
+  const { configError, buds, bluetooth, inputAllowed, playingApps, update, check } = state
   const triggers = state.triggers.map((trigger) => ({ ...trigger, name: triggerName(trigger.id, state.triggers) }))
   const config = ahead ?? state.config
   const run = (command: string, args?: Record<string, unknown>) =>
@@ -177,7 +177,7 @@ export function Settings() {
   const playing = playingApps.filter((id) => !config.audio.ignore.includes(id))
   const error = configError ?? failure
   const skin = skinOf(config.color, system)
-  const active = new Set(events)
+  const active = activeOf(state)
   const on = worn(config.accessories, active, opened)
   const today = asToday(config.accessories, active, opened, state.orders)
   const inWords = (id: PrizeId, brief?: boolean) => {
@@ -251,7 +251,7 @@ export function Settings() {
     const saved = (own: OwnId) => {
       if (!wearer) return setAt({ id: own, from })
       save({ accessories: toggleEvent(config.accessories, wearer, own) })
-      go("when")
+      go(from)
     }
     return (
       <main key={`${id} ${start}`} className="page">
@@ -278,7 +278,7 @@ export function Settings() {
   if (page === "when")
     return (
       <main key={page} className="page">
-        {back(t.settings.when, whenFrom)}
+        {back(t.settings.when)}
         {notices}
         <fieldset disabled={configError !== null}>
           <section>
@@ -297,6 +297,10 @@ export function Settings() {
               disabled={configError !== null}
               onChange={(accessories) => save({ accessories })}
               onNew={(wearer) => goTrigger({ id: null, from: "when", wearer })}
+              onEdit={(id) => {
+                setAt({ id: null, from: "when", wearer: id })
+                goThing(id, drawnThing(id, opened)!, "when")
+              }}
               onBluetooth={() => void run("request_bluetooth")}
             />
           </section>
@@ -310,7 +314,7 @@ export function Settings() {
         {back(t.settings.things)}
         {notices}
         <fieldset disabled={configError !== null}>
-          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={triggers} skin={skin} onOpen={(id) => goThing(id, state.things[id])} onNew={(thing) => goThing(null, thing)} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
+          <Things things={state.things} broken={state.brokenThings} rules={config.accessories} triggers={triggers} skin={skin} opened={opened} comes={inWords} onOpen={(id) => goThing(id, drawnThing(id, opened)!, "things")} onNew={(thing) => goThing(null, thing, "things")} onFile={(text) => void look(Promise.resolve(text))} onError={setFailure} />
         </fieldset>
       </main>
     )
@@ -318,10 +322,10 @@ export function Settings() {
   if (page === "thing" && session)
     return (
       <main key={page} className="page">
-        {back((session.id && state.things[session.id]?.name) ?? session.now.name, "things", () => void finish(session).then((over) => (over ? go("things") : setDraft("asked"))))}
+        {back((session.id && drawnThing(session.id, opened)?.name) ?? session.now.name, thingFrom, () => void finish(session).then((over) => (over ? go(thingFrom) : setDraft("asked"))))}
         {asked(() => {
           session.stopped = true
-          go("things")
+          go(thingFrom)
         })}
         {notices}
         <fieldset disabled={configError !== null}>
@@ -335,12 +339,11 @@ export function Settings() {
             triggers={triggers}
             system={system}
             onRules={(accessories) => save({ accessories })}
-            onWhen={() => {
-              if (session.id) setAt({ id: null, from: "when", wearer: session.id })
-              goWhen("thing")
-            }}
-            onRestored={(id) => goThing(id, ownThing(id) ?? session.now)}
-            onDeleted={() => go("things")}
+            opened={opened}
+            onTrigger={() => session.id && goTrigger({ id: null, from: "thing", wearer: session.id })}
+            onRestored={(id) => goThing(id, drawnThing(id, opened) ?? session.now)}
+            // One of the app's is still there, as it came.
+            onDeleted={(id) => (isOwn(id) ? go(thingFrom) : goThing(id, withOpen(id, readyOf(id as ThingId), opened)))}
             onError={setFailure}
           />
         </fieldset>
@@ -362,7 +365,7 @@ export function Settings() {
                 (id) => {
                   setFailure(null)
                   go("things")
-                  goThing(id, offer.thing)
+                  goThing(id, offer.thing, "things")
                 },
                 (e) => setFailure(String(e)),
               )
@@ -401,18 +404,18 @@ export function Settings() {
         <fieldset disabled={configError !== null}>
           <ClaudeCode on={config.mcp} onChange={(mcp) => save({ mcp })} />
         </fieldset>
-        <Everything all={progress.all} onOpen={(all) => void run("open_all", { all })} />
+        {!progress.all && <Everything onOpen={() => void run("open_all")} />}
       </main>
     )
 
   return (
     <main key={page} className={left.current ? "page home" : "home"}>
       {notices}
-      <ProgressCard progress={progress} prizes={prizes} dressed={{ wear: drawnAs(today, on, buds, opened), things: state.things, looks: stylesOf(today), orders: state.orders }} skin={skin} />
+      <ProgressCard progress={progress} prizes={prizes} dressed={{ wear: drawnAs(today, on, buds, opened, ownThings()), things: state.things, looks: stylesOf(today), orders: state.orders }} skin={skin} />
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} triggers={triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
-        <Link title={t.settings.when} onGo={() => goWhen("main")}>
+        <Link title={t.settings.when} onGo={() => (setAt({ id: null, from: "when" }), go("when"))}>
           {t.settings.whenHint}
         </Link>
         <Link title={t.settings.triggers} onGo={() => go("triggers")}>
@@ -429,24 +432,14 @@ export function Settings() {
             tiles={COLORS.map((id) => ({ id, title: t.colors[id], picture: <Preview {...skinOf(id, system)} /> }))}
             onPick={(color) => save({ color })}
           />
-          <div className="line choice" role="radiogroup" aria-label={t.settings.size}>
-            {t.settings.size}
-            {SIZES.map((size) => (
-              <label key={size}>
-                <input type="radio" name="size" checked={config.size === size} onChange={() => save({ size })} />
-                {t.settings.sizes[size]}
-              </label>
-            ))}
-          </div>
-          <div className="line choice" role="radiogroup" aria-label={t.settings.language}>
-            {t.settings.language}
-            {LANGUAGES.map(([language, name]) => (
-              <label key={language}>
-                <input type="radio" name="language" checked={config.language === language} onChange={() => save({ language })} />
-                {name || t.settings.asSystem}
-              </label>
-            ))}
-          </div>
+          <Select<Size> label={t.settings.size} value={config.size} options={SIZES.map((id) => ({ id, name: t.settings.sizes[id] }))} onPick={(size) => save({ size })} />
+          {/* Whoever picks the language of the system goes on with the system: the app sees to it. */}
+          <Select<Lang>
+            label={t.settings.language}
+            value={config.language === "system" ? state.systemLang : config.language}
+            options={LANGS.map((id) => ({ id, name: t.languages[id], picture: <Flag lang={id} />, mark: id === state.systemLang ? t.settings.asSystem : undefined }))}
+            onPick={(language) => save({ language })}
+          />
           <label className="line">
             <input type="checkbox" checked={config.clickThrough} onChange={() => save({ clickThrough: !config.clickThrough })} />
             {t.settings.clickThrough}
@@ -486,7 +479,7 @@ export function Settings() {
         </section>
       </fieldset>
       <Link title={t.settings.more} onGo={() => go("more")}>
-        {t.settings.moreHint}
+        {progress.all ? t.settings.moreHintOpen : t.settings.moreHint}
       </Link>
       <footer className="hint">
         <p role="status">

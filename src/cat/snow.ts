@@ -86,10 +86,10 @@ export function createSnow(light: boolean): Effect {
       }
 
       ice.fill(0)
-      /** Covers the air or the cat's own outline, once it is that cold. */
+      /** Covers the air, once it is that cold: the cat's outline stays before it. */
       const put = (x: number, y: number, color: string, from: number) => {
         const at = y * COLS + x
-        if (cold < from || x < 0 || x >= COLS || y < 0 || y >= ROWS || kept[at] || (raw[at] && (raw[at] !== "o" || y >= desk))) return
+        if (cold < from || x < 0 || x >= COLS || y < 0 || y >= ROWS || kept[at] || raw[at]) return
         const fresh = cold < from + 0.035
         out[at] = fresh ? tone.soft : color
         ice[at] = fresh ? 3 : 1
@@ -121,7 +121,7 @@ export function createSnow(light: boolean): Effect {
         const top = ground - Math.round(rows) - (lies.i === i && lies.left > 0 && lacks < 1 ? 1 : 0)
         for (let y = ground; y >= top; y--) put(x, y, y > crown ? (x < 9 ? PALE : SKY) : ground - y <= SHADE[i] ? PALE : WHITE, 0.06 + 0.1 * grain(x))
         if (x < 6 || x > 10) rime(x, crown + 1, x < 8 ? 1 : 0, 0.2)
-        if (ice[(crown + 1) * COLS + x]) for (let r = 0; r < FRINGE[i]; r++) rime(x, crown + 2 + r, r + 1 < FRINGE[i] ? 1 : 0, 0.4 + 0.12 * r + 0.1 * grain(x, 1))
+        if (cell(x, crown + 1) === "o") for (let r = 0; r < FRINGE[i]; r++) rime(x, crown + 2 + r, r + 1 < FRINGE[i] ? 1 : 0, 0.4 + 0.12 * r + 0.1 * grain(x, 1))
       })
 
       // The body: ice on its left, a thin film on its right shoulder, frost behind both. Its foot is eight rows below the neck, or on the keyboard.
@@ -167,7 +167,7 @@ export function createSnow(light: boolean): Effect {
 
       // Icicles hang under the tail. As it thaws they drip.
       const icicle = (x: number, y: number, length: number) => {
-        const long = ice[(y - 1) * COLS + x] ? Math.round(length * clamp((cold - 0.5) / 0.47, 0, 1)) : 0
+        const long = cell(x, y - 1) === "o" ? Math.round(length * clamp((cold - 0.5) / 0.47, 0, 1)) : 0
         for (let i = 0; i < long && !cell(x, y + i); i++) put(x, y + i, i && i === long - 1 ? MID : i && i === long - 2 ? SKY : PALE, 0)
         if (step && melts && long > 1 && Math.random() < 0.12) flying.push({ x, y: y + long, speed: 0.4, drop: true, near: 0, turn: 0, age: 0 })
       }

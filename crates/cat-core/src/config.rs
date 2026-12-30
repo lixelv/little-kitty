@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::name;
-use crate::{AudioApp, Can, Event, Id, Language, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId, say};
+use crate::{AudioApp, Can, DrawnId, Event, Id, Language, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId, factory, is_simple, say};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -239,6 +239,10 @@ impl AccessoryId {
 /// What triggers can tell the app's own things.
 pub fn app_things() -> BTreeMap<String, Can> {
     let can = |rule: AccessoryRule| {
+        // Those that can be changed have the usual look, too, as their files do.
+        if let Some(first) = DrawnId::try_from(rule.id.to_string()).ok().as_ref().and_then(factory) {
+            return Some((rule.id.to_string(), first.can()));
+        }
         let Id::App(id) = rule.id else { return None };
         let looks = match id {
             AccessoryId::Wifi => ["on", "off", "back"].map(str::to_owned).into(),
@@ -277,25 +281,36 @@ impl Config {
         Ok(())
     }
 
-    /// A line for each of the user's own things, right above "none" and without triggers, with the parts it has now.
-    pub fn fit(&mut self, things: &BTreeMap<OwnId, OwnThing>) {
+    /// A line for each of the user's own things, on top of all the others and without triggers, with the parts it has now. A thing
+    /// of the app's that the user has changed keeps its line.
+    pub fn fit(&mut self, things: &BTreeMap<DrawnId, OwnThing>) {
         for list in self.outfits.iter_mut().map(|outfit| &mut outfit.accessories).chain([&mut self.accessories]) {
             for (id, thing) in things {
-                if let Some(rule) = list.iter_mut().find(|rule| matches!(&rule.id, Id::Own(own) if own == id)) {
+                let id = id.thing();
+                if let Some(rule) = list.iter_mut().find(|rule| rule.id == id) {
                     rule.parts.clone_from(&thing.parts);
-                } else {
-                    let at = list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(list.len());
-                    list.insert(at, AccessoryRule { id: Id::Own(id.clone()), parts: thing.parts.clone(), when: Vec::new(), style: None, styles: BTreeMap::new() });
+                } else if matches!(id, Id::Own(_)) {
+                    list.insert(0, AccessoryRule { id, parts: thing.parts.clone(), when: Vec::new(), style: None, styles: BTreeMap::new() });
                 }
             }
         }
     }
 
-    /// A thing that has come with its triggers. Under what was there before.
+    /// A thing that has come with its triggers: a new one, so it is on top.
     pub fn add(&mut self, rule: AccessoryRule) {
         self.accessories.retain(|other| other.id != rule.id);
-        let at = self.accessories.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(self.accessories.len());
-        self.accessories.insert(at, rule);
+        self.accessories.insert(0, rule);
+    }
+
+    /// A thing of the app's is worn again as it was at first. Its line stays where it is.
+    pub fn reset(&mut self, id: &ThingId) {
+        let Some(first) = accessories().into_iter().find(|rule| rule.id == *id) else { return };
+        for rule in self.outfits.iter_mut().flat_map(|outfit| &mut outfit.accessories).filter(|rule| rule.id == *id) {
+            rule.parts.clone_from(&first.parts);
+        }
+        if let Some(rule) = self.accessories.iter_mut().find(|rule| rule.id == *id) {
+            *rule = first;
+        }
     }
 
     /// The thing is gone, and its lines with it.
@@ -363,8 +378,11 @@ fn check_list(list: &[AccessoryRule]) -> Result<(), String> {
         if list[..i].iter().any(|other| other.id == rule.id) {
             return Err(say!(rule_twice(&rule.id)));
         }
-        // What looks an own thing has is in its file, and that may change.
+        // What looks a thing with a file has is in there, and that may change.
         let Id::App(id) = &rule.id else { continue };
+        if is_simple(&rule.id.to_string()) {
+            continue;
+        }
         if let Some(look) = rule.styles.values().chain([&rule.style]).flatten().find(|look| !id.styles().iter().any(|style| Look::from(*style) == **look)) {
             return Err(say!(rule_without_look(&rule.id, look)));
         }
@@ -402,16 +420,17 @@ mod tests {
         use AccessoryId::*;
         assert_eq!(on(Event::NewYear), [SantaHat, Mittens]);
         assert_eq!(on(Event::Winter), [Mittens, FireSnow, Scarf]);
-        assert_eq!([Event::Spring, Event::Summer, Event::Autumn, Event::Focus].map(on), [[Wreath], [StrawHat], [MapleLeaf], [Mask]]);
+        assert_eq!([Event::Spring, Event::Summer, Event::Autumn].map(on), [[Wreath], [StrawHat], [MapleLeaf]]);
         assert_eq!([Event::Offline, Event::Drive].map(on), [[Wifi], [Usb]]);
         assert_eq!(on(Event::Always), [FireRed, None, Crown]);
+        assert!(on(Event::Focus).is_empty());
         let mittens = Config::default().accessories.into_iter().find(|rule| rule.id == Mittens).unwrap();
         assert_eq!((mittens.style, mittens.styles), (Option::None, BTreeMap::from([(Event::NewYear.into(), Some(Style::Red.into()))])));
     }
 
     #[test]
-    fn a_thing_of_one_s_own_gets_a_line_that_changes_nothing() {
-        let own: OwnId = "my-lamp".to_owned().try_into().unwrap();
+    fn a_new_thing_of_one_s_own_is_on_top_and_not_worn_by_itself() {
+        let own: DrawnId = "my-lamp".to_owned().try_into().unwrap();
         let thing =
             |parts: &str| OwnThing::parse(&format!(r#"{{ "format": 1, "name": "x", "parts": {parts}, "colors": {{}}, "looks": [{{ "id": "usual", "name": "x" }}] }}"#)).unwrap();
         let mut config = Config::default();
@@ -419,13 +438,32 @@ mod tests {
         let before = config.clone();
         config.fit(&BTreeMap::from([(own.clone(), thing(r#"["top"]"#))]));
         assert!(config.wears(&config.outfits[0]));
-        let at = config.accessories.iter().position(|rule| rule.id == Id::Own(own.clone())).unwrap();
-        assert!(config.accessories[at + 1].id == AccessoryId::None && config.accessories[at].when.is_empty());
+        let at = config.accessories.iter().position(|rule| rule.id == own.thing()).unwrap();
+        assert!(at == 0 && config.accessories[at].when.is_empty());
         // The parts are those of the file.
         config.fit(&BTreeMap::from([(own.clone(), thing(r#"["neck"]"#))]));
         assert_eq!(config.accessories[at].parts, [Part::Neck]);
         config.check().unwrap();
-        config.forget(&own);
+        config.forget(&own.own().unwrap());
+        assert_eq!(config, before);
+    }
+
+    #[test]
+    fn a_thing_of_the_app_s_can_be_changed_and_is_as_it_was_again() {
+        let scarf: DrawnId = "scarf".to_owned().try_into().unwrap();
+        let mut config = Config::default();
+        config.accessories.swap(0, 5);
+        config.outfits = vec![Outfit { name: "x".to_owned(), color: config.color, accessories: config.accessories.clone() }];
+        let before = config.clone();
+        let mut changed = factory(&scarf).unwrap().clone();
+        changed.parts = vec![Part::Neck, Part::Face];
+        config.fit(&BTreeMap::from([(scarf.clone(), changed)]));
+        let at = config.accessories.iter().position(|rule| rule.id == AccessoryId::Scarf).unwrap();
+        assert!([&config.accessories, &config.outfits[0].accessories].iter().all(|list| list[at].parts.len() == 2 && list.len() == before.accessories.len()));
+        config.accessories[at].when = vec![Event::Always.into()];
+        config.accessories[at].style = Some(Look::try_from("dots".to_owned()).unwrap());
+        config.check().unwrap();
+        config.reset(&scarf.thing());
         assert_eq!(config, before);
     }
 
@@ -567,7 +605,9 @@ mod tests {
         let styled = |style: &str| approved().replacen(scarf, &format!(r#""parts": ["neck"], "when": ["winter"], "style": "{style}" }}"#), 1);
         let config = Config::parse(&styled("black-white")).unwrap();
         assert!(config.accessories.iter().any(|rule| rule.id == AccessoryId::Scarf && rule.style == Some(Style::BlackWhite.into())));
-        assert!(Config::parse(&styled("max")).unwrap_err().contains("scarf"));
+        // One that the user has added is in the thing's file, and the file may be gone.
+        assert!(Config::parse(&styled("dots")).is_ok());
+        assert!(error(r#""style": "mono""#, r#""style": "ghost""#).contains("headphones"));
         // As it was before 0.3.0.
         assert!(Config::parse(&approved().replacen(r#""style": "mono""#, r#""style": "max""#, 1)).is_ok());
         // The same for a look of its own on some days, and it may be the first one again.

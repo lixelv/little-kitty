@@ -18,8 +18,9 @@ export interface Look {
 }
 /** The looks a thing can have, the one it comes with first. */
 export function looksOf(id: AccessoryId): Look[] {
-  if (isOwn(id)) {
-    const looks = ownThing(id)?.looks ?? []
+  const drawn = ownThing(id)
+  if (isOwn(id) || drawn) {
+    const looks = drawn?.looks ?? []
     return looks.length > 1 ? looks.map((look, i) => ({ style: i ? look.id : undefined, title: look.name })) : []
   }
   const named = (styles: object) => Object.keys(styles).map((style) => ({ style, title: lookName(id as StyledId, style) }))
@@ -33,7 +34,8 @@ export function looksOf(id: AccessoryId): Look[] {
 export function titleOf(prize: PrizeId): string {
   const { id, style } = split(prize as AccessoryId | Styled)
   const name = named(id)
-  const look = style && looksOf(id).find((look) => look.style === style)?.title
+  // One that the user has taken out of a changed thing has its name still.
+  const look = style && (looksOf(id).find((look) => look.style === style)?.title ?? lookName(id as StyledId, style))
   return look ? t.prizes.styled(name, look) : name
 }
 

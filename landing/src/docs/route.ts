@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 
+import { LANGS } from "@app/texts/languages"
 import { lang } from "@/texts"
 
 /** Every page of the documentation is a file of its own, with the same script: between them only the address changes. */
-const PAGE = /^\/(?:en|ru)\/docs\/(?:([a-z0-9-]+)\/?)?$/
+const PAGE = new RegExp(`^/(?:${LANGS.join("|")})/docs/(?:([a-z0-9-]+)/?)?$`)
 const MOVED = "docs-moved"
 
 export const hrefOf = (slug: string, id = "") => `/${lang}/docs/${slug && `${slug}/`}${id && `#${id}`}`

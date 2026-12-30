@@ -33,7 +33,9 @@ export function Gifts() {
             <p aria-live="polite" className="text-sm text-muted-foreground">
               {thing && tier ? (
                 <>
-                  <span className="text-foreground">{nameOf(thing.id)}</span>. {t.prizes.tiers[tier.rarity].one}, {t.prizes.after(t.prizes.lasting(thing.at))}.
+                  <span className="text-foreground">{nameOf(thing.id)}</span>
+                  {t.stop}
+                  {t.prizes.arrived(t.prizes.tiers[tier.rarity].one, t.prizes.after(t.prizes.lasting(thing.at)))}
                 </>
               ) : (
                 t.prizes.choose

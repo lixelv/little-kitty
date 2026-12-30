@@ -22,7 +22,7 @@
   { "id": "bow-tie", "parts": ["neck"], "when": [] },
   { "id": "bell", "parts": ["neck"], "when": [] },
   { "id": "popcorn", "parts": ["face"], "when": ["video-fullscreen"] },
-  { "id": "mask", "parts": ["face"], "when": ["focus"] },
+  { "id": "mask", "parts": ["face"], "when": [] },
   { "id": "fire-snow", "parts": ["fire"], "when": ["winter"] },
   { "id": "fire-red", "parts": ["fire"], "when": ["always"] },
   { "id": "fire-blue", "parts": ["fire"], "when": [] },

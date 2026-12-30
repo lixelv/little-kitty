@@ -67,5 +67,8 @@ export const starter = () => `trigger("${t.triggers.starter}", function()
 end)
 `
 
+/** What a form has written, without the words at the top: they are how the form knows its own file again. */
+export const bodyOf = (code: string) => code.replace(/^(--.*\n){2}\s*/, "")
+
 /** A copy of one of the app's own is called as the page calls it: its file has an English name. */
 export const copied = (code: string, name: string) => code.replace(/\btrigger\("[^"\n]*"/, () => `trigger(${JSON.stringify(name)}`)

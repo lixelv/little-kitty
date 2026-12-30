@@ -1,5 +1,7 @@
 //! The user's own files, one for each trigger or thing: the name of the file is the id.
 use std::collections::BTreeMap;
+use std::fmt::Display;
+use std::marker::PhantomData;
 use std::path::PathBuf;
 use std::time::SystemTime;
 use std::{fs, io};
@@ -10,30 +12,32 @@ use crate::{OwnId, say};
 /// When a file was written, and how long it is.
 pub type Stamp = (Option<SystemTime>, u64);
 
+/// `K` is what the files are called: something of the user's own, or also a thing of the app's that the user has changed.
 #[derive(Clone, Debug)]
-pub struct OwnFiles {
+pub struct OwnFiles<K = OwnId> {
     pub folder: PathBuf,
     /// Without the dot.
     pub ending: &'static str,
     /// The most there may be, and the longest one may be, in bytes.
     pub most: usize,
     pub longest: usize,
+    pub of: PhantomData<K>,
 }
 
-impl OwnFiles {
-    fn path(&self, id: &OwnId) -> PathBuf {
+impl<K: Clone + Ord + Display + From<OwnId> + TryFrom<String>> OwnFiles<K> {
+    fn path(&self, id: &K) -> PathBuf {
         self.folder.join(format!("{id}.{}", self.ending))
     }
 
     /// By their names; whatever else lies there is left alone, and so is what is too much.
-    pub fn list(&self) -> Vec<(OwnId, Stamp)> {
+    pub fn list(&self) -> Vec<(K, Stamp)> {
         let mut files: Vec<_> = fs::read_dir(&self.folder)
             .into_iter()
             .flatten()
             .flatten()
             .filter_map(|entry| {
                 let name = entry.file_name();
-                let id = OwnId::try_from(name.to_str()?.strip_suffix(self.ending)?.strip_suffix('.')?.to_owned()).ok()?;
+                let id = K::try_from(name.to_str()?.strip_suffix(self.ending)?.strip_suffix('.')?.to_owned()).ok()?;
                 let about = fs::metadata(entry.path()).ok().filter(fs::Metadata::is_file)?;
                 Some((id, (about.modified().ok(), about.len())))
             })
@@ -43,7 +47,11 @@ impl OwnFiles {
         files
     }
 
-    pub fn read(&self, id: &OwnId) -> Result<String, String> {
+    pub fn has(&self, id: &K) -> bool {
+        self.path(id).is_file()
+    }
+
+    pub fn read(&self, id: &K) -> Result<String, String> {
         let path = self.path(id);
         if fs::metadata(&path).map_err(|error| in_words(&error))?.len() > self.longest as u64 {
             return Err(self.too_long());
@@ -56,13 +64,19 @@ impl OwnFiles {
     }
 
     /// Writes over the one with this id, or a new one named after `name`.
-    pub fn write(&self, id: Option<OwnId>, name: &str, text: &str) -> Result<OwnId, String> {
+    pub fn write(&self, id: Option<K>, name: &str, text: &str) -> Result<K, String> {
         if text.len() > self.longest {
             return Err(self.too_long());
         }
         let there = self.list();
-        let known = |id: &OwnId| there.iter().any(|(other, _)| other == id);
-        let id = id.unwrap_or_else(|| OwnId::from_name(name, |id| known(id) || self.path(id).exists()));
+        let known = |id: &K| there.iter().any(|(other, _)| other == id);
+        let id = id.unwrap_or_else(|| {
+            let taken = |id: &OwnId| {
+                let id = K::from(id.clone());
+                known(&id) || self.path(&id).exists()
+            };
+            OwnId::from_name(name, taken).into()
+        });
         if !known(&id) && there.len() >= self.most {
             return Err(say!(too_many_files(self.most)));
         }
@@ -71,7 +85,7 @@ impl OwnFiles {
     }
 
     /// It can be brought back.
-    pub fn delete(&self, id: &OwnId) -> Result<(), String> {
+    pub fn delete(&self, id: &K) -> Result<(), String> {
         self.keep(id)?;
         match fs::remove_file(self.path(id)) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(in_words(&error)),
@@ -80,28 +94,33 @@ impl OwnFiles {
     }
 
     /// For good: it has only just been written, or there is nothing in it.
-    pub fn erase(&self, id: &OwnId) {
+    pub fn erase(&self, id: &K) {
         let _ = fs::remove_file(self.path(id));
     }
 
+    /// There is nothing to bring back any more.
+    pub fn erase_kept(&self, id: &K) {
+        self.kept().erase(id);
+    }
+
     /// Where the last version before a change lies: one for each.
-    fn kept(&self) -> OwnFiles {
+    fn kept(&self) -> OwnFiles<K> {
         OwnFiles { folder: self.folder.join("before"), ..self.clone() }
     }
 
     /// Those that can be brought back, there or not.
-    pub fn can_restore(&self) -> Vec<OwnId> {
+    pub fn can_restore(&self) -> Vec<K> {
         self.kept().list().into_iter().map(|(id, _)| id).collect()
     }
 
     /// The same with their names, which `name` finds in the text; without one it is the id.
-    pub fn names_to_restore(&self, name: impl Fn(&str) -> Option<String>) -> BTreeMap<OwnId, String> {
+    pub fn names_to_restore(&self, name: impl Fn(&str) -> Option<String>) -> BTreeMap<K, String> {
         let kept = self.kept();
         self.can_restore().into_iter().map(|id| (id.clone(), kept.read(&id).ok().and_then(|text| name(&text)).unwrap_or_else(|| id.to_string()))).collect()
     }
 
     /// Whatever comes next can be undone.
-    pub fn keep(&self, id: &OwnId) -> Result<(), String> {
+    pub fn keep(&self, id: &K) -> Result<(), String> {
         match fs::read(self.path(id)) {
             Ok(_) if fs::create_dir_all(self.kept().folder).and_then(|()| fs::copy(self.path(id), self.kept().path(id))).is_ok() => Ok(()),
             Ok(_) => Err(say!(NOT_KEPT).to_owned()),
@@ -111,7 +130,7 @@ impl OwnFiles {
     }
 
     /// The version before the last change, and this one is kept in its place.
-    pub fn restore(&self, id: &OwnId) -> Result<(), String> {
+    pub fn restore(&self, id: &K) -> Result<(), String> {
         let before = self.kept().read(id)?;
         let there = self.path(id).exists();
         if !there && self.list().len() >= self.most {
@@ -161,7 +180,7 @@ pub(crate) mod tests {
     }
 
     fn files(folder: &Path) -> OwnFiles {
-        OwnFiles { folder: folder.join("new"), ending: "lua", most: 3, longest: 10 }
+        OwnFiles { folder: folder.join("new"), ending: "lua", most: 3, longest: 10, of: PhantomData }
     }
 
     #[test]

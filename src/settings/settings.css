@@ -115,6 +115,7 @@ input {
 }
 
 .choice {
+  align-items: center;
   gap: 14px;
 }
 
@@ -688,6 +689,46 @@ footer {
   background: var(--line);
 }
 
+/* A button with a list under it, as wide as its longest line. */
+.select {
+  margin: 0;
+}
+
+.select button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 24px;
+  background: var(--card) linear-gradient(45deg, transparent 50%, var(--muted) 50%) calc(100% - 13px) 55% / 5px 5px no-repeat;
+}
+
+.select button:enabled:active {
+  scale: 1;
+}
+
+.select ul {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  scroll-margin: 12px;
+}
+
+.combo.select li {
+  align-items: center;
+  padding-right: 10px;
+}
+
+.select li .hint {
+  margin-left: 12px;
+}
+
+/* A cell of it is a point. Its outline is black, on a dark page grey. */
+.flag {
+  flex: none;
+  color: light-dark(#171717, #8f8f8f);
+}
+
 .tick {
   flex: none;
   width: 14px;
@@ -811,4 +852,31 @@ input[type="number"] {
 
 .triggers .what .hint::first-letter {
   text-transform: none;
+}
+
+/* The triggers that only one thing has, by name. */
+.private {
+  margin-right: 12px;
+  white-space: nowrap;
+}
+
+.editor .code {
+  min-height: 0;
+  height: 180px;
+}
+
+/* One of the app's that is no longer as it came. */
+.tile.changed {
+  position: relative;
+}
+
+.tile.changed::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
 }

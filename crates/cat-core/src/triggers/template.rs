@@ -2,8 +2,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::say;
-use crate::texts::en::{self, Comments};
-use crate::texts::ru;
+use crate::texts::en::Comments;
+use crate::texts::{de, en, es, fr, ja, ko, ru, zh};
 
 /// The same as `Template` in src/rules.ts.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -134,9 +134,12 @@ impl Template {
     }
 }
 
-/// Only if the form would write the very same file, in either language.
+/// A form knows its file in any language.
+const FORMS: [Comments; 8] = [en::FORM, ru::FORM, de::FORM, es::FORM, fr::FORM, ja::FORM, zh::FORM, ko::FORM];
+
+/// Only if the form would write the very same file, in one of the languages.
 pub fn template_of(text: &str) -> Option<(String, Template)> {
-    let comments = [en::FORM, ru::FORM].into_iter().find(|comments| text.lines().next().and_then(|line| line.strip_prefix("-- ")) == Some(comments.above))?;
+    let comments = FORMS.into_iter().find(|comments| text.lines().next().and_then(|line| line.strip_prefix("-- ")) == Some(comments.above))?;
     let template: Template = serde_json::from_str(text.lines().nth(1)?.strip_prefix("-- ")?).ok()?;
     template.check().ok()?;
     let name = unquoted(text.lines().find_map(|line| line.strip_prefix("trigger("))?.strip_suffix(", function()")?)?;
@@ -221,7 +224,7 @@ mod tests {
 
     /// The files of 0.6.0 to 0.6.2 were all written in Russian, and the language can be changed at any time.
     #[test]
-    fn a_form_reads_what_it_wrote_in_the_other_language() {
+    fn a_form_reads_what_it_wrote_in_another_language() {
         let all = [
             Template::Time { from: 540, to: 1080, days: vec![1, 2] },
             Template::Dates { from: Day { month: 12, day: 1 }, to: Day { month: 1, day: 10 } },
@@ -229,7 +232,7 @@ mod tests {
             Template::Drive,
         ];
         for template in all {
-            for comments in [en::FORM, ru::FORM] {
+            for comments in FORMS {
                 let text = template.written("Name", &comments).unwrap();
                 assert!(text.starts_with(&format!("-- {}\n-- {{", comments.above)));
                 assert_eq!(template_of(&text), Some(("Name".to_owned(), template.clone())), "{text}");

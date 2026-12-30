@@ -1,12 +1,14 @@
-//! Things of the user's own: a file with pictures each, and nothing in it that could do anything.
+//! Things of the user's own, and the simple ones of the app's that the user has changed: a file with pictures each, and nothing
+//! in it that could do anything.
 use std::collections::{BTreeMap, BTreeSet};
+use std::marker::PhantomData;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use serde::{Deserialize, Serialize};
 
 use crate::own_files::Stamp;
-use crate::{Can, Look, OwnFiles, OwnId, Part, say};
+use crate::{Can, DrawnId, Look, OwnFiles, Part, say};
 
 /// The canvas, as in grid.ts.
 const COLS: usize = 22;
@@ -34,6 +36,8 @@ pub type Colors = BTreeMap<char, [String; 2]>;
 #[serde(rename_all = "kebab-case")]
 pub enum Hook {
     Head,
+    /// Over the eyes, too.
+    Face,
     EarLeft,
     EarRight,
     Neck,
@@ -140,9 +144,6 @@ impl OwnThing {
             return Err(say!(NO_OWN_FIRE).to_owned());
         }
         let desk = self.parts.contains(&Part::Desk);
-        if desk && self.parts.len() > 1 {
-            return Err(say!(DESK_ALONE).to_owned());
-        }
         if self.colors.len() > MOST_COLORS {
             return Err(say!(too_many_colors(MOST_COLORS)));
         }
@@ -167,7 +168,7 @@ impl OwnThing {
             if let Some(letter) = look.colors.keys().find(|letter| !self.colors.contains_key(letter)) {
                 return Err(at(say!(unknown_color(*letter))));
             }
-            self.check_pieces(&look.pieces, desk).map_err(at)?;
+            self.check_pieces(&look.pieces).map_err(at)?;
         }
         let mut moves = BTreeSet::new();
         for step in &self.moves {
@@ -184,15 +185,12 @@ impl OwnThing {
             if let Some(look) = [&step.from, &step.to].into_iter().flatten().find(|look| !ids.contains(look)) {
                 return Err(at(say!(no_look(look))));
             }
-            self.check_pieces(&step.pieces, desk).map_err(at)?;
+            self.check_pieces(&step.pieces).map_err(at)?;
         }
         Ok(())
     }
 
-    fn check_pieces(&self, pieces: &[Piece], desk: bool) -> Result<(), String> {
-        if desk && !pieces.is_empty() {
-            return Err(say!(DESK_HAS_NO_PIECES).to_owned());
-        }
+    fn check_pieces(&self, pieces: &[Piece]) -> Result<(), String> {
         if pieces.len() > MOST_PIECES {
             return Err(say!(too_many_pieces(MOST_PIECES)));
         }
@@ -250,8 +248,75 @@ fn check_colors(colors: &Colors) -> Result<(), String> {
     Ok(())
 }
 
-pub fn own_things(folder: PathBuf) -> OwnFiles {
-    OwnFiles { folder, ending: "json", most: 200, longest: 256 * 1024 }
+/// The app's own things that are only pictures, as they came. A test of the editor writes the file.
+static FACTORY: LazyLock<BTreeMap<String, OwnThing>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../../../src/editor/app-things.json")).expect("the file is read by a test"));
+
+/// One of the app's as it came, or None for one of the user's own.
+pub fn factory(id: &DrawnId) -> Option<&'static OwnThing> {
+    FACTORY.get(id.as_str())
+}
+pub(crate) fn is_simple(id: &str) -> bool {
+    FACTORY.contains_key(id)
+}
+/// Those that can be changed.
+pub fn simple_things() -> impl Iterator<Item = DrawnId> {
+    FACTORY.keys().map(|id| DrawnId::try_from(id.clone()).expect("they are simple"))
+}
+
+/// What of a thing of the app's is not open yet stays as it is, and nobody is shown it.
+impl OwnThing {
+    fn is_locked(&self, look: &OwnLook, locked: &dyn Fn(&Look) -> bool) -> bool {
+        self.looks[0].id != look.id && locked(&look.id)
+    }
+
+    /// Without the looks that are locked.
+    pub fn without_locked(&self, locked: &dyn Fn(&Look) -> bool) -> OwnThing {
+        let mut open = self.clone();
+        open.looks.retain(|look| !self.is_locked(look, locked));
+        let has = |look: &Option<Look>| look.as_ref().is_none_or(|id| open.looks.iter().any(|look| look.id == *id));
+        open.moves.retain(|step| has(&step.from) && has(&step.to));
+        open
+    }
+
+    /// The same with the locked looks of `whole` put back, in the colours that they had there.
+    pub fn with_locked(mut self, whole: &OwnThing, locked: &dyn Fn(&Look) -> bool) -> Result<OwnThing, String> {
+        if let Some(look) = self.looks.iter().find(|look| whole.looks.iter().any(|other| other.id == look.id && whole.is_locked(other, locked))) {
+            return Err(say!(look_locked(&look.id)));
+        }
+        let hidden: Vec<OwnLook> = whole.looks.iter().filter(|look| whole.is_locked(look, locked)).cloned().collect();
+        for (at, mut look) in hidden.into_iter().map(|look| (whole.looks.iter().position(|other| other.id == look.id).unwrap_or(0), look)) {
+            let used: BTreeSet<char> = look.pieces.iter().flat_map(|piece| piece.frames.iter().chain(&piece.lying)).flatten().flat_map(|line| line.chars()).collect();
+            let drawn: Vec<(&char, &[String; 2])> = whole.colors.iter().filter(|(letter, _)| used.contains(letter) || look.colors.contains_key(letter)).collect();
+            for (letter, pair) in drawn {
+                let now = self.colors.entry(*letter).or_insert_with(|| pair.clone());
+                if now != pair {
+                    look.colors.entry(*letter).or_insert_with(|| pair.clone());
+                }
+            }
+            self.looks.insert(at.min(self.looks.len()), look);
+        }
+        let kept: Vec<Move> =
+            whole.moves.iter().filter(|step| [&step.from, &step.to].into_iter().flatten().any(locked) && self.moves.iter().all(|other| other.id != step.id)).cloned().collect();
+        self.moves.extend(kept);
+        self.check()?;
+        Ok(self)
+    }
+
+    /// The app calls its own things and looks itself, in the language that is spoken.
+    pub fn named_as(mut self, factory: &OwnThing) -> OwnThing {
+        self.name.clone_from(&factory.name);
+        for look in &mut self.looks {
+            if let Some(other) = factory.looks.iter().find(|other| other.id == look.id) {
+                look.name.clone_from(&other.name);
+            }
+        }
+        self
+    }
+}
+
+pub fn own_things(folder: PathBuf) -> OwnFiles<DrawnId> {
+    OwnFiles { folder, ending: "json", most: 200, longest: 256 * 1024, of: PhantomData }
 }
 
 struct Known {
@@ -263,13 +328,13 @@ struct Known {
 
 /// What is in the folder now.
 pub struct ThingStore {
-    pub files: OwnFiles,
-    known: BTreeMap<OwnId, Known>,
-    things: Arc<BTreeMap<OwnId, OwnThing>>,
+    pub files: OwnFiles<DrawnId>,
+    known: BTreeMap<DrawnId, Known>,
+    things: Arc<BTreeMap<DrawnId, OwnThing>>,
 }
 
 impl ThingStore {
-    pub fn new(files: OwnFiles) -> ThingStore {
+    pub fn new(files: OwnFiles<DrawnId>) -> ThingStore {
         let mut store = ThingStore { files, known: BTreeMap::new(), things: Arc::default() };
         store.reload();
         store
@@ -277,7 +342,7 @@ impl ThingStore {
 
     /// Reads whatever has changed. True if anything has.
     pub fn reload(&mut self) -> bool {
-        let files: BTreeMap<OwnId, Stamp> = self.files.list().into_iter().collect();
+        let files: BTreeMap<DrawnId, Stamp> = self.files.list().into_iter().collect();
         let before = self.known.len();
         self.known.retain(|id, _| files.contains_key(id));
         let mut changed = self.known.len() != before;
@@ -307,11 +372,11 @@ impl ThingStore {
         self.reload();
     }
 
-    pub fn things(&self) -> Arc<BTreeMap<OwnId, OwnThing>> {
+    pub fn things(&self) -> Arc<BTreeMap<DrawnId, OwnThing>> {
         self.things.clone()
     }
 
-    pub fn errors(&self) -> BTreeMap<OwnId, String> {
+    pub fn errors(&self) -> BTreeMap<DrawnId, String> {
         self.known.iter().filter_map(|(id, known)| Some((id.clone(), known.error.clone()?))).collect()
     }
 }
@@ -353,7 +418,7 @@ mod tests {
             ("[\"top\"]", "[\"top\", \"top\"]", "only once"),
             ("[\"top\"]", "[\"fire\"]", "burning"),
             ("[\"top\"]", "[\"desk\"]", "“o”"),
-            ("[\"top\"]", "[\"desk\", \"top\"]", "a keyboard"),
+            ("[\"top\"]", "[\"desk\", \"top\"]", "“o”"),
             ("#f5d90a", "yellow", "“a”: “yellow”"),
             ("\"x\": [", "\"!\": [", "“!”"),
             ("\"aaaaa\"", "\"aabaa\"", "look “usual”: piece 1, frame 1, row 2, cell 3: there is no color “b”"),
@@ -375,16 +440,13 @@ mod tests {
     }
 
     #[test]
-    fn a_keyboard_is_only_colours() {
+    fn a_keyboard_has_its_colours_and_may_have_a_picture_too() {
         let desk = r##"{ "format": 1, "name": "Night", "parts": ["desk"],
             "colors": { "o": ["#000000", "#000000"], "k": ["#000000", "#000000"], "K": ["#000000", "#000000"], "P": ["#000000", "#000000"] },
             "looks": [{ "id": "usual", "name": "Usual", "colors": { "K": ["#ffffff", "#ffffff"] } }] }"##;
         OwnThing::parse(desk).unwrap();
-        assert!(
-            OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""pieces": [{ "on": "head", "x": 0, "y": 0, "frames": [[]] }], "colors": { "K": ["##))
-                .unwrap_err()
-                .contains("only the colors")
-        );
+        let with = desk.replace(r##"["desk"]"##, r##"["desk", "face"]"##);
+        OwnThing::parse(&with.replace(r##""colors": { "K": ["##, r##""pieces": [{ "on": "face", "x": 0, "y": 0, "frames": [["oo"]] }], "colors": { "K": ["##)).unwrap();
         assert!(OwnThing::parse(&desk.replace(r##""colors": { "K": ["##, r##""colors": { "z": ["##)).unwrap_err().contains("“z”"));
     }
 
@@ -396,6 +458,42 @@ mod tests {
         for thing in made {
             OwnThing::parse(&thing.to_string()).unwrap_or_else(|error| panic!("{error}: {thing}"));
         }
+    }
+
+    #[test]
+    fn the_app_s_own_are_there_as_they_came() {
+        assert_eq!(simple_things().count(), 23);
+        for id in simple_things() {
+            let thing = factory(&id).unwrap();
+            thing.check().unwrap_or_else(|error| panic!("{id}: {error}"));
+            // Its looks are those that the lists know.
+            let crate::Id::App(app) = id.thing() else { panic!("{id}") };
+            let known: Vec<String> = app.styles().iter().map(crate::ids::name).collect();
+            assert_eq!(thing.looks.iter().skip(1).map(|look| look.id.to_string()).collect::<Vec<_>>(), known, "{id}");
+        }
+    }
+
+    #[test]
+    fn what_is_locked_is_kept_and_not_shown() {
+        let octopus = factory(&"octopus".to_owned().try_into().unwrap()).unwrap();
+        let locked = |look: &Look| look.as_str() == "ghost" || look.as_str() == "usual";
+        let mut open = octopus.without_locked(&locked);
+        assert_eq!((open.looks.len(), open.looks[0].id.as_str()), (octopus.looks.len() - 1, "usual"));
+        assert_eq!(&open.clone().with_locked(octopus, &locked).unwrap(), octopus);
+        // Another colour is not the locked look's, too.
+        for pair in open.colors.values_mut() {
+            *pair = ["#123456".to_owned(), "#123456".to_owned()];
+        }
+        let ghost = |thing: &OwnThing| thing.looks.iter().find(|look| look.id.as_str() == "ghost").unwrap().clone();
+        let whole = open.clone().with_locked(octopus, &locked).unwrap();
+        let seen = |thing: &OwnThing| {
+            let mut colors = thing.colors.clone();
+            colors.extend(ghost(thing).colors);
+            colors
+        };
+        assert_eq!(seen(&whole), seen(octopus));
+        open.looks.push(ghost(octopus));
+        assert!(open.with_locked(octopus, &locked).unwrap_err().contains("ghost"));
     }
 
     #[test]

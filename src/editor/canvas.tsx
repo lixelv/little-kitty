@@ -66,8 +66,9 @@ export function Canvas({ thing, place, look, piece, frame, light, size, onStroke
     ctx.globalAlpha = 1
     // What will not be seen: around the eyes, and on the keyboard, but for the paws and what stands beside it.
     const on = pieces[piece]?.on ?? "head"
-    const hidden = new Set(EYE_CELLS.map((i) => i + lower * COLS))
-    if (on === "head" || on === "neck" || on.startsWith("ear")) for (let i = (DESK + (lower ? 1 : 0)) * COLS; i < ROWS * COLS; i++) hidden.add(i)
+    // What is for the face may lie over the eyes.
+    const hidden = new Set(on === "face" ? [] : EYE_CELLS.map((i) => i + lower * COLS))
+    if (on === "head" || on === "face" || on === "neck" || on.startsWith("ear")) for (let i = (DESK + (lower ? 1 : 0)) * COLS; i < ROWS * COLS; i++) hidden.add(i)
     ctx.lineWidth = 0.1
     ctx.strokeStyle = light ? "#666666" : "#a1a1a1"
     for (const i of hidden) {

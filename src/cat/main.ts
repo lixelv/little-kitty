@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 
-import { activeEvents, asToday, drawnAs, fireOf, openedBy, roomFor, stylesOf, worn, type AppState, type OwnId, type TriggerId } from "../rules"
+import { activeEvents, activeOf, asToday, drawnAs, fireOf, openedBy, roomFor, stylesOf, worn, type Active, type AppState, type DrawnId } from "../rules"
 import { flipped, isAprilFools } from "./april"
 import { CELL, createBrain, restAfter, type InputEvent } from "./brain"
 import { createCinema } from "./cinema"
@@ -56,8 +56,8 @@ let felt = 0
 let purrs = false
 /** What the triggers know to be on the cat. */
 let told = ""
-/** One of the user's own that it tries on, until then. */
-let trial: { id: OwnId; look: string | null; until: number } | null = null
+/** What it tries on, until then. */
+let trial: { id: DrawnId; look: string | null; until: number } | null = null
 /** How it looks now, for a sticker. */
 let appearance: Appearance | null = null
 
@@ -72,16 +72,16 @@ function draw() {
   if (!state) return
   const { config, progress, prizes, buds, orders, things } = state
   const opened = openedBy(progress, prizes, things)
-  const active = new Set<TriggerId>(shift ? activeEvents([], today()) : state.events)
+  const active: Active = shift ? activeEvents([], today()) : activeOf(state)
   if (trial && performance.now() > trial.until) trial = null
-  const tried = trial && things[trial.id]
+  const tried = trial && (things[trial.id] ?? config.accessories.find(({ id }) => id === trial!.id))
   const mine = tried ? [{ id: trial!.id, parts: tried.parts, when: ["always" as const], style: trial!.look ?? undefined }, ...config.accessories.filter(({ id }) => id !== trial!.id)] : config.accessories
   const accessories = asToday(mine, active, opened, orders)
   const rules = brain.news ? roomFor(accessories, brain.news) : accessories
   const on = worn(rules, active, opened)
   if (on.join() !== told) void invoke("wears", { things: on })
   told = on.join()
-  const wear = drawnAs(rules, on, buds, opened)
+  const wear = drawnAs(rules, on, buds, opened, things)
   const now = performance.now()
   parcel.stick(wear.includes("usb") && state.drive.state !== "none", now)
   const midnight = midnightAt(today())
@@ -137,7 +137,7 @@ await Promise.all([
     palette = payload
     draw()
   }),
-  listen<{ id: OwnId; look: string | null }>("trial", ({ payload }) => {
+  listen<{ id: DrawnId; look: string | null }>("trial", ({ payload }) => {
     trial = { ...payload, until: performance.now() + TRIAL_MS }
     draw()
   }),

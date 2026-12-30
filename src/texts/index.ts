@@ -1,11 +1,10 @@
 import type { StyledId } from "../cat/things"
 import { en } from "./en"
-import { ru } from "./ru"
+import type { Lang } from "./languages"
 
 /* All that the pages say. What the menu and the errors say is in crates/cat-core/src/texts. */
 
-/** The same as `Lang` in cat-core. */
-export type Lang = "en" | "ru"
+export type { Lang }
 /** A text that one of the languages lacks does not compile. */
 export type Texts = typeof en
 
@@ -13,15 +12,15 @@ export type Texts = typeof en
 export let t: Texts = en
 export let lang: Lang = "en"
 
-/** Before anything is drawn. */
-export function setLang(to: Lang) {
+/** The app has all the languages at hand (`setLang` in `all.ts`), the site loads the one of its page. */
+export function speak(to: Lang, texts: Texts) {
   lang = to
-  t = { en, ru }[to]
+  t = texts
   if (typeof document !== "undefined") document.documentElement.lang = to
 }
 
-/** A name inside a sentence: "Wi‑Fi sign" and "AirPods" keep their capitals. */
-export const inside = (name: string) => (/^\S+?\p{Lu}/u.test(name) ? name : name[0].toLowerCase() + name.slice(1))
+/** A name inside a sentence: "Wi‑Fi sign" and "AirPods" keep their capitals, and in German all of them do. */
+export const inside = (name: string) => (lang === "de" || /^\S+?\p{Lu}/u.test(name) ? name : name[0].toLowerCase() + name.slice(1))
 
 /** What a look of one of the app's things is called; "plain" is the one that it comes with. */
 export const lookName = (id: StyledId, style: string) => (t.looks[id] as Readonly<Record<string, string>>)[style] ?? style

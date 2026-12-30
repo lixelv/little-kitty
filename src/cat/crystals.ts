@@ -6,20 +6,20 @@ import { COLS, ROWS, isEye, isLowEye } from "./grid"
  * two or three ticks, slowly lose their points and shoot up again; frost comes into the fur from its edges.
  */
 
-/** The faces of a crystal: a is the lit edge, h a highlight, b the body, c its shade, d the dark edge, e the root. F and G are frosted fur, H and I the eyes, O the cold outline. */
-type Face = "a" | "h" | "b" | "c" | "d" | "e" | "F" | "G" | "H" | "I" | "O"
+/** The faces of a crystal: a is the lit edge, h a highlight, b the body, c its shade, d the dark edge, e the root. F and G are frosted fur, H and I the eyes. */
+type Face = "a" | "h" | "b" | "c" | "d" | "e" | "F" | "G" | "H" | "I"
 type Turn = Partial<Record<Face, Face>>
 /** The last row of a crystal is a step `deeper`, what shoots up or shines is `brighter`. */
 const LOOKS: Record<"dark" | "light", { ink: Record<Face, string>; deeper: Turn; brighter: Turn }> = {
   dark: {
-    ink: { a: "#ffffff", h: "#cce6ff", b: "#cce6ff", c: "#99ceff", d: "#52a8ff", e: "#3291ff", F: "#6b8299", G: "#465260", H: "#cce6ff", I: "#52a8ff", O: "#11263b" },
+    ink: { a: "#ffffff", h: "#cce6ff", b: "#cce6ff", c: "#99ceff", d: "#52a8ff", e: "#3291ff", F: "#6b8299", G: "#465260", H: "#cce6ff", I: "#52a8ff" },
     deeper: { a: "b", h: "c", b: "c", c: "d", d: "e" },
-    brighter: { e: "d", d: "c", c: "b", b: "a", h: "a", G: "F", F: "c", O: "F", I: "H", H: "a" },
+    brighter: { e: "d", d: "c", c: "b", b: "a", h: "a", G: "F", F: "c", I: "H", H: "a" },
   },
   light: {
-    ink: { a: "#99ceff", h: "#ffffff", b: "#cce6ff", c: "#cce6ff", d: "#3291ff", e: "#3291ff", F: "#cce6ff", G: "#ebf5ff", H: "#52a8ff", I: "#0070f3", O: "#8fadcc" },
+    ink: { a: "#99ceff", h: "#ffffff", b: "#cce6ff", c: "#cce6ff", d: "#3291ff", e: "#3291ff", F: "#cce6ff", G: "#ebf5ff", H: "#52a8ff", I: "#0070f3" },
     deeper: { h: "b", b: "a", c: "a", d: "e" },
-    brighter: { e: "a", d: "a", a: "b", b: "h", c: "h", F: "G", O: "a", I: "H" },
+    brighter: { e: "a", d: "a", a: "b", b: "h", c: "h", F: "G", I: "H" },
   },
 }
 /** From the point down; those further on stand in front. `on` what it grows, `x` and `y`: where the first column and the last row are from there, `when` it comes, 0 to 1. */
@@ -80,13 +80,11 @@ export function createCrystals(light: boolean): Effect {
       const tail = Math.floor(tip / COLS)
       const root = { head: [0, crown + 1], body: [0, held ? crown + 15 : desk], desk: [0, desk], tail: [tip % COLS, tip < 0 ? 2 * ROWS : tail] }
 
-      // The outline cools from above, the head gets an icing, the flanks get patches, the tail freezes from its tip. Not the paws.
+      // The head gets an icing, the flanks get patches, the tail freezes from its tip. Not the paws.
       const frost = (c: string | null, x: number, y: number): Face | "" => {
         const r = y - crown - 1
         const down = y - tail
         if (isEye(raw, y * COLS + x)) return cold <= (on ? 0.05 : 0.4) ? "" : isLowEye(raw, y * COLS + x) ? "I" : "H"
-        if (c === "o" && (r === 0 || r === 1) && !cell(x, y - 1) && cold > 0.1 + Math.abs(x - 8) * 0.08) return "b"
-        if (c === "o") return (x > 14 ? cold * 12 > down + 3 : y < paws && cold * 20 > r + 4) ? "O" : ""
         if (c !== "f" && c !== "s") return ""
         if (x > 14) return cold * 5 > down + 2.5 ? "F" : cold * 5 > down + 0.5 ? "G" : ""
         if (r < HEAD.length) return cold * 5 > r + 1 ? ((HEAD[r]?.[x - 4] ?? "").replace(".", "") as Face | "") : ""

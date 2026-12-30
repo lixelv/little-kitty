@@ -16,7 +16,7 @@
   <a href="https://little.lixelv.com">Play with the cat on the site</a> · <a href="https://github.com/lixelv/little-kitty/releases/latest">What’s new</a> · <a href="#how-to-move-it-in">How to move it in</a>
 </p>
 
-LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in English and in Russian.
+LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in eight languages.
 
 ## Seven cats to choose from
 
@@ -59,7 +59,6 @@ A right click on the cat opens its emotions. Drag out any of them and drop it in
 | Halloween, October 29 to 31 | a pumpkin |
 | September 1, the first day of school | a graduation cap |
 | Spring, summer and autumn | a flower wreath, a straw hat, a maple leaf |
-| Do Not Disturb is on, only on a Mac and for an administrator | a medical mask |
 | AirPods are connected, only on a Mac | the same AirPods, once you have opened them |
 
 Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. Seasonal things do not take off what you have chosen yourself.
@@ -101,7 +100,7 @@ The seasonal things, the mask, the headphones, the AirPods, the popcorn, the sno
 | Epic | 11 to 19 hours | a parrot, a toaster, a halo, a mini kitty, a blue flame, a thunderstorm, the graphite and backlit keyboards |
 | Legendary | 20 to 28 hours | a crown, the Matrix, an octopus, ice |
 
-Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately. And if you would rather not wait, there is a button in the settings, under “Advanced”: “Open everything at once”.
+Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately. And if you would rather not wait, there is a button in the settings, under “Advanced”: “Open everything at once”. It works once and for good.
 
 <p align="center">
   <img src="art/readme/desks.gif" width="768" alt="Six cats type on different keyboards: contrast, retro, graphite, blue, mint and backlit">
@@ -109,9 +108,13 @@ Only the time when you really type counts: 20 key presses in a minute make a who
 
 ## Your own things and your own rules
 
-Draw anything for the cat: the settings have an editor with cells, frames and a live cat beside them. You can start with a ready thing. A thing can have several looks and transitions between them, and a keyboard can be recolored. What you have made is saved as a `.kitty` file, which you can give to someone.
+Draw anything for the cat: the settings have an editor with cells, frames and a live cat beside them. A thing can go anywhere: on the head, the ears, the face, the neck, the paws, beside the keyboard or onto the keyboard itself, and in several of these places at once. It can have several looks and transitions between them. A new thing wins over all the others until you move it down.
 
-Triggers decide when to wear what. The usual ones are put together from a list: an app is open, it is time, the battery is low, the network is gone. If that is not enough, you can write a trigger in Lua:
+The simple things that come with the app, such as the hats and the scarf, can be redrawn too, once they are open. “Reset to factory” brings them back as they were.
+
+What you have made is saved as a `.kitty` file, which you can give to someone.
+
+Triggers decide when to wear what. You set them up right on the page of the thing: choose common ones, or keep a file with triggers that belong to this thing alone. The usual ones are put together from a list: an app is open, it is time, the battery is low, the network is gone. If that is not enough, you can write a trigger in Lua:
 
 ```lua
 trigger("Late and music plays", function()
@@ -129,7 +132,7 @@ Claude Code can draw too. Check the box in “Advanced”, run the command from 
   <img src="art/readme/fire.gif" width="768" alt="Cats in a red flame, in snow, in a blue flame, in ice, under a thunderstorm and in the Matrix">
 </p>
 
-Type fast for a few seconds, and the cat catches fire, and in winter it is covered in snow. The blue flame, the ice, the thunderstorm and the Matrix wait in boxes. Stop, and it goes out little by little; pet the cat, and it goes out much faster.
+Type fast for a few seconds, and the cat catches fire, and in winter it is covered in snow. The keys that you press light up in the color of the fire. The blue flame, the ice, the thunderstorm and the Matrix wait in boxes. Stop, and it goes out little by little; pet the cat, and it goes out much faster.
 
 ## And simply lives beside you
 
@@ -142,7 +145,7 @@ Type fast for a few seconds, and the cat catches fire, and in winter it is cover
 - Pick it up and carry it wherever you like. On the way it hangs by the scruff, and it remembers the place.
 - If it covers something you need, turn on “Let clicks through”, and the mouse reaches the windows below it.
 - It has three sizes, and you can hide it from those you share your screen with.
-- It speaks English or Russian, whichever your system does. You can choose the language in the menu.
+- It speaks English, Russian, German, Spanish, French, Japanese, Chinese and Korean, whichever your system does. You can choose the language in the menu.
 - It starts with the system. You can turn that off too.
 
 ## Everything stays on your computer

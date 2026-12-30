@@ -116,7 +116,8 @@ test("a new cat over the year", () => {
   expect(newCat("2027-03-01")).toEqual({ wear: ["wreath"], fire: "red" })
   expect(newCat("2027-07-01").wear).toEqual(["straw-hat"])
   expect(newCat("2027-10-01").wear).toEqual(["maple-leaf"])
-  expect(newCat("2027-07-01", ["focus"]).wear).toEqual(["mask", "straw-hat"])
+  // The mask waits for nothing unless the user says so.
+  expect(newCat("2027-07-01", ["focus"]).wear).toEqual(["straw-hat"])
   expect(newCat("2027-07-01", ["focus", "video-fullscreen"]).wear).toEqual(["popcorn", "straw-hat"])
   expect(newCat("2027-09-01").wear).toEqual(["graduation-cap"])
   expect(newCat("2027-10-31").wear).toEqual(["pumpkin"])

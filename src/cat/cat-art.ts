@@ -7,9 +7,9 @@
 
 import { turned } from "./april"
 import { drawMidnight, type Midnight } from "./midnight"
-import { isOwn, type FireKind, type OwnId } from "../rules"
+import type { DrawnId, FireKind } from "../rules"
 import { deskIn, deskInk, isDesk, type DeskId } from "./desks"
-import { CatFire, embersOf } from "./burning"
+import { activeOf, CatFire, embersOf } from "./burning"
 import { COATS, hangingMarks, lyingMarks, type Coat } from "./coats"
 import { drawOffline, signOf, type OfflineView } from "./offline"
 import { BESIDE, STANDS, stickDye } from "./props/stick-art"
@@ -19,7 +19,7 @@ import { drawGift, type Gift } from "./gift-art"
 import { PAPER } from "./parcel-art"
 import type { ParcelView } from "./parcel"
 import { COLS, DESK, LEFT, ROWS, TOP, type Cells } from "./grid"
-import { BUCKET, CORN, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type SignalId, type Styled, type Thing, type ThingId } from "./things"
+import { BUCKET, CORN, FACE, HEADPHONES, isThing, MITTENS, NECK, OnNeck, split, THINGS, type Art, type Dye, type Phones, type Pose, type SignalId, type Styled, type Thing, type ThingId } from "./things"
 
 export { CatFire, COLS, ROWS }
 
@@ -89,7 +89,7 @@ const LYING = [
   ".osssssssosffffffo.",
   "..oooooooooooooooo.",
 ]
-export type Accessory = "airpod-left" | "airpod-right" | "mittens" | SignalId | ThingId | DeskId | Styled | OwnId
+export type Accessory = "airpod-left" | "airpod-right" | "mittens" | SignalId | ThingId | DeskId | Styled | DrawnId
 /** How far a cup slides down with its ear, when a mouse button holds it. */
 const CUP_DOWN = 1
 /** The bud is greyer inside the ear, the stem goes down the outer side; the other is its mirror. */
@@ -131,7 +131,7 @@ export type Act =
 
 /** Where a cat that sits and looks ahead has whatever can be hung on it, and the cells that stay free around its eyes. */
 export const cornerOf = (hook: Hook): readonly [x: number, y: number] =>
-  ({ head: [LEFT, TOP], "ear-left": [LEFT, TOP], "ear-right": [LEFT + EAR_RIGHT, TOP], neck: [LEFT, TOP + NECK], "paw-left": [REST[0] - 1, DESK - 3], "paw-right": [REST[1] - 1, DESK - 3], side: [BESIDE, DESK] } as const)[hook]
+  ({ head: [LEFT, TOP], face: [LEFT, TOP + FACE], "ear-left": [LEFT, TOP], "ear-right": [LEFT + EAR_RIGHT, TOP], neck: [LEFT, TOP + NECK], "paw-left": [REST[0] - 1, DESK - 3], "paw-right": [REST[1] - 1, DESK - 3], side: [BESIDE, DESK] } as const)[hook]
 /** So much lower its head is when it lies. */
 export const LOWER_LYING = DESK + 1 - LYING.length - TOP
 export const EYE_CELLS: readonly number[] = EYES.flatMap((x) => aroundEye(LEFT + x, TOP + 5))
@@ -223,7 +223,7 @@ export interface CatView {
   struck?: readonly number[]
   ears: Ears
   wear: readonly Accessory[]
-  /** The pictures of the user's own things (`own.ts`). */
+  /** The pictures of the user's own things, and of those of the app that the user has changed (`own.ts`). */
   own?: OwnFrames
   light: boolean
   /** With a coat `light` is the theme. */
@@ -490,11 +490,10 @@ function cellsOf(view: CatView) {
   const hangs = hung >= 0
   const sunk = hangs ? at([[0, 1], [1.2, BOARD.length]], hung) : act?.kind === "land" && !act.high ? at([[0, 4], [0.9, 0]], act.t) : 0
   /** Another keyboard is laid over the usual one from the left, and taken away again. */
-  const other = wear.find((what) => isDesk(what) || (isOwn(what) && view.own?.[what]?.desk))
+  const theirOwn = (what: Accessory) => view.own?.[what as DrawnId]
+  const other = wear.find((what) => isDesk(what) || theirOwn(what)?.desk)
   const laid = other ? COLS_OF_BOARD * (1 - Math.min(1, (lift[other] ?? 0) / DESK_UP)) : 0
-  const plate = (x: number, c: string) => (other && x < laid ? (isDesk(other) ? deskInk(deskIn(other), c, x, view.light) : (view.own![other as OwnId].dye[c]?.[view.light ? 1 : 0] ?? null)) : null)
-  // The keyboard goes with the theme, not with the coat.
-  BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, plate(i, c) ?? (coat && c === "o" ? (view.light ? WHITE : BLACK).o : null))))
+  const plate = (x: number, c: string) => (other && x < laid ? (isDesk(other) ? deskInk(deskIn(other), c, x, view.light) : (theirOwn(other)!.dye[c]?.[view.light ? 1 : 0] ?? null)) : null)
 
   // It nods off sitting, then lies down.
   const depth = depthOf(view)
@@ -506,7 +505,7 @@ function cellsOf(view: CatView) {
   const tail = TAILS[felt?.tail ?? view.tail ?? tailOf(view)]
   const folded = coat ? lyingMarks(coat) : []
 
-  const worn = wear.map((what) => ({ ...split(what), up: lift[what] ?? 0 }))
+  const worn = wear.filter((what) => !theirOwn(what)).map((what) => ({ ...split(what), up: lift[what] ?? 0 }))
   const mitten = worn.find(({ id }) => id === "mittens")
   const wool = mitten?.style && MITTENS.variants[mitten.style]?.dye
   /** What the user's own things have behind the cat: cells and colours. */
@@ -514,9 +513,9 @@ function cellsOf(view: CatView) {
   let hang: (hook: Hook, x: number, y: number, floor?: number) => void = () => {}
   /** Which paw has its mitten: they are put on one after the other. */
   const mittens = [0, 1].map((i) => mitten !== undefined && mitten.up <= (i ? 0 : 6))
-  /** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. `up`: not on the keyboard, whose edge is else the outline below it. */
-  const paw = (i: number, x: number, y: number, up = false) => {
-    if (up) stamp([mittens[i] ? ".xx." : ".oo."], x - 1, y + 1, mittens[i] ? wool : undefined)
+  /** A front paw, 0 is the left one: `x` and `y` of the lower left cell of its fur. Above the keyboard it has an outline below, too: standing on it, the edge is one. */
+  const paw = (i: number, x: number, y: number) => {
+    if (y + 1 < desk + sunk) stamp([mittens[i] ? ".xx." : ".oo."], x - 1, y + 1, mittens[i] ? wool : undefined)
     if (mittens[i]) stamp(MITTEN, x - 1, y - 2, wool)
     else fur(PAW, x - 1, y - 2, [], coat?.paw)
     hang(PAW_HOOKS[i], x - 1, y - 2)
@@ -570,7 +569,10 @@ function cellsOf(view: CatView) {
     fur(FALL, left, top + HEAD_ROWS, coat?.body)
     headAt(left, top)
     front = () => {
-      for (const x of [1, 8]) fur(PAW, left + x, top + 13, [], coat?.paw)
+      for (const x of [1, 8]) {
+        if (top + 16 < desk + sunk) stamp([".oo."], left + x, top + 16)
+        fur(PAW, left + x, top + 13, [], coat?.paw)
+      }
       paw(0, left - 1, top + 11)
       paw(1, left + 12, top + 11)
     }
@@ -650,7 +652,12 @@ function cellsOf(view: CatView) {
     const thing: Thing = THINGS[id]
     return [{ thing, up: up + (id === "popcorn" ? raised : 0), dye: style && thing.variants[style]?.dye }]
   })
-  const onTheNeck = wear.some((id) => isOwn(id) && view.own?.[id]?.pieces.some(({ on, behind }) => on === "neck" && !behind))
+  /** One of the app's that was changed keeps what is special about it. */
+  const theirs = wear.flatMap((id) => {
+    const own = theirOwn(id)
+    return own ? [{ ...own, up: lift[id] ?? 0, trait: isThing(id) ? (THINGS[id] as Thing) : null }] : []
+  })
+  const onTheNeck = wear.some((id) => theirOwn(id)?.pieces.some(({ on, behind }) => on === "neck" && !behind))
   /** With something on the neck the whole face moves up a row: there is no room for a mouth under it. */
   const tight = felt && (things.some(({ thing }) => thing instanceof OnNeck) || onTheNeck) ? 1 : 0
   for (const part of felt?.eyes ?? []) {
@@ -662,22 +669,30 @@ function cellsOf(view: CatView) {
     }))
   }
   const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13
-  put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? "n")
+  put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? theirs.find(({ trait, up }) => trait?.nose && !up)?.trait?.nose ?? "n")
   if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t")
 
   // Whatever it wears goes on through here: nothing but the scarf touches the eyes.
   const dress = (art: Art, x: number, y: number, dye?: Dye) => art.forEach((line, r) => [...line].forEach((c, i) => {
     if (!nearEyes.has((y + r) * COLS + x + i)) put(x + i, y + r, dyed(c, dye))
   }))
+  /** Over the eyes, too. What of them is not seen does not burn. */
+  const cover = (art: Art, x: number, y: number, dye?: Dye) => {
+    stamp(art, x, y, dye)
+    const seen = eyes.filter((at) => {
+      const c = art[Math.floor(at / COLS) - y]?.[(at % COLS) - x]
+      return !c || c === "."
+    })
+    eyes.splice(0, eyes.length, ...seen)
+  }
   const pose: Pose = { left, top: crown, desk, lies: depth >= SETTLE + 9 }
-  const theirs = wear.filter(isOwn).flatMap((id) => (view.own?.[id] ? [{ ...view.own[id], up: lift[id] ?? 0 }] : []))
   /** Hangs the pieces of the user's own things on this, with its corner there: nothing below the row `floor`. */
   hang = (hook, x, y, floor = ROWS) => {
-    for (const { pieces, dye, up } of theirs) for (const { on, art, lying: folded, behind: isBehind, ...piece } of pieces) {
+    for (const { pieces, dye, up, trait } of theirs) for (const { on, art, lying: folded, behind: isBehind, ...piece } of pieces) {
       if (on !== hook) continue
       // What is drawn for a chin on the keyboard may lie on its edge, as the app's own things do.
       const seen = pose.lies && folded ? folded.slice(0, Math.max(0, floor + 1 - y - piece.y)) : art.slice(0, Math.max(0, floor - y - piece.y))
-      if (!isBehind) dress(seen, x + piece.x, y + piece.y - up, dye)
+      if (!isBehind) (on === "face" || trait?.coversEyes ? cover : dress)(seen, x + piece.x, y + piece.y - up, dye)
       else seen.forEach((line, r) => [...line].forEach((c, i) => {
         const [col, row] = [x + piece.x + i, y + piece.y - up + r]
         if (c !== "." && col >= 0 && col < COLS && row >= 0 && row < ROWS) behind.push([row * COLS + col, dyed(c, dye)])
@@ -710,6 +725,7 @@ function cellsOf(view: CatView) {
     const highest = Math.min(...hat.pieces.map(({ on, y }) => (on === "head" ? y : ROWS)))
     if (highest < 0) hat.up += Math.min(felt.cloud.throws, Math.max(0, crown + highest - hat.up))
   }
+  hang("face", left, crown + FACE - tight, desk)
   onHead.forEach(putOn)
   hang("head", left, crown, desk)
   const headphones = worn.find(({ id }) => id === "headphones")
@@ -765,16 +781,30 @@ function cellsOf(view: CatView) {
   for (const { art, x, y, front, dye = PAPER, beside } of view.parcel?.pieces ?? []) if (front) stamp(beside ? art : art.slice(0, Math.max(0, desk + 1 - y)), x, y, dye)
   if (wear.includes("usb")) stamp(STANDS, BESIDE, ROWS - STANDS.length - (lift.usb ?? 0), stickDye(true))
   hang("side", BESIDE, desk)
-  // The front paws are sprites of their own, over everything else. Lying it has none before it.
-  front()
-  if (depth >= SETTLE + 9 || falling || hangs) return { cells, tints, eyes, tips, crown, top, behind }
-  if (felt) {
-    if (felt.holds) sketch(felt.holds)
-    const places = felt.paws ?? standing(view)
-    for (const i of [1, 0]) if (i || !felt.thumb) {
-      const y = places[i][1] - air
-      paw(i, places[i][0], y, y + 1 < desk)
+  if (felt?.holds) sketch(felt.holds)
+
+  // From the back to the front: the fire (`frameOf`), the cat, what it wears and holds, the keyboard, the front paws.
+  // The keyboard goes with the theme, not with the coat.
+  BOARD.forEach((line, r) => [...line].forEach((c, i) => put(i, desk + sunk + r, c, plate(i, c) ?? (coat && c === "o" ? (view.light ? WHITE : BLACK).o : null))))
+  const sits = !(depth >= SETTLE + 9 || falling || hangs)
+  const types = sits && !felt && act?.kind !== "pet" && air <= 0
+  const { places, keys } = pawPlaces(press, second, standing(view), view.kept)
+  if (types) {
+    // While it burns, a key that is down has the colour of the fire, whatever the keyboard.
+    const hot = view.state === "flow" || view.state === "warm"
+    const down = (x: number) => (hot ? activeOf(view.kind ?? "red", plate(x, "K") ?? (view.light ? WHITE : BLACK).K) : plate(x, "P"))
+    if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, desk + 1, "P", down(x))
+    for (const { key, hit } of keys) {
+      if (key === "space") for (let x = 5; x <= 11; x++) put(x, desk + 3, "P", down(8))
+      else put(hit, desk + (typeof key === "string" ? 3 : 1), "P", down(hit))
     }
+  }
+  // The paws are sprites of their own. Lying it has none before it.
+  front()
+  if (!sits) return { cells, tints, eyes, tips, crown, top, behind }
+  if (felt) {
+    const places = felt.paws ?? standing(view)
+    for (const i of [1, 0]) if (i || !felt.thumb) paw(i, places[i][0], places[i][1] - air)
     if (felt.thumb) {
       const { x, y } = felt.thumb
       const bare: Dye = coat ? { x: [coat.o, coat.o], u: [coat.paw[0], coat.paw[0]], v: [coat.paw[1], coat.paw[1]] } : { u: ["#ffffff", "#454545"], v: ["#c9c9c9", "#2e2e2e"] }
@@ -783,25 +813,19 @@ function cellsOf(view: CatView) {
     for (const part of felt.over ?? []) sketch(part, 0, part.face ? -tight : 0)
     return { cells, tints, eyes, tips, crown, top, behind }
   }
-  if (act?.kind === "pet" || air > 0) {
+  if (!types) {
     // Kneading, one presses after the other.
     for (const [i, [x, y]] of (view.paws ?? standing(view)).entries()) paw(i, x, y - air + (act?.kind === "pet" && act.t % 14 < 7 === (i === 0) ? 1 : 0))
     return { cells, tints, eyes, tips, crown, top, behind }
   }
-  const { places, keys } = pawPlaces(press, second, standing(view), view.kept)
   // One that stands comes first: one that has left its place lies over it.
   const order = places[0][1] < desk ? [0, 1] : [1, 0]
   for (const i of order) paw(i, ...(view.paws ?? places)[i])
-  if (view.parcel?.flash) for (let x = 1; x < COLS_OF_BOARD; x += 2) put(x, desk + 1, "P", plate(x, "P"))
   const bite = view.film?.bite ?? null
   if (bite !== null && hasBucket(view)) {
     const [x, y] = (view.paws ?? places)[1]
     if (bite >= 300 && bite < 700) stamp(CORN.piece, x - 1, y - 3, CORN.dye)
     if (bite >= 550 && bite < 800) put(left + 6, crown + 8, "h")
-  }
-  for (const { key, hit } of keys) {
-    if (key === "space") for (let x = 5; x <= 11; x++) put(x, desk + 3, "P", plate(x, "P"))
-    else put(hit, desk + (typeof key === "string" ? 3 : 1), "P", plate(hit, "P"))
   }
   return { cells, tints, eyes, tips, crown, top, behind }
 }
@@ -820,16 +844,16 @@ export function frameOf(view: CatView): Cells {
   const coat = view.coat ? COATS[view.coat] : null
   const ink: Inks = coat ? { ...theme, o: coat.o, f: coat.f, s: coat.s, n: coat.n, y: "#a1a1a1", "-": coat.lid, "2": coat.eye, "4": coat.eye } : theme
   const FIRE = embersOf(kind, light)
-  let frame: Cells = cells.map((c, at) => (c === "P" && FIRE && (state === "flow" || state === "warm") ? FIRE[2] : c && (tints[at] ?? ink[c] ?? c)))
+  let frame: Cells = cells.map((c, at) => c && (tints[at] ?? ink[c] ?? c))
   if (view.emotion && EMOTIONS[view.emotion.id].at(view.emotion.t).flushed) {
     frame = frame.map((color, at) => (color && "fs".includes(cells[at]!) && at < (crown + HEAD_ROWS) * COLS && at % COLS < TAIL_LEFT + 2 ? mix(color, "#ff4040", FLUSH) : color))
   }
   const dot = (at: number, color: string) => {
     if (at >= 0) frame[at] = color
   }
-  /** Sparks and smoke fly over the cat and the air, not over what it wears. */
-  const spark = (at: number, color: string) => {
-    if (at >= 0 && (cells[at] === null || "ofsy".includes(cells[at]))) dot(at, color)
+  /** Embers and smoke are behind the cat, as all of the fire is; a tongue from an `eye` goes over its fur. */
+  const spark = (at: number, color: string, eye = false) => {
+    if (at >= 0 && (!cells[at] || cells[at] === "y" || (eye && "fs".includes(cells[at])))) dot(at, color)
   }
   const cooled = state === "warm" ? 0 : (view.cooled ?? Infinity)
   if (FIRE && cooled < 12) {
@@ -837,8 +861,8 @@ export function frameOf(view: CatView): Cells {
     tips.forEach((tip, i) => {
       const hot = (tick >> 1) % 3 === i
       if (state === "warm") {
-        spark(tip, FIRE[hot ? 3 : 2])
-        spark(tip + 1, FIRE[hot ? 2 : 1])
+        spark(tip - COLS, FIRE[hot ? 3 : 2])
+        spark(tip + 1 - COLS, FIRE[hot ? 2 : 1])
       }
       const up = ((tick >> 1) + i * 3) % 8
       // Only what an ember has let go: none goes up before it glows, and the last goes on after it.
@@ -856,8 +880,8 @@ export function frameOf(view: CatView): Cells {
       if (!seen(at)) return
       dot(at, i % 2 || (tick + at) % 3 ? FIRE[3] : FIRE[2])
       if (i % 2) return
-      spark(at - COLS, FIRE[(tick + at) % 4 ? 2 : 1])
-      if ((tick * 3 + at) % 5 < 2) spark(at - 2 * COLS, FIRE[1])
+      spark(at - COLS, FIRE[(tick + at) % 4 ? 2 : 1], true)
+      if ((tick * 3 + at) % 5 < 2) spark(at - 2 * COLS, FIRE[1], true)
     })
   }
   if (fire) frame = fire.over({ raw: cells.map((c) => (c && c.length > 1 ? "x" : c)), colors: frame, crown, tick }, kind, light)

@@ -11,7 +11,7 @@ import { example, type Example } from "./examples"
 
 export const langOf = (name: string) => name.split(".").at(-1) as Lang
 /** What an example is called in the app's folder. */
-export const nameOf = (name: Example) => (name === "desk.json" ? "my-night.json" : name === "friday.lua" ? "my-weekend.lua" : `my-${name}`)
+export const nameOf = (name: Example) => (name === "desk.json" ? "my-night.json" : name === "friday.lua" ? "my-weekend.lua" : name === "coffee.lua" ? "my-mug.lua" : `my-${name}`)
 /** More rows than these are folded. */
 const FEW = 9
 

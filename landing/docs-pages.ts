@@ -3,11 +3,11 @@ import path from "node:path"
 
 import type { Plugin } from "vite"
 
-import { en } from "./src/texts/docs/en"
-import { ru } from "./src/texts/docs/ru"
+import { LANGS } from "../src/texts/languages"
+import { ALL } from "./src/texts/docs/all"
 
 const SITE = "https://little.lixelv.com"
-const PAGE = /^\/(en|ru)\/docs\/[a-z0-9-]+\/?(?=$|\?)/
+const PAGE = new RegExp(`^/(${LANGS.join("|")})/docs/[a-z0-9-]+/?(?=$|\\?)`)
 const escaped = (text: string) => text.replaceAll("`", "").replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
 
 /** Every page of the documentation is an HTML file with its own title: `docs/index.html` of the language with other words in its head. */
@@ -21,7 +21,7 @@ export function docsPages(): Plugin {
       })
     },
     writeBundle({ dir }) {
-      for (const [lang, docs] of Object.entries({ en, ru })) {
+      for (const [lang, docs] of Object.entries(ALL)) {
         const first = readFileSync(path.join(dir!, lang, "docs/index.html"), "utf8")
         for (const { slug, title, lead } of docs.groups.flatMap(({ pages }) => pages)) {
           if (!slug) continue
@@ -31,8 +31,8 @@ export function docsPages(): Plugin {
             .replace(/(<meta name="description" content=")[^"]*/, `$1${about}`)
             .replace(/(<meta property="og:title" content=")[^"]*/, `$1${name}`)
             .replace(/(<meta property="og:description" content=")[^"]*/, `$1${about}`)
-            // Whoever has neither language gets the English page: `/docs/` itself is only the first one.
-            .replaceAll(new RegExp(`${SITE}/((?:en/|ru/)?)docs/"`, "g"), (_, to: string) => `${SITE}/${to || "en/"}docs/${slug}/"`)
+            // Whoever has none of the languages gets the English page: `/docs/` itself is only the first one.
+            .replaceAll(new RegExp(`${SITE}/((?:[a-z]{2}/)?)docs/"`, "g"), (_, to: string) => `${SITE}/${to || "en/"}docs/${slug}/"`)
           mkdirSync(path.join(dir!, lang, "docs", slug), { recursive: true })
           writeFileSync(path.join(dir!, lang, "docs", slug, "index.html"), html)
         }

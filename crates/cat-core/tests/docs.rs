@@ -39,8 +39,18 @@ fn every_thing_is_taken_and_does_what_its_trigger_says() {
 #[test]
 fn every_trigger_loads_and_runs() {
     // Whether a day is lucky nobody knows before.
-    let on: Vec<String> = examples("lua").into_keys().filter(|name| name != "lucky").filter(|name| Run::new(name, &Facts::default()).see(&Facts::default(), at(1.))).collect();
+    let on: Vec<String> =
+        examples("lua").into_keys().filter(|name| name != "lucky" && name != "coffee").filter(|name| Run::new(name, &Facts::default()).see(&Facts::default(), at(1.))).collect();
     assert_eq!(on, ["blink", "hello", "lamp"]);
+}
+
+#[test]
+fn the_coffee_has_two_triggers_of_its_own() {
+    let (quiet, music) = (Facts::default(), Facts { media: Media { playback: Playback::Playing, ..Media::default() }, ..Facts::default() });
+    let mut coffee = Script::load_private(&examples("lua")["coffee"], "my-mug", &quiet, &at(0.)).unwrap();
+    let on = [(&quiet, 8), (&quiet, 10), (&music, 10), (&quiet, 5)].map(|(facts, hour)| coffee.see(facts, &Clock { hour, ..at(1.) }).unwrap());
+    assert_eq!(on, [true, false, true, false]);
+    assert!(Script::load(&examples("lua")["coffee"], &quiet, &at(0.)).is_err());
 }
 
 #[test]

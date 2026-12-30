@@ -1,13 +1,14 @@
 import { useState } from "react"
 
 import type { Color, Skin } from "../cat/coats"
-import { asToday, drawnAs, stylesOf, worn, type Config, type Opened, type TriggerId } from "../rules"
+import { asToday, drawnAs, stylesOf, worn, type Active, type Config, type Opened } from "../rules"
 import { t } from "../texts"
 import { dropOutfit, isOn, MOST_OUTFITS, NAME_LENGTH, saveOutfit, wearOutfit } from "./edit"
+import { ownThings } from "./own-things"
 import { Preview } from "./preview"
 
 /** All that is worn and the cat's colour, under a name. */
-export function Outfits({ config, active, opened, skinOf, onChange }: { config: Config; active: ReadonlySet<TriggerId>; opened: Opened; skinOf: (color: Color) => Skin; onChange: (config: Config) => void }) {
+export function Outfits({ config, active, opened, skinOf, onChange }: { config: Config; active: Active; opened: Opened; skinOf: (color: Color) => Skin; onChange: (config: Config) => void }) {
   const [name, setName] = useState("")
   const known = config.outfits.some((outfit) => outfit.name === name.trim())
   const next = saveOutfit(config, name)
@@ -22,7 +23,7 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
           const on = isOn(config, outfit)
           return (
             <li key={outfit.name}>
-              <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened)} looks={stylesOf(asToday(outfit.accessories, active, opened))} {...skinOf(outfit.color)} whole />
+              <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened, ownThings())} looks={stylesOf(asToday(outfit.accessories, active, opened))} {...skinOf(outfit.color)} whole />
               <span className="name">{outfit.name}</span>
               <button disabled={on} onClick={() => onChange(wearOutfit(config, outfit.name))}>
                 {on ? t.outfits.on : t.outfits.wear}

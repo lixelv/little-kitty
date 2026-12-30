@@ -18,7 +18,7 @@ export const reference: Group = {
           list: [
             "A thing that typing has not opened yet is not worn, and a look that is not open is drawn as the first one.",
             "Those that begin with `fire-` are what the cat does when you type fast.",
-            "Built-in things have no movements for `:play()`, and they cannot be changed. For a thing of your own like one of them press “From a ready one” in “My things”.",
+            "They have no movements for `:play()`. The simple ones for the head and the neck can be [changed](change-builtin), the others cannot.",
           ],
         },
       ],
@@ -50,6 +50,7 @@ export const reference: Group = {
         {
           rows: [
             ["100", "triggers of your own"],
+            ["20", "triggers in the file of one thing"],
             ["64 KB", "for a file"],
             ["1–60", "characters in the name of a trigger"],
             ["50 ms", "for one call"],
@@ -95,7 +96,7 @@ export const reference: Group = {
         {
           steps: [
             { title: "Is the trigger on?", blocks: ["Open it in “Triggers”: the page says whether it is on now. If there is a mistake, it is there too."] },
-            { title: "Is it chosen for the thing?", blocks: ["A trigger by itself puts nothing on. Open the thing and look at its triggers."] },
+            { title: "Is it chosen for the thing?", blocks: ["A trigger by itself puts nothing on. Open the thing and look at its triggers. Those [of this thing only](private-triggers) need not be chosen."] },
             { title: "Is the place free?", blocks: ["Something higher in the list may have taken the same part of the cat. The page of the thing says what. Move your thing up in “What to wear when”."] },
             { title: "Is it above “Nothing”?", blocks: ["What is below this line is never worn."] },
           ],
@@ -124,7 +125,9 @@ export const reference: Group = {
         {
           rows: [
             ["The file does not call trigger(name, function).", "every file needs [trigger](trigger)"],
-            ["trigger can be called only once in a file", "make a file for each event"],
+            ["trigger can be called only once in a file", "make a file for each event, or keep them all in the [file of one thing](private-triggers)"],
+            ["trigger can be called only while the file is read, not later", "call it at the top of the file, not inside `after` or `on`"],
+            ["the triggers of “my-mug” can only control “my-mug”", "for other things make a trigger on the page “Triggers”"],
             ["the trigger's function must return true or false, but it returned …", "compare with something, so that there is a `true` or a `false`"],
             ["there is no event “…”", "a slip in the name. The [list of events](on#events) is short"],
             ["the script takes too long, it has 50 ms at a time", "a loop does not end"],
@@ -140,7 +143,7 @@ export const reference: Group = {
             ["row 2, cell 5: there is no color “q” in colors", "a letter in the picture has no color. For an empty cell write a dot"],
             ["“p”: “#fff” is not a color, it must be like #ff990a", "all six digits are needed"],
             ["from and to only go together", "a [transition](animation#transitions) needs both looks"],
-            ["parts: a keyboard cannot go with other parts", "make two things"],
+            ["colors: the keyboard has no color “P”, it needs o (outline), …", "a [keyboard](keyboards) needs all four colors"],
             ["format 2 is unknown to this version, it must be 1", "the thing was made for a newer version of the app"],
           ],
         },

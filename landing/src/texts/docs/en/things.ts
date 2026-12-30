@@ -40,15 +40,15 @@ export const things: Group = {
             ["neck", "the neck: scarves, ties"],
             ["paws", "the paws: mittens"],
             ["side", "the place to the right of the keyboard: a mug"],
-            ["desk", "the keyboard itself. It goes alone, see [Keyboards](keyboards)"],
+            ["desk", "the keyboard itself, see [Keyboards](keyboards)"],
           ],
         },
-        "A thing may take several places: a hat with earflaps takes `top` and `ears`. The app does not check whether the picture is really there, but it is honest to name every place that you cover.",
+        "A thing may take several places: a hat with earflaps takes `top` and `ears`. The app does not check whether the picture is really there, but it is honest to name every place that you cover. Any place will do, and any number of them. Only burning cannot be your own.",
         { h2: "What the app looks after", id: "rules" },
         "Whatever is in the file, the cat stays a cat:",
         {
           list: [
-            "The cells next to the eyes are not drawn, so a thing never closes them.",
+            "The cells next to the eyes are not drawn, so a thing never closes them. Only what hangs on the face, such as glasses, may lie over them.",
             "The paws are always in front, over any thing.",
             "Nothing on the head or the neck goes below the edge of the keyboard.",
             "In sleep nothing moves.",
@@ -106,7 +106,7 @@ export const things: Group = {
           api: [
             ["id", "string", "what scripts and `config.json` call it: lowercase Latin letters, digits and hyphens"],
             ["name", "string", "what the settings show, up to 40 characters"],
-            ["pieces", "object[]", "up to 12 [pieces](pieces). A keyboard has none"],
+            ["pieces", "object[]", "up to 12 [pieces](pieces). A keyboard can do without them"],
             ["by?", '"fill"', "the frames show [how full it is](fill) instead of moving"],
             ["colors?", "object", "other values for some of the letters of the thing"],
           ],
@@ -135,7 +135,7 @@ export const things: Group = {
         { h2: "Reference", id: "reference" },
         {
           api: [
-            ["on", "string", "what it holds on to: `head`, `ear-left`, `ear-right`, `neck`, `paw-left`, `paw-right` or `side`"],
+            ["on", "string", "what it holds on to: `head`, `face`, `ear-left`, `ear-right`, `neck`, `paw-left`, `paw-right` or `side`"],
             ["x, y", "integer", "where its top left cell is, counted from the corner of that part. `y` grows downwards. At most 40 either way"],
             ["frames", "string[][]", "1 to 24 pictures, each a list of rows. At most 22 cells wide and 31 high"],
             ["lying?", "string[]", "what to draw instead while the cat lies"],
@@ -148,7 +148,8 @@ export const things: Group = {
         { h2: "What moves with what", id: "hooks" },
         {
           rows: [
-            ["head", "with the head: it nods, looks down and lies down. Good for hats and for the face"],
+            ["head", "with the head: it nods, looks down and lies down. Good for hats"],
+            ["face", "with the head too, but it may cover the eyes: glasses, an eye patch, a moustache"],
             ["ear-left, ear-right", "with one ear, which goes down when you press a mouse button or pet the cat"],
             ["neck", "with the body. It stays in place when the head goes down"],
             ["paw-left, paw-right", "with one paw as it types. When the cat lies, its paws are not seen, and neither is the piece"],
@@ -228,7 +229,7 @@ export const things: Group = {
       blocks: [
         { demo: "desk" },
         { h2: "Reference", id: "reference" },
-        "A keyboard has `[\"desk\"]` in `parts` and nothing else there. It has no pieces and no movements, only four colors, and all of them are needed:",
+        "A keyboard has `\"desk\"` in `parts` and four colors, and all of them are needed:",
         {
           rows: [
             ["o", "the outline"],
@@ -237,6 +238,7 @@ export const things: Group = {
             ["P", "a key that is pressed"],
           ],
         },
+        "It needs no pieces, but it may have them, and it may take other places too: a keyboard and a hat to match can be one thing.",
         { h2: "Several looks", id: "looks" },
         "Each look can change some of the four, so one file can hold a whole set:",
         { code: '{\n  "looks": [\n    { "id": "usual", "name": "Violet" },\n    { "id": "sea", "name": "Sea", "colors": { "K": ["#3291ff", "#0070f3"] } }\n  ]\n}', lang: "json" },
@@ -258,14 +260,14 @@ export const things: Group = {
         "Open “My things” in the settings.",
         {
           rows: [
-            ["New thing", "an empty canvas"],
-            ["New keyboard", "four colors of a [keyboard](keyboards)"],
+            ["New thing", "first choose where it goes, then draw. Any place will do, the face and the keyboard too"],
+            ["From LittleKitty", "simple things of the app that you can [change](change-builtin)"],
             ["From a ready one", "one of the app’s things to change"],
             ["Open a file", "a [.kitty file](kitty) from somebody else"],
           ],
         },
         { h2: "Draw", id: "draw" },
-        "The tools are a pencil, an eraser, a fill, an eyedropper and one that moves the whole picture. The cells at the eyes and on the keyboard are hatched: what you draw there will not be seen.",
+        "The tools are a pencil, an eraser, a fill, an eyedropper and one that moves the whole picture. The cells at the eyes and on the keyboard are hatched: what you draw there will not be seen. If the piece holds on to the face, the eyes are free.",
         "Every change is saved by itself, and you can undo it. On the live cat you see the thing at once, black or white, sitting, typing, lying or carried.",
         { h2: "Looks, movements and pieces", id: "more" },
         "They are folded until you need them. Everything on the pages [Looks](looks), [Animation](animation) and [Pieces](pieces) can be done here with the mouse.",
@@ -274,12 +276,38 @@ export const things: Group = {
           list: [
             "“Try it on” puts the thing on your cat for 30 seconds, whatever else it wears. Nothing changes in the settings.",
             "“Always wear” is for things without an occasion.",
-            "“Choose triggers” is for all the others.",
+            "“Add a trigger” is for all the others.",
+            "“Create a file” makes [triggers for this thing only](private-triggers).",
           ],
         },
         "If something else takes the same place, the page says what is worn instead and why.",
         { h2: "The editor and the file", id: "file" },
         "The editor writes the same JSON that these pages describe, into the folder `things`. You can draw here, open the file in your own editor, change a number and come back.",
+      ],
+    },
+    {
+      slug: "change-builtin",
+      title: "Change built-in things",
+      lead: "Redraw a hat or a scarf that came with the app, give it triggers of its own, and go back whenever you like.",
+      blocks: [
+        "Open “My things”: the ones you can change are under “From LittleKitty”. The same page opens from “What to wear when” with “Change this thing”.",
+        { h2: "What can be changed", id: "what" },
+        {
+          list: [
+            "the picture, the colors, the looks and the movements, as in a thing of your own;",
+            "the places it takes and what its pieces hold on to;",
+            "its triggers: the common ones and [its own](private-triggers).",
+          ],
+        },
+        "The name of the thing and of the looks that came with it stay as they are: the app translates them.",
+        { h2: "Back to factory", id: "reset" },
+        "“Reset to factory” brings back the picture, the looks and the triggers as they came. If you miss your drawing, press “Go back to the previous version”.",
+        { h2: "What is still locked", id: "locked" },
+        "What typing has not opened yet is only a silhouette, and it cannot be changed before it is open. If a thing is open but one of its looks is not, that look is not shown in the editor and stays as it was.",
+        { h2: "What cannot be changed", id: "not" },
+        "Only the simple things for the head and the neck are open to you: hats, scarves, bow ties and the like. The headphones, AirPods, mittens, the glasses with popcorn, the mask, the Wi‑Fi sign, the USB stick, the keyboards and burning have behavior of their own. For any place except burning you can [draw your own thing](things#parts).",
+        { h2: "The file", id: "file" },
+        "A changed thing is a file with its id, such as `scarf.json` in the folder `things`. Delete it, and the thing is as it came. In a [.kitty file](kitty) it comes to others as a new thing and does not touch their scarf.",
       ],
     },
   ],

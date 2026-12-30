@@ -49,7 +49,8 @@ export function FittingRoom({ today }: { today: readonly EventId[] }) {
             <p aria-live="polite" className="text-sm text-muted-foreground">
               {t.fitting.on} <span className="text-foreground">{names}</span>
               <span className="motion-reduce:hidden">
-                . {t.fitting.burns} <span className="text-foreground">{kind ? named(`fire-${kind}`) : t.fitting.nothing}</span>
+                {t.stop}
+                {t.fitting.burns} <span className="text-foreground">{kind ? named(`fire-${kind}`) : t.fitting.nothing}</span>
               </span>
             </p>
             <Button variant="outline" disabled={!kind} onClick={() => setRush(rush + 1)} className="h-auto min-h-8 whitespace-normal motion-reduce:hidden">

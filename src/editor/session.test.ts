@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 
 import type { OwnThing } from "../cat/own"
-import type { OwnId } from "../rules"
+import type { DrawnId } from "../rules"
 import * as m from "./model"
 import { createSession } from "./session"
 
@@ -9,13 +9,13 @@ const LOOK: m.Place = { kind: "looks", index: 0 }
 const dot = (thing: OwnThing, x: number) => m.paint(thing, LOOK, 0, 0, [[x, 6]], "a")
 /** An app that answers only when it is told to. */
 function app() {
-  const files = new Map<OwnId, OwnThing>()
+  const files = new Map<DrawnId, OwnThing>()
   const calls: string[] = []
   const waiting: (() => void)[] = []
   const it = {
     files, calls, waiting, broken: false, slow: false, worn: false, made: 0, said: [] as (string | null)[],
-    save: async (id: OwnId | null, thing: OwnThing) => {
-      const name = id ?? (`my-${files.size + 1}` as OwnId)
+    save: async (id: DrawnId | null, thing: OwnThing) => {
+      const name = id ?? (`my-${files.size + 1}` as DrawnId)
       calls.push(id ? "save" : "make")
       const broken = it.broken
       if (it.slow) await new Promise<void>((done) => waiting.push(done))
@@ -23,7 +23,7 @@ function app() {
       files.set(name, thing)
       return name
     },
-    drop: async (id: OwnId) => void (calls.push("drop"), files.delete(id)),
+    drop: async (id: DrawnId) => void (calls.push("drop"), files.delete(id)),
     isWorn: () => it.worn,
     onMade: () => void it.made++,
     onFailed: (error: string | null) => void it.said.push(error),
@@ -77,7 +77,7 @@ test("what could not be saved is not thought saved: the next change and leaving 
 })
 
 test("a new one that is back to its start is taken away, unless it is worn", async () => {
-  const back = async (worn: boolean, id: OwnId | null = null) => {
+  const back = async (worn: boolean, id: DrawnId | null = null) => {
     const to = app()
     to.worn = worn
     const session = createSession(id, m.blank(), to)

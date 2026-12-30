@@ -1,4 +1,4 @@
-//! One trigger: a Lua file with a state of its own, that can neither reach anything outside nor hold anybody up.
+//! One trigger, or all those that belong to one thing: a Lua file with a state of its own, that can neither reach anything outside nor hold anybody up.
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -10,6 +10,8 @@ use crate::say;
 
 /// As long as a file may be.
 pub const MOST_TEXT: usize = 64 * 1024;
+/// The most triggers that one thing can have for itself.
+pub const MOST_PRIVATE: usize = 20;
 const MEMORY: usize = 4 * 1024 * 1024;
 /// For one call from here into the script.
 const TIME: Duration = Duration::from_millis(50);
@@ -65,7 +67,9 @@ impl Order {
 struct Shared {
     facts: Facts,
     uptime: f64,
-    trigger: Option<(String, Function)>,
+    triggers: Vec<(String, Function)>,
+    /// The file belongs to this thing.
+    whose: Option<String>,
     /// The file has been read: from now on nothing calls `trigger`.
     loaded: bool,
     on: Vec<(String, Function)>,
@@ -80,8 +84,9 @@ type Ours = Rc<RefCell<Shared>>;
 pub struct Script {
     lua: Lua,
     shared: Ours,
-    name: String,
-    run: Function,
+    triggers: Vec<(String, Function)>,
+    /// Which of them were on the last time.
+    on: Vec<bool>,
     started: Rc<Cell<Instant>>,
     steps: Rc<Cell<u32>>,
 }
@@ -110,10 +115,19 @@ fn explain(error: &Error) -> String {
 impl Script {
     /// Reads the file and runs it once: it must call `trigger` exactly once.
     pub fn load(text: &str, facts: &Facts, clock: &Clock) -> Result<Script, String> {
+        Script::read(text, None, facts, clock)
+    }
+
+    /// The file of one thing, which it knows as `thing`. It may call `trigger` for each of the thing's triggers, or not at all.
+    pub fn load_private(text: &str, thing: &str, facts: &Facts, clock: &Clock) -> Result<Script, String> {
+        Script::read(text, Some(thing), facts, clock)
+    }
+
+    fn read(text: &str, whose: Option<&str>, facts: &Facts, clock: &Clock) -> Result<Script, String> {
         if text.len() > MOST_TEXT {
             return Err(say!(SCRIPT_TOO_LONG).to_owned());
         }
-        let shared: Ours = Rc::default();
+        let shared: Ours = Rc::new(RefCell::new(Shared { whose: whose.map(str::to_owned), ..Shared::default() }));
         let (started, steps) = (Rc::new(Cell::new(Instant::now())), Rc::new(Cell::new(0)));
         let lua = open(&shared, &started, &steps).map_err(|error| explain(&error))?;
         shared.borrow_mut().facts = facts.clone();
@@ -121,22 +135,28 @@ impl Script {
         started.set(Instant::now());
         steps.set(0);
         lua.load(text).set_name(format!("={CHUNK}")).set_mode(mlua::chunk::ChunkMode::Text).exec().map_err(|error| explain(&error))?;
-        let trigger = {
+        let triggers = {
             let mut shared = shared.borrow_mut();
             shared.loaded = true;
-            shared.trigger.take()
+            std::mem::take(&mut shared.triggers)
         };
-        let Some((name, run)) = trigger else {
+        if whose.is_none() && triggers.is_empty() {
             return Err(say!(NO_TRIGGER).to_owned());
-        };
-        Ok(Script { lua, shared, name, run, started, steps })
+        }
+        Ok(Script { lua, shared, on: vec![false; triggers.len()], triggers, started, steps })
     }
 
+    /// Of the first one: only a thing's file can have more.
     pub fn name(&self) -> &str {
-        &self.name
+        self.triggers.first().map_or("", |(name, _)| name)
     }
 
-    /// Runs what waited for this and asks the script whether it is on.
+    /// All there are, and which were on the last time.
+    pub fn triggers(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.triggers.iter().zip(&self.on).map(|((name, _), on)| (name.as_str(), *on))
+    }
+
+    /// Runs what waited for this and asks the script whether it is on: any of its triggers.
     pub fn see(&mut self, facts: &Facts, clock: &Clock) -> Result<bool, String> {
         self.look(facts, clock).map_err(|error| explain(&error))
     }
@@ -160,11 +180,14 @@ impl Script {
         for run in due {
             self.call::<Value>(&run, None)?;
         }
-        match self.call(&self.run, None)? {
-            Value::Boolean(on) => Ok(on),
-            Value::Nil => Ok(false),
-            other => fail(say!(not_a_boolean(other.type_name()))),
+        for i in 0..self.triggers.len() {
+            self.on[i] = match self.call(&self.triggers[i].1, None)? {
+                Value::Boolean(on) => on,
+                Value::Nil => false,
+                other => return fail(say!(not_a_boolean(other.type_name()))),
+            };
         }
+        Ok(self.on.contains(&true))
     }
 
     fn call<R: mlua::FromLuaMulti>(&self, run: &Function, app: Option<&str>) -> mlua::Result<R> {
@@ -246,7 +269,7 @@ fn open(shared: &Ours, started: &Rc<Cell<Instant>>, steps: &Rc<Cell<u32>>) -> ml
     Ok(lua)
 }
 
-/// `trigger`, `on`, `after`, `print` and `cat`.
+/// `trigger`, `on`, `after`, `print` and `cat`, and `thing` in the file of one.
 fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
     let ours = shared.clone();
     globals.set(
@@ -254,13 +277,19 @@ fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
         lua.create_function(move |_, (name, run): (String, Function)| {
             let mut shared = ours.borrow_mut();
             let name = name.trim();
-            if shared.loaded || shared.trigger.is_some() {
+            if shared.whose.is_none() && (shared.loaded || !shared.triggers.is_empty()) {
                 return fail(say!(TRIGGER_TWICE));
+            }
+            if shared.loaded {
+                return fail(say!(TRIGGER_LATE));
+            }
+            if shared.triggers.len() == MOST_PRIVATE {
+                return fail(say!(too_many_triggers(MOST_PRIVATE)));
             }
             if !(1..=NAME).contains(&name.chars().count()) {
                 return fail(say!(trigger_name(NAME)));
             }
-            shared.trigger = Some((name.to_owned(), run));
+            shared.triggers.push((name.to_owned(), run));
             Ok(())
         })?,
     )?;
@@ -307,6 +336,10 @@ fn ours(lua: &Lua, globals: &Table, shared: &Ours) -> mlua::Result<()> {
     let ours = shared.clone();
     let cat = lua.create_table()?;
     cat.set("thing", lua.create_function(move |lua, id: String| thing(lua, id, &ours))?)?;
+    let whose = shared.borrow().whose.clone();
+    if let Some(id) = whose {
+        globals.set("thing", thing(lua, id, shared)?)?;
+    }
     globals.set("cat", cat)
 }
 
