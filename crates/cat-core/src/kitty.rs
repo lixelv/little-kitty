@@ -102,7 +102,7 @@ impl Kitty {
         if own.len() > MOST_TRIGGERS {
             return Err(say!(too_many_own_triggers(MOST_TRIGGERS)));
         }
-        let private = privates.list().iter().any(|(other, _)| other == id).then(|| privates.read(id)).transpose()?.map(&said);
+        let private = privates.list().iter().any(|(other, _)| other == id).then(|| privates.read(id)).transpose()?.map(said);
         let kept = |id: &TriggerId| match id {
             Id::App(_) => true,
             Id::Own(id) => own.contains_key(id),
