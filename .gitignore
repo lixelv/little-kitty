@@ -9,3 +9,4 @@ __pycache__/
 *.tsbuildinfo
 *.dmg
 e2e/results/
+.claude/
