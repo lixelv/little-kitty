@@ -82,6 +82,11 @@ pub fn ask() -> Option<Player> {
     parse(&answer?)
 }
 
+/// Not after it has been given up.
+pub fn tells() -> bool {
+    ASKING.lock().unwrap_or_else(PoisonError::into_inner).failed < TRIES
+}
+
 pub fn forget() {
     ASKING.lock().unwrap_or_else(PoisonError::into_inner).helper = None;
 }

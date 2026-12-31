@@ -23,9 +23,11 @@ pub fn set(on: bool) -> io::Result<()> {
     use std::fs;
     use std::path::PathBuf;
 
+    use crate::ID;
+
     let home = std::env::var_os("HOME").map(PathBuf::from).ok_or(io::ErrorKind::NotFound)?;
     let folder = home.join("Library/LaunchAgents");
-    let file = folder.join("com.lixelv.desktop-cat.plist");
+    let file = folder.join(format!("{ID}.plist"));
     if !on {
         return fs::remove_file(file).or_else(|e| if e.kind() == io::ErrorKind::NotFound { Ok(()) } else { Err(e) });
     }
@@ -44,6 +46,7 @@ pub fn set(on: bool) -> io::Result<()> {
 
 #[cfg(any(target_os = "macos", test))]
 fn agent(exe: &str) -> String {
+    use crate::ID;
     let exe = exe.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -51,7 +54,7 @@ fn agent(exe: &str) -> String {
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>com.lixelv.desktop-cat</string>
+	<string>{ID}</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>{exe}</string>
@@ -61,7 +64,7 @@ fn agent(exe: &str) -> String {
 	<key>ProcessType</key>
 	<string>Interactive</string>
 	<key>AssociatedBundleIdentifiers</key>
-	<string>com.lixelv.desktop-cat</string>
+	<string>{ID}</string>
 </dict>
 </plist>
 "#

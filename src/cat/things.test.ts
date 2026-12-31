@@ -10,7 +10,7 @@ import { MITTENS, OnHead, OnNeck, split, THINGS, type Dye, type Thing } from "./
 /* What is easy to forget when a thing is added: the whole list is at the top of things.ts. */
 
 /** Those that are not in THINGS: they are drawn elsewhere, or are not drawn. */
-const SPECIAL = ["airpods", "headphones", "mittens", "wifi", "usb", "none", ...["red", "blue", "snow", "ice", "storm", "matrix"].map((kind) => `fire-${kind}`), ...Object.keys(DESKS).map((kind) => `desk-${kind}`)]
+const SPECIAL = ["airpods", "headphones", "mittens", "wifi", "usb", "none", ...["red", "blue", "snow", "ice", "storm", "matrix", "fireworks", "disco"].map((kind) => `fire-${kind}`), ...Object.keys(DESKS).map((kind) => `desk-${kind}`)]
 /** What typing does not have to open. The app knows only the prizes and takes all else for open, so whoever adds a thing says here which it is. */
 const FROM_THE_START = ["airpods", "headphones", "wifi", "usb", "none", "mittens", "scarf", "santa-hat", "graduation-cap", "pumpkin", "popcorn", "mask", "wreath", "straw-hat", "maple-leaf", "fire-red", "fire-snow"]
 

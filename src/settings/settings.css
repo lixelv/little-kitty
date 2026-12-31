@@ -5,8 +5,17 @@
   --line: light-dark(#e5e5e5, #333333);
   --text: light-dark(#171717, #ededed);
   --muted: light-dark(#666666, #a1a1a1);
+  /* What can be pressed or typed in stands out from what cannot. */
+  --edge: light-dark(#bdbdbd, #5c5c5c);
+  /* The one thing to do on a page, and what is chosen there. */
+  --accent: #0070f3;
+  --soft: light-dark(#0070f31f, #0070f347);
+  --ring: light-dark(#0070f3, #52a8ff);
+  /* What cannot be taken back. */
+  --danger: #da2f35;
+  --warns: light-dark(#c6242a, #ff6166);
   font: 13px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif;
-  accent-color: light-dark(#171717, #ededed);
+  accent-color: var(--accent);
 }
 
 body {
@@ -126,7 +135,7 @@ input {
 
 button {
   flex: none;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 3px 10px;
   background: var(--card);
@@ -142,7 +151,7 @@ button:enabled:hover {
 /* One that chooses a file. */
 .button {
   position: relative;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 3px 10px;
   background: var(--card);
@@ -153,7 +162,7 @@ button:enabled:hover {
 }
 
 .button:focus-within {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -170,7 +179,7 @@ button:enabled:active {
 }
 
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -178,13 +187,91 @@ button:disabled {
   opacity: 0.35;
 }
 
+/* One on a page or in a section: what it is there for. */
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.primary:enabled:hover {
+  border-color: var(--accent);
+  background: light-dark(#005fd1, #1f85ff);
+}
+
+.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.danger:enabled:hover {
+  border-color: light-dark(#b3191f, #ff6166);
+  background: light-dark(#b3191f, #e5484d);
+}
+
+/* It waits for an answer. */
+.danger.asks {
+  outline: 2px solid var(--warns);
+  outline-offset: 2px;
+  font-weight: 600;
+}
+
+/* Takes a part away, and one step back brings it again. */
+.drop {
+  border-color: var(--warns);
+  color: var(--warns);
+}
+
+.drop:enabled:hover {
+  border-color: var(--warns);
+  background: light-dark(#da2f3514, #da2f3533);
+}
+
+/* Those to choose one of. */
+[aria-pressed="true"],
+[aria-selected="true"].tab,
+button[aria-expanded="true"].kind {
+  border-color: var(--ring);
+  background: var(--soft);
+  font-weight: 600;
+}
+
+/* Which kind of trigger the form makes. */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px;
+}
+
+.kinds button {
+  padding: 8px 10px;
+  text-align: start;
+}
+
+.which {
+  min-width: 52px;
+  color: var(--muted);
+}
+
+/* The picture has just been saved, as it is after every stroke. */
+.kept {
+  transition: opacity 0.4s;
+}
+
+.kept.off {
+  opacity: 0;
+}
+
 .notice {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--line);
-  border-left: 4px solid var(--text);
+  border-left: 4px solid var(--accent);
   border-radius: 8px;
   padding: 10px 12px;
   background: var(--card);
@@ -194,9 +281,13 @@ button:disabled {
   flex-direction: column;
   align-items: start;
   gap: 4px;
-  border-left-color: light-dark(#da2f35, #ff6166);
+  border-left-color: var(--warns);
   user-select: text;
   -webkit-user-select: text;
+}
+.error code {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .events {
@@ -238,6 +329,19 @@ button:disabled {
 
 .accessories li:last-child {
   margin-bottom: 0;
+}
+
+/* What the cat has on now. */
+.accessories .on {
+  border-left-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+/* Here the list ends. */
+.accessories .divides {
+  border-style: dashed;
+  border-color: var(--edge);
+  background: none;
 }
 
 .accessories .over {
@@ -336,7 +440,7 @@ progress::-webkit-progress-bar {
 
 progress::-webkit-progress-value {
   border-radius: 3px;
-  background: var(--text);
+  background: var(--accent);
   transition: inline-size 0.4s ease-out;
 }
 
@@ -399,12 +503,12 @@ progress::-webkit-progress-value {
 }
 
 .tile:has(:checked) {
-  outline-color: var(--text);
+  outline-color: var(--ring);
 }
 
 .tile:has(:focus-visible) {
   outline-style: dashed;
-  outline-color: var(--text);
+  outline-color: var(--ring);
 }
 
 .tile:has(:enabled:active) {
@@ -434,6 +538,10 @@ progress::-webkit-progress-value {
   text-align: start;
 }
 
+.link:enabled:hover::after {
+  color: var(--ring);
+}
+
 .link::after {
   content: "›";
   position: absolute;
@@ -460,7 +568,7 @@ form {
 form.below input {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 3px 8px;
   background: var(--card);
@@ -530,10 +638,20 @@ form.below input {
   margin-left: 8px;
   border-radius: 4px;
   padding: 1px 6px;
-  background: var(--text);
-  color: var(--page);
+  background: var(--accent);
+  color: #ffffff;
   font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
+}
+
+.worn.asleep {
+  background: var(--line);
+  color: var(--muted);
+}
+
+.worn.bad {
+  background: var(--danger);
 }
 
 .arrows {
@@ -573,7 +691,7 @@ footer {
 
 /* What was not there comes in softly. */
 .notice,
-.worn,
+.worn:not(.asleep),
 .events,
 .apps li {
   animation: appear 0.2s ease-out;
@@ -601,7 +719,7 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 4px;
   background: var(--card);
@@ -609,7 +727,7 @@ footer {
 }
 
 .field:focus-within {
-  border-color: var(--muted);
+  border-color: var(--ring);
 }
 
 .field input {
@@ -629,7 +747,7 @@ footer {
   max-width: 100%;
   border-radius: 4px;
   padding-left: 7px;
-  background: var(--line);
+  background: var(--soft);
   overflow-wrap: anywhere;
 }
 
@@ -686,7 +804,22 @@ footer {
 }
 
 .combo li.at {
-  background: var(--line);
+  background: var(--soft);
+}
+
+/* It stays in sight, however long the list is. */
+.combo li.more {
+  position: sticky;
+  bottom: -4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 5px 5px;
+  background: var(--card);
+  color: var(--ring);
+  font-weight: 600;
+}
+
+.combo li.more.at {
+  background: linear-gradient(var(--soft), var(--soft)) var(--card);
 }
 
 /* A button with a list under it, as wide as its longest line. */
@@ -770,7 +903,7 @@ input[type="search"],
 input[type="time"],
 input[type="number"] {
   box-sizing: border-box;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 4px 8px;
   background: var(--card);
@@ -878,5 +1011,5 @@ input[type="number"] {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--ring);
 }

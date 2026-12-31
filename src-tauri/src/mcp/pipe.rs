@@ -8,7 +8,7 @@ use std::path::PathBuf;
 /// The same folder that Tauri gives the app: this side has no app to ask.
 fn place() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    home.join("Library/Application Support").join(super::ID).join("mcp.sock")
+    home.join("Library/Application Support").join(crate::ID).join("mcp.sock")
 }
 
 pub type Stream = UnixStream;

@@ -1,6 +1,7 @@
 use std::fs::{self, File};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use crate::Config;
 
@@ -11,7 +12,12 @@ pub(crate) fn write_whole(path: &Path, text: &str) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
-    let beside = path.with_extension("json.new");
+    // One file at a time: of two writes of the same one the second would find nothing beside it.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    // By its whole name: a thing and its triggers are `my-lamp.json` and `my-lamp.lua`, and may be written at the same time.
+    let mut beside = path.clone().into_os_string();
+    beside.push(".new");
     let mut file = File::create(&beside)?;
     file.write_all(text.as_bytes())?;
     // On the disk before it takes the place: the power may go.
@@ -41,6 +47,10 @@ impl ConfigStore {
 
     pub fn config(&self) -> &Config {
         &self.config
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
     }
 
     /// What is wrong with the file. While there is an error it is not written over.
@@ -113,6 +123,19 @@ mod tests {
 
     fn white() -> Config {
         Config { color: Color::White, ..Config::default() }
+    }
+
+    #[test]
+    fn one_file_can_be_written_by_many_at_once() {
+        let folder = std::env::temp_dir().join(format!("kitty-many-{}", std::process::id()));
+        let path = folder.join("one.lua");
+        std::thread::scope(|all| {
+            for _ in 0..8 {
+                all.spawn(|| (0..5).for_each(|_| write_whole(&path, "whole").unwrap()));
+            }
+        });
+        assert_eq!(fs::read_to_string(&path).unwrap(), "whole");
+        let _ = fs::remove_dir_all(folder);
     }
 
     #[test]

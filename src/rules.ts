@@ -16,7 +16,7 @@ export type DrawnId = OwnId | ThingId
 export type PrivateEvent = `own:${DrawnId}`
 /** "fire" is what typing fast does to it, "desk" its keyboard, "side" what stands beside that. */
 export type Part = "ears" | "top" | "face" | "paws" | "neck" | "fire" | "desk" | "side"
-export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix"
+export type FireKind = "red" | "blue" | "snow" | "ice" | "storm" | "matrix" | "fireworks" | "disco"
 export type FireId = `fire-${FireKind}`
 export type AccessoryId = "airpods" | "headphones" | "mittens" | "wifi" | "usb" | "none" | ThingId | DeskId | FireId | OwnId
 
@@ -55,8 +55,6 @@ export interface Config {
   size: Size
   /** Those who are shown the screen do not see the cat. */
   hidden: boolean
-  /** It purrs aloud when it is petted. */
-  purr: boolean
   audio: { ignore: string[] }
   accessories: AccessoryRule[]
   outfits: Outfit[]
@@ -144,18 +142,27 @@ export interface PrivateTriggers {
 
 /** The forms for triggers, the same as `Template` in cat-core. */
 export type Template =
-  | { kind: "app-open" | "app-closed" | "app-front"; app: string; title: string }
+  /** Any of them. */
+  | { kind: "app-open" | "app-front"; apps: App[] }
   /** Minutes since midnight, and days from Monday, 1. */
   | { kind: "time"; from: number; to: number; days: number[] }
-  | { kind: "dates"; from: YearDay; to: YearDay }
-  /** Not more than so many percent; null is charging or not. */
-  | { kind: "battery"; below: number; charging: boolean | null }
-  | { kind: "offline"; seconds: number }
-  | { kind: "media"; video: boolean; fullscreen: boolean }
-  | { kind: "locked" | "drive" }
-export interface YearDay {
+  /** Both ends are in. */
+  | { kind: "dates"; from: Moment; to: Moment }
+  /** Percent, both ends are in; null is charging or not. */
+  | { kind: "battery"; from: number; to: number; charging: boolean | null }
+  /** Links switch it, from the Shortcuts app above all; the key stays when the name changes. */
+  | { kind: "shortcut"; key: string }
+export interface App {
+  id: string
+  name: string
+}
+export interface Moment {
+  /** Without one it is every year. */
+  year?: number
   month: number
   day: number
+  /** Minutes since midnight. */
+  time: number
 }
 
 /** What triggers have told a thing, the same as `Orders` in cat-core. */

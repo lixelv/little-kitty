@@ -83,7 +83,7 @@ export const de: Texts = {
     more: "Diese Dateien funktionieren in der App genau so, wie sie sind. Die App liest eine geänderte Datei innerhalb einer Sekunde neu ein, ohne Build und ohne Neustart.",
     facts: [
       { title: "Eigene Accessoires", text: "Zeichne sie im Editor Feld für Feld oder schreib das JSON selbst: Bilder, Aussehen, Übergänge, eine Tastatur in deinen Farben. Die App passt sie der Katze in jeder Haltung an. Auch die einfachen eingebauten Dinge kannst du umzeichnen, und ein Knopf stellt sie wieder her." },
-      { title: "Eigene Ereignisse", text: "Eine App im Vordergrund, die Uhrzeit, der Akku, das Netz, Musik, ein USB-Stick. Stell eine Bedingung aus einer Liste zusammen oder schreib sie in Lua. Die eingebauten Ereignisse sind genau solche Skripte, und du kannst jedes davon kopieren. Ein Ding kann auch eigene Auslöser haben, gleich neben der Zeichnung." },
+      { title: "Eigene Ereignisse", text: "Eine App im Vordergrund, die Uhrzeit, der Akku, das Netz, Musik, ein USB-Stick. Stell eine Bedingung aus einer Liste zusammen oder schreib sie in Lua. Die eingebauten Ereignisse sind genau solche Skripte, und du kannst jedes davon kopieren. Ein Ding kann auch eigene Auslöser haben, gleich neben der Zeichnung. Auf dem Mac können auch die App „Kurzbefehle“ und ihre Automationen einen Auslöser ein- und ausschalten." },
       { title: "Eine Datei zum Teilen", text: "Ein Ding und seine Skripte werden als eine einzige .kitty-Datei gespeichert. Wer sie öffnet, sieht zuerst das Bild und den Code, und nichts läuft, bevor es hinzugefügt wird." },
       { title: "Claude Code kann es auch", text: "Schalte den eingebauten MCP-Server ein und beschreib in Worten, was du haben willst. Claude Code zeichnet das Ding, sieht nach, wie es an der Katze sitzt, und schreibt den Auslöser." },
     ],
@@ -117,7 +117,6 @@ export const de: Texts = {
       { title: "Passt auf deinen USB-Stick auf", text: "Steck einen ein, und er taucht neben der Tastatur auf. Klick ihn an, und er öffnet sich." },
       { title: "Sagt dir, wenn das Netz weg ist", text: "Ein WLAN-Schild aus Neon geht aus und fällt ihr schief auf den Kopf. Ist das Netz wieder da, wird das Schild grün und fliegt davon." },
       { title: "Merkt sich Outfits", text: "Zieh sie für die Arbeit und für zu Hause an, speichere beides unter einem Namen und wechsle mit einem Klick im Menü." },
-      { title: "Schnurrt laut", text: "Leise, solange du sie streichelst. Bei Musik, Videos und Anrufen ist sie still. Du kannst den Ton ausschalten." },
       { title: "Kommt in vielen Formen", text: "Drei Größen und sechs Tastaturen neben der normalen. Du kannst sie auch vor denen verstecken, mit denen du deinen Bildschirm teilst." },
       { title: "Steht nicht im Weg", text: "Schalte „Klicks durchlassen“ ein, und die Maus erreicht die Fenster darunter. Sie startet mit dem System, und auch das kannst du ausschalten." },
       { title: "Aktualisiert sich", text: "Sie bemerkt eine neue Version und installiert sie, wenn du „Aktualisieren“ drückst." },

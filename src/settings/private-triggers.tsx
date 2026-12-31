@@ -2,17 +2,20 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useRef, useState } from "react"
 
 import type { Session } from "../editor/session"
-import type { DrawnId, PrivateTriggers, Template } from "../rules"
+import type { DrawnId, PrivateTriggers } from "../rules"
 import { t } from "../texts"
-import { blank, bodyOf, FORMS, formOf, nameFor, starter, type Form } from "./templates"
-import { TriggerForm } from "./trigger-form"
-import { Library, NAME_LENGTH } from "./triggers"
+import { Danger } from "./danger"
+import { blank, bodyOf, starter, took } from "./templates"
+import { nameOfForm, TriggerForm, type Filled } from "./trigger-form"
+import { Library } from "./triggers"
 
+const FIRST: Filled = { name: "", form: blank("app-open") }
 /** The rest of a word may still come. */
 const SAVE_MS = 700
 
 interface Props {
-  id: DrawnId
+  /** Null: a new thing that is not saved yet. It is, with its first trigger. */
+  id: DrawnId | null
   session: Session
   /** How they are now, once the app has read them. */
   now?: PrivateTriggers
@@ -24,33 +27,44 @@ interface Props {
 /** The file with the triggers that only this thing has. It keeps itself, as the picture does. */
 export function PrivateSection({ id, session, now, kept, onError }: Props) {
   /** Null until it is read. */
-  const [text, setText] = useState<string | null>(null)
-  const [form, setForm] = useState<{ name: string; form: Template } | null>(null)
+  const [text, setText] = useState<string | null>(id ? null : "")
+  const [form, setForm] = useState<Filled | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const [sure, setSure] = useState(false)
-  const written = useRef<string | null>(null)
-  const saved = useRef<string | null>(null)
+  const written = useRef(text)
+  const saved = useRef(text)
 
-  const read = () =>
-    invoke<string>("read_private", { id }).then(
+  const read = () => {
+    if (!id) return
+    const before = written.current
+    void invoke<string>("read_private", { id }).then(
       (text) => {
+        // Something was typed meanwhile: that is kept.
+        if (written.current !== before || written.current !== saved.current) return
         written.current = saved.current = text
         setText(text)
         setFailure(null)
       },
       (e) => setFailure(String(e)),
     )
-  useEffect(() => void read(), [id])
+  }
+  // Also when somebody else has changed it, as Claude Code does.
+  useEffect(read, [id, now])
 
-  const save = async (): Promise<boolean> => {
+  /** One at a time: an older text must not come after a newer one. */
+  const going = useRef<Promise<boolean> | null>(null)
+  const save = (): Promise<boolean> => (going.current ??= keep().finally(() => (going.current = null)))
+  const keep = async (): Promise<boolean> => {
     const text = written.current
     if (text === null || text === saved.current || session.stopped) return true
+    // What is wrong with the thing itself is told beside it.
+    if (!session.id && !(await session.make())) return false
     try {
-      await invoke("save_private", { id, text })
+      await invoke("save_private", { id: session.id, text })
       saved.current = text
+      session.scripted = text.trim() !== ""
       setFailure(null)
       // Something may have been typed meanwhile.
-      return save()
+      return keep()
     } catch (e) {
       setFailure(String(e))
       return false
@@ -58,7 +72,12 @@ export function PrivateSection({ id, session, now, kept, onError }: Props) {
   }
   useEffect(() => {
     session.script = save
-    return () => void save()
+    const last = () => void save()
+    addEventListener("pagehide", last)
+    return () => {
+      removeEventListener("pagehide", last)
+      last()
+    }
   }, [session, id])
   useEffect(() => {
     if (text === null || text === saved.current) return
@@ -69,22 +88,26 @@ export function PrivateSection({ id, session, now, kept, onError }: Props) {
   const write = (next: string) => {
     written.current = next
     setText(next)
-    setSure(false)
   }
-  const add = async ({ name, form }: { name: string; form: Template }) => {
+  const add = async (form: Filled): Promise<boolean> => {
     try {
-      const one = bodyOf(await invoke<string>("write_template", { name: name.trim() || nameFor(form).slice(0, NAME_LENGTH), template: form }))
+      const one = bodyOf(await invoke<string>("write_template", { name: nameOfForm(form), template: form.form }))
       const before = (written.current ?? "").trimEnd()
       write(before ? `${before}\n\n${one}` : one)
       setForm(null)
       setFailure(null)
-      await save()
+      took(form.form)
+      return save()
     } catch (e) {
       setFailure(String(e))
+      return false
     }
   }
+  useEffect(() => {
+    session.adding = form && form !== FIRST ? () => add(form) : null
+    return () => void (session.adding = null)
+  }, [session, form])
   const drop = async () => {
-    if (!sure) return setSure(true)
     write("")
     await save()
   }
@@ -125,27 +148,13 @@ export function PrivateSection({ id, session, now, kept, onError }: Props) {
       )}
       {form && (
         <div className="column">
-          <label className="column">
-            {t.triggers.when}
-            <select value={formOf(form.form)} onChange={(e) => setForm({ ...form, form: blank(e.target.value as Form) })}>
-              {FORMS.map((id) => (
-                <option key={id} value={id}>
-                  {t.forms.kinds[id]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <TriggerForm key={form.form.kind} form={form.form} onChange={(next) => setForm({ ...form, form: next })} />
-          <label className="column">
-            {t.triggers.name}
-            <input type="text" maxLength={NAME_LENGTH} placeholder={nameFor(form.form)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </label>
+          <TriggerForm value={form} onChange={setForm} />
         </div>
       )}
       <div className="tabs">
         {form ? (
           <>
-            <button onClick={() => void add(form)}>{t.own.add}</button>
+            <button className="primary" onClick={() => void add(form)}>{t.own.add}</button>
             <button onClick={() => setForm(null)}>{t.own.cancel}</button>
           </>
         ) : (
@@ -160,12 +169,16 @@ export function PrivateSection({ id, session, now, kept, onError }: Props) {
                 {t.own.privateFile}
               </button>
             )}
-            <button onClick={() => setForm({ name: "", form: blank("app-open") })}>{t.own.privateForm}</button>
-            {has && <button onClick={() => void drop()}>{sure ? t.sure : t.own.privateDrop}</button>}
-            {kept && (
+            <button onClick={() => setForm(FIRST)}>{t.own.privateForm}</button>
+                        {kept && (
               <button title={t.triggers.before} onClick={() => void save().then(async (ok) => void (ok && (await invoke("restore_private", { id }).then(read, (e) => onError(String(e))))))}>
                 {t.restoreBefore}
               </button>
+            )}
+            {has && (
+              <Danger sure={t.sure} onGo={() => void drop()}>
+                {t.own.privateDrop}
+              </Danger>
             )}
           </>
         )}

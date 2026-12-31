@@ -99,7 +99,7 @@ export const en = {
     more: "These files work in the app just as they are. The app reads a changed file again within a second, with no build and no restart.",
     facts: [
       { title: "Your own accessories", text: "Draw them cell by cell in the editor, or write the JSON yourself: frames, looks, transitions, a keyboard in your colors. The app fits them to the cat in every pose. The simple things that came with it can be redrawn too, and one button brings them back." },
-      { title: "Your own events", text: "An app in front, the time, the battery, the network, music, a USB stick. Put a condition together from a list, or write it in Lua. The built-in events are the same kind of scripts, and you can copy any of them. A thing can also keep triggers of its own, right beside the drawing." },
+      { title: "Your own events", text: "An app in front, the time, the battery, the network, music, a USB stick. Put a condition together from a list, or write it in Lua. The built-in events are the same kind of scripts, and you can copy any of them. A thing can also keep triggers of its own, right beside the drawing. On a Mac the Shortcuts app and its automations can turn a trigger on and off too." },
       { title: "One file to share", text: "A thing and its scripts are saved as a single .kitty file. Whoever opens it sees the picture and the code first, and nothing runs until they add it." },
       { title: "Claude Code can do it too", text: "Turn on the built-in MCP server and ask for a thing in words. Claude Code draws it, looks at how it sits on the cat and writes the trigger." },
     ] as Fact[],
@@ -135,7 +135,6 @@ export const en = {
       { title: "Keeps your USB stick", text: "Plug one in, and it shows up beside the keyboard. Click it, and it opens." },
       { title: "Tells you when the network is gone", text: "A neon Wi‑Fi sign goes out and falls askew on its head. When the network is back, the sign turns green and flies away." },
       { title: "Remembers outfits", text: "Dress it for work and for home, save both under a name and change them with one click in the menu." },
-      { title: "Purrs out loud", text: "Quietly, while you pet it. It is silent during music, videos and calls. You can turn the sound off." },
       { title: "Comes in many forms", text: "Three sizes, and six keyboards besides the regular one. You can also hide it from those you share your screen with." },
       { title: "Stays out of the way", text: "Turn on “Let clicks through”, and the mouse reaches the windows below it. It starts with the system, and you can turn that off too." },
       { title: "Updates itself", text: "It notices a new version and installs it when you press “Update”." },

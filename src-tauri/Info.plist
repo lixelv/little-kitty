@@ -8,7 +8,16 @@
 	<array>
 		<string>en</string>
 		<string>ru</string>
+		<string>de</string>
+		<string>es</string>
+		<string>fr</string>
+		<string>ja</string>
+		<string>zh-Hans</string>
+		<string>ko</string>
 	</array>
+	<!-- Said only while it runs, macOS forgets it with the first link: the cat gets an icon in the Dock and keeps it. -->
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>To put on the cat only the AirPod that is in your ear right now.</string>
 	<key>NSDesktopFolderUsageDescription</key>

@@ -167,6 +167,9 @@ pub fn open(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
 
 /// Its folder, with the file chosen.
 pub fn reveal(file: &Path) -> Result<(), String> {
+    if cfg!(feature = "e2e") {
+        return Ok(());
+    }
     let mut show = Command::new(if cfg!(windows) { "explorer" } else { "/usr/bin/open" });
     #[cfg(windows)]
     std::os::windows::process::CommandExt::raw_arg(&mut show, format!("/select,\"{}\"", file.display()));

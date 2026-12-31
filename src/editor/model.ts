@@ -53,9 +53,12 @@ function edit(thing: OwnThing, place: Place, at: number, frame: FrameNo, change:
   const corner = cornerOf(piece.on)
   const sheets = piece.frames.map((art, i) => (i === frame ? change(sheetOf(art, piece), corner) : sheetOf(art, piece)))
   const lying = frame === LYING ? change(sheetOf(piece.lying ?? [], piece), corner) : piece.lying && sheetOf(piece.lying, piece)
-  const next = pieceOf(piece, sheets, lying)
-  // One that is half out of the canvas may not grow over the whole of it.
-  if (next.frames[0].length > ROWS || (next.frames[0][0]?.length ?? 0) > COLS) return thing
+  const fits = ({ frames: [art] }: OwnPiece) => art.length <= ROWS && (art[0]?.length ?? 0) <= COLS
+  let next = pieceOf(piece, sheets, lying)
+  // One that is half out of the canvas may not grow over the whole of it: what nobody sees there goes.
+  const seen = (sheet: Sheet): Sheet => new Map([...sheet].filter(([at]) => inside([cellOf(at)[0] + corner[0], cellOf(at)[1] + corner[1]])))
+  if (!fits(next)) next = pieceOf(piece, sheets.map(seen), lying && seen(lying))
+  if (!fits(next)) return thing
   return withPieces(thing, place, replaced(pieces, at, next))
 }
 
@@ -142,6 +145,17 @@ export function moveFrame(thing: OwnThing, place: Place, from: number, to: numbe
 /* Pieces. */
 
 export const PART: Record<Hook, Part> = { head: "top", face: "face", "ear-left": "ears", "ear-right": "ears", neck: "neck", "paw-left": "paws", "paw-right": "paws", side: "side" }
+/** What hangs on the other side of the cat. */
+const ACROSS: Partial<Record<Hook, Hook>> = { "ear-left": "ear-right", "ear-right": "ear-left", "paw-left": "paw-right", "paw-right": "paw-left" }
+/** The piece that these cells go to on the side where `cell` is: of the two ears and of the two paws each has its own. */
+export function pieceAt(thing: OwnThing, place: Place, at: number, [x]: Cell): number {
+  const pieces = piecesOf(thing, place)
+  const on = pieces[at]?.on
+  const across = on && ACROSS[on]
+  if (!across || x === LEFT + 6 || x < LEFT + 6 === on.endsWith("left")) return at
+  const other = pieces.findIndex((piece) => piece.on === across)
+  return other < 0 ? at : other
+}
 /** A thing takes the part that its piece hangs on; the user can say otherwise. */
 const taking = (thing: OwnThing, on: Hook): OwnThing => (thing.parts.includes(PART[on]) ? thing : { ...thing, parts: [...thing.parts, PART[on]] })
 
@@ -229,6 +243,14 @@ export function setColor(thing: OwnThing, letter: string, pair: readonly [string
   if (look === null) return { ...thing, colors: { ...thing.colors, [letter]: [...pair] } }
   return { ...thing, looks: replaced(thing.looks, look, { ...thing.looks[look], colors: { ...thing.looks[look].colors, [letter]: [...pair] } }) }
 }
+/** Has this look a colour of its own there? */
+export const hasOwnColor = (thing: OwnThing, letter: string, look: number) => letter in (thing.looks[look].colors ?? {})
+/** The look has the colour of the thing again. */
+export function shareColor(thing: OwnThing, letter: string, at: number): OwnThing {
+  const { colors, ...look } = thing.looks[at]
+  const rest = Object.fromEntries(Object.entries(colors ?? {}).filter(([other]) => other !== letter))
+  return { ...thing, looks: replaced(thing.looks, at, Object.keys(rest).length ? { ...look, colors: rest } : look) }
+}
 /** How many cells are painted with it, in all the pictures. */
 export const cellsOf = (thing: OwnThing, letter: string) => allPieces(thing).flatMap(({ frames, lying }) => [...frames.flat(), ...(lying ?? [])]).reduce((sum, line) => sum + line.split(letter).length - 1, 0)
 /** What was painted with it is empty now. */
@@ -239,8 +261,9 @@ export function dropColor(thing: OwnThing, letter: string): OwnThing {
   return { ...thing, colors: rest(thing.colors), looks: thing.looks.map((look) => ({ ...clean(look), ...(look.colors && { colors: rest(look.colors) }) })), moves: thing.moves.map(clean) }
 }
 
+export const hasDesk = (thing: OwnThing) => thing.parts.includes("desk")
 /** A keyboard and nothing else: there is no picture. */
-export const isFlat = (thing: OwnThing) => thing.parts.includes("desk") && allPieces(thing).length === 0
+export const isFlat = (thing: OwnThing) => hasDesk(thing) && allPieces(thing).length === 0
 /** The letters are those of desks.ts, the colours those of the usual keyboard. */
 const PLAIN_DESK: OwnColors = Object.fromEntries(["o", "k", "K", "P"].map((letter) => [letter, inkOf(letter)]))
 /** Whatever was painted with one letter is painted with another. */
@@ -263,9 +286,10 @@ function withDesk(thing: OwnThing): OwnThing {
 }
 const withoutDesk = (thing: OwnThing) => Object.keys(PLAIN_DESK).reduce((next, letter) => (cellsOf(next, letter) ? next : dropColor(next, letter)), thing)
 /** Can the colour go? */
-export const isDeskColor = (thing: OwnThing, letter: string) => thing.parts.includes("desk") && letter in PLAIN_DESK
+export const isDeskColor = (thing: OwnThing, letter: string) => hasDesk(thing) && letter in PLAIN_DESK
 
-/** There is always one part. */
+/** There is always one part, and a keyboard needs room for its colours. */
+export const canToggle = (thing: OwnThing, part: Part) => togglePart(thing, part) !== thing
 export const togglePart = (thing: OwnThing, part: Part): OwnThing => {
   const has = thing.parts.includes(part)
   const parts = has ? thing.parts.filter((other) => other !== part) : [...thing.parts, part]

@@ -2,12 +2,13 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "LittleKitty",
   "mainBinaryName": "LittleKitty",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "identifier": "com.lixelv.desktop-cat",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
+    "beforeBundleCommand": "node src-tauri/links.mjs",
     "frontendDist": "../dist"
   },
   "app": {
@@ -26,6 +27,7 @@
     "macOS": {
       "minimumSystemVersion": "14.2",
       "files": {
+        "Helpers/Links.app": "../target/links/Links.app",
         "Resources/en.lproj/InfoPlist.strings": "lproj/en.strings",
         "Resources/ru.lproj/InfoPlist.strings": "lproj/ru.strings",
         "Resources/de.lproj/InfoPlist.strings": "lproj/de.strings",

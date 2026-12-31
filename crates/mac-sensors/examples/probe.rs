@@ -33,7 +33,7 @@ fn main() {
         let open = MacSensors.audio_apps();
         let player = MacSensors.player();
         let now = start.elapsed();
-        let shows = tracker.update(&open, player.as_ref(), &[], now).map(|source| MacSensors.shows(source)).unwrap_or_default();
+        let shows = tracker.update(&open, player.as_ref(), MacSensors.tells_player(), &[], now).map(|source| MacSensors.shows(source)).unwrap_or_default();
         let media = tracker.see(shows, now);
         let asked = Instant::now();
         let (open_apps, battery, locked) = (MacSensors.apps(), MacSensors.battery(), MacSensors.locked());

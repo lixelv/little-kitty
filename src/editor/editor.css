@@ -51,13 +51,6 @@ section > input + .hint {
   margin-top: 8px;
 }
 
-.tab[aria-selected="true"],
-.tab[aria-pressed="true"] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--page);
-}
-
 /* The looks, and under them the movements. */
 .choice-of {
   display: grid;
@@ -138,6 +131,11 @@ kbd {
   height: 93px;
 }
 
+/* Away from the others. */
+.rest > .tabs:last-child .danger {
+  margin-left: auto;
+}
+
 .ink {
   width: 28px;
   height: 24px;
@@ -146,7 +144,7 @@ kbd {
 }
 
 .ink[aria-checked="true"] {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -159,7 +157,7 @@ kbd {
 .shade input[type="color"] {
   width: 32px;
   height: 26px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--edge);
   border-radius: 6px;
   padding: 2px;
   background: var(--card);

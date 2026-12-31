@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 
 import { t } from "../texts"
 import { search } from "./search"
@@ -34,6 +34,9 @@ export function Combo<T extends string>({ label, placeholder, choices, picked, o
   const last = found.length - 1 + (more ? 1 : 0)
   const on = (id: T) => picked.some((choice) => choice.id === id)
 
+  // The window may end right under the field.
+  useEffect(() => void (open && list.current?.scrollIntoView({ block: "nearest" })), [open])
+
   const go = (to: number) => {
     setAt(to)
     list.current?.children[to]?.scrollIntoView({ block: "nearest" })
@@ -67,7 +70,7 @@ export function Combo<T extends string>({ label, placeholder, choices, picked, o
   }
 
   const line = (i: number, content: React.ReactNode, selected?: boolean) => (
-    <li key={i} id={`${name}-${i}`} role="option" aria-selected={!!selected} className={i === at ? "at" : ""} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(i)}>
+    <li key={i} id={`${name}-${i}`} role="option" aria-selected={!!selected} className={[i === at && "at", i === found.length && "more"].filter(Boolean).join(" ")} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(i)}>
       <span className="tick" aria-hidden>
         {selected ? "✓" : ""}
       </span>
@@ -82,7 +85,8 @@ export function Combo<T extends string>({ label, placeholder, choices, picked, o
         {picked.map(({ id, name, gone }) => (
           <span key={id} className={gone ? "chip gone" : "chip"}>
             {name}
-            <button type="button" aria-label={t.combo.drop(name)} onClick={(e) => (e.preventDefault(), onToggle(id))}>
+            {/* The field keeps the focus: else the list closes under a press, the page moves, and the press is lost. */}
+            <button type="button" aria-label={t.combo.drop(name)} onMouseDown={(e) => e.preventDefault()} onClick={(e) => (e.preventDefault(), onToggle(id))}>
               ×
             </button>
           </span>

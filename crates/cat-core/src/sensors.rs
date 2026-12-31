@@ -181,6 +181,10 @@ pub trait Sensors: Send + Sync + 'static {
     fn audio_apps(&self) -> Vec<AudioApp>;
     /// None also when the system does not tell.
     fn player(&self) -> Option<Player>;
+    /// False once it has been found out that the system does not tell of the player.
+    fn tells_player(&self) -> bool {
+        true
+    }
     /// Nothing plays: `player` will not be asked for a while.
     fn forget_player(&self);
     fn shows(&self, source: &Source) -> Shows;
@@ -232,8 +236,6 @@ pub trait Sensors: Send + Sync + 'static {
     fn shots_wait(&self) -> bool {
         false
     }
-    /// How loud the cat purrs, 0 to 1; 0 is silence. Called on the main thread.
-    fn purr(&self, level: f32);
     /// From now on it saves them at once.
     fn save_shots_at_once(&self) {}
 }

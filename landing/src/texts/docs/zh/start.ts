@@ -29,12 +29,13 @@ export const start: Group = {
           ],
         },
         "所以由顺序决定谁优先。播放音乐时小猫戴着耳机，帽子就要等一等，因为耳机排得更高，而且也占用头顶。",
+        "一开始，你自己的物品在最上面，接着是由你挑选的物品，再往下是 AirPods、耳机之类，季节物品排在最后。所以你选的雷锋帽在新年时也会一直戴着。任何一件都可以移动。",
         { h2: "你不需要什么", id: "nothing-to-build" },
         {
           list: [
             "不用构建，也不用重启。用任何编辑器保存文件，应用会在一秒内重新读取。",
             "不用安装包，也不用账号。物品会连同它的触发器存成一个 [.kitty 文件](kitty)，可以发给任何人。",
-            "简单的条件完全不用写代码。应用、时间、日期、电池等都有[表单](trigger-form)，它会替你写好 Lua。",
+            "简单的条件完全不用写代码。应用、日期和时间、电池都有[表单](trigger-form)，它会替你写好 Lua。",
           ],
         },
         { h2: "脚本做不到什么", id: "safe" },
@@ -157,7 +158,6 @@ export const start: Group = {
             ["clickThrough", "boolean", "鼠标不会碰到小猫。默认为 `false`"],
             ["autostart", "boolean", "随系统启动。默认为 `true`"],
             ["clipboard", "boolean", "小猫拿着你复制的内容。默认为 `true`"],
-            ["purr", "boolean", "发出呼噜声。默认为 `true`"],
             ["hidden", "boolean", "别人在录屏和共享屏幕中看不到小猫。默认为 `false`"],
             ["audio.ignore", "string[]", "声音不算音乐的应用的 id"],
             ["triggersOff", "string[]", "你关闭的触发器"],

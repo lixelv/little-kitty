@@ -269,6 +269,7 @@ export const things: Group = {
         { h2: "Dibujar", id: "draw" },
         "Las herramientas son un lápiz, una goma, un relleno, un cuentagotas y una que mueve todo el dibujo. Las casillas de los ojos y del teclado están rayadas: lo que dibujes ahí no se verá. Si la pieza se sujeta a la cara, los ojos quedan libres.",
         "Cada cambio se guarda solo, y puedes deshacerlo. En el gato vivo ves el objeto al momento, en negro o en blanco, sentado, tecleando, tumbado o en el aire.",
+        "Si el objeto tiene varias piezas, o un teclado y un dibujo, son pestañas encima del lienzo: así pasas de una a otra. «+ Pieza» añade allí una más.",
         { h2: "Aspectos, movimientos y piezas", id: "more" },
         "Están plegados hasta que los necesites. Todo lo de las páginas [Aspectos](looks), [Animación](animation) y [Piezas](pieces) se puede hacer aquí con el ratón.",
         { h2: "Llevarlo", id: "wear" },
@@ -276,7 +277,7 @@ export const things: Group = {
           list: [
             "«Probárselo» le pone el objeto a tu gato durante 30 segundos, lleve lo que lleve. En los ajustes no cambia nada.",
             "«Llevar siempre» es para objetos sin ocasión.",
-            "«Añadir un activador» es para todos los demás.",
+            "«Añadir un activador» es para todos los demás. A un objeto nuevo le puedes elegir activadores enseguida, incluso antes de dibujarlo.",
             "«Crear un archivo» hace [activadores solo para este objeto](private-triggers).",
           ],
         },

@@ -224,12 +224,15 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fill needs a number from 0 to 1";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("A name for Shortcuts has 1 to {most} characters.")
+}
 pub const PICK_AN_APP: &str = "Pick an app.";
 pub const PICK_A_DAY: &str = "Pick at least one day.";
 pub const NO_SUCH_TIME: &str = "There is no such time.";
 pub const NO_SUCH_DATE: &str = "There is no such date.";
-pub const BATTERY_RANGE: &str = "The battery can be at 1 to 100%.";
-pub const OFFLINE_TOO_LONG: &str = "Too long: a day is the most.";
+pub const BATTERY_RANGE: &str = "The battery can be at 0 to 100%, and the first number is the smaller one.";
+pub const ENDS_BEFORE: &str = "It ends before it begins.";
 
 /// What a form writes into its file. It knows the file by these: a letter that is changed, and those that were written before open as code.
 pub const FORM: Comments = Comments {
@@ -237,12 +240,12 @@ pub const FORM: Comments = Comments {
     monday: "From Monday on.",
     midnight: "Past midnight: the day is the one when it began.",
     dates: "Month and day: 1231 is December 31.",
-    paused: "While it is paused, too.",
+    moments: "Month, day, hours and minutes, and the year first if there is one: 12311830 is December 31, 18:30.",
 };
 pub struct Comments {
     pub above: &'static str,
     pub monday: &'static str,
     pub midnight: &'static str,
     pub dates: &'static str,
-    pub paused: &'static str,
+    pub moments: &'static str,
 }

@@ -29,12 +29,13 @@ export const start: Group = {
           ],
         },
         "C’est donc l’ordre qui décide. Quand la musique joue, le chat porte son casque et le bonnet attend, car le casque est plus haut et prend aussi la tête.",
+        "Au départ, tes propres objets sont en haut, puis viennent ceux que tu choisis toi-même, en dessous les AirPods, le casque et compagnie, et ceux de saison en dernier. La chapka que tu as choisie reste donc sur sa tête au Nouvel An aussi. Tu peux déplacer n’importe lequel.",
         { h2: "Ce dont tu n’as pas besoin", id: "nothing-to-build" },
         {
           list: [
             "Ni compilation ni redémarrage. Enregistre le fichier dans n’importe quel éditeur, et l’app le relit en moins d’une seconde.",
             "Ni paquet ni compte. Un objet et ses déclencheurs s’enregistrent dans un seul [fichier .kitty](kitty), que tu peux envoyer à n’importe qui.",
-            "Pas de code du tout pour les conditions simples. Il y a [un formulaire](trigger-form) pour les apps, les heures, les dates, la batterie et plus encore, et il écrit le Lua pour toi.",
+            "Pas de code du tout pour les conditions simples. Il y a [un formulaire](trigger-form) pour les apps, pour la date et l’heure et pour la batterie, et il écrit le Lua pour toi.",
           ],
         },
         { h2: "Ce qu’un script ne peut pas faire", id: "safe" },
@@ -157,7 +158,6 @@ export const start: Group = {
             ["clickThrough", "boolean", "la souris ne remarque pas le chat. `false` par défaut"],
             ["autostart", "boolean", "démarrer avec le système. `true` par défaut"],
             ["clipboard", "boolean", "le chat tient ce que tu as copié. `true` par défaut"],
-            ["purr", "boolean", "ronronner à voix haute. `true` par défaut"],
             ["hidden", "boolean", "personne d’autre ne voit le chat dans les enregistrements et les partages d’écran. `false` par défaut"],
             ["audio.ignore", "string[]", "ids des apps dont le son n’est pas de la musique"],
             ["triggersOff", "string[]", "tes déclencheurs désactivés"],

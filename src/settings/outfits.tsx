@@ -3,6 +3,7 @@ import { useState } from "react"
 import type { Color, Skin } from "../cat/coats"
 import { asToday, drawnAs, stylesOf, worn, type Active, type Config, type Opened } from "../rules"
 import { t } from "../texts"
+import { Danger } from "./danger"
 import { dropOutfit, isOn, MOST_OUTFITS, NAME_LENGTH, saveOutfit, wearOutfit } from "./edit"
 import { ownThings } from "./own-things"
 import { Preview } from "./preview"
@@ -25,12 +26,12 @@ export function Outfits({ config, active, opened, skinOf, onChange }: { config: 
             <li key={outfit.name}>
               <Preview wear={drawnAs(asToday(outfit.accessories, active, opened), worn(outfit.accessories, active, opened), "both", opened, ownThings())} looks={stylesOf(asToday(outfit.accessories, active, opened))} {...skinOf(outfit.color)} whole />
               <span className="name">{outfit.name}</span>
-              <button disabled={on} onClick={() => onChange(wearOutfit(config, outfit.name))}>
+              <button className={on ? undefined : "primary"} disabled={on} onClick={() => onChange(wearOutfit(config, outfit.name))}>
                 {on ? t.outfits.on : t.outfits.wear}
               </button>
-              <button aria-label={t.outfits.remove(outfit.name)} onClick={() => onChange(dropOutfit(config, outfit.name))}>
+              <Danger sure={t.sure} label={t.outfits.remove(outfit.name)} onGo={() => onChange(dropOutfit(config, outfit.name))}>
                 {t.remove}
-              </button>
+              </Danger>
             </li>
           )
         })}

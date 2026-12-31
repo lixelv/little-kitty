@@ -1,6 +1,9 @@
 import ACCESSORIES from "../accessories.json"
 import { isThing } from "../cat/things"
-import { SEASONS, type AccessoryId, type AccessoryRule, type Config, type Look, type Outfit, type Part, type TriggerId } from "../rules"
+import { type AccessoryId, type AccessoryRule, type Config, type Look, type Outfit, type Part, type TriggerId } from "../rules"
+
+/** Those of the app's things that come by themselves: with a holiday, a season, music and so on. */
+const COMES = new Set((ACCESSORIES as AccessoryRule[]).slice(0, ACCESSORIES.findIndex(({ id }) => id === "none")).flatMap(({ id, when }) => (when.length > 0 ? [id] : [])))
 
 /* What the settings do to config.json. Each gives a new copy. */
 
@@ -20,8 +23,12 @@ const wearAlways = (rules: readonly AccessoryRule[], rule: AccessoryRule): Acces
 export function toggleEvent(rules: readonly AccessoryRule[], id: AccessoryId, event: TriggerId): AccessoryRule[] {
   const rule = rules.find((r) => r.id === id)
   if (!rule || id === "none") return [...rules]
-  if (!rule.when.includes(event) && event === "always") return wearAlways(rules, rule)
-  return rules.map((r) => (r !== rule ? r : r.when.includes(event) ? never(r, event) : { ...r, when: [...r.when, event] }))
+  if (rule.when.includes(event)) return rules.map((r) => (r === rule ? never(r, event) : r))
+  if (event === "always") return choose(rules, homeOf(rule), id)
+  const next = rules.map((r) => (r === rule ? { ...r, when: [...r.when, event] } : r))
+  // Under `none` it would never be worn: whoever wants it on such a day wants it over that.
+  const [at, end] = [rules.indexOf(rule), rules.findIndex((r) => r.id === "none")]
+  return end >= 0 && at > end ? move(next, at, end) : next
 }
 
 /** Where a thing is chosen, if it takes more than one part: a hat with ears is a hat, headphones are for the ears. */
@@ -41,15 +48,25 @@ export function chosen(rules: readonly AccessoryRule[], part: Part): AccessoryId
 /** What it wears there now. */
 export const wornOn = (rules: readonly AccessoryRule[], worn: readonly AccessoryId[], part: Part) => worn.find((id) => rules.find((r) => r.id === id)?.parts.includes(part))
 
+/** What is worn on one of its parts instead of this one, the first in the list. */
+export function winner(rules: readonly AccessoryRule[], worn: readonly AccessoryId[], id: AccessoryId): AccessoryId | undefined {
+  const rule = rules.find((r) => r.id === id)
+  if (!rule || worn.includes(id)) return undefined
+  return above(rules).find((r) => worn.includes(r.id) && shares(rule, r))?.id
+}
+
 /** From now on it always wears this there, or nothing. */
 export function choose(rules: readonly AccessoryRule[], part: Part, id: AccessoryId | null): AccessoryRule[] {
   if (id === null) return rules.map((r) => (r.id !== "none" && r.parts.includes(part) ? never(r, "always") : r))
   const picked = wearAlways(rules, rules.find((r) => r.id === id)!)
   const at = picked.findIndex((r) => r.id === id)
-  // Under `none` nothing is worn: it comes up, over what only a season brings, but not over the holidays and music.
-  const seasonal = (r: AccessoryRule) => shares(picked[at], r) && r.when.length > 0 && r.when.every((event) => (SEASONS as readonly TriggerId[]).includes(event))
-  const to = picked.findIndex((r) => r.id === "none" || seasonal(r))
-  return to >= 0 && at > to ? move(picked, at, to) : picked
+  const end = picked.findIndex((r) => r.id === "none")
+  // What is chosen is over what comes by itself. One of those that do comes up when it is chosen, and so does one under `none`,
+  // where nothing is worn. What the user has put higher themselves stays there.
+  if (end < 0 || (at < end && !COMES.has(id))) return picked
+  const last = picked.findLastIndex((r, i) => i < end && r.id !== id && !COMES.has(r.id))
+  const to = picked.findIndex((r, i) => i > last && (i === end || shares(picked[at], r)))
+  return at > to ? move(picked, at, to) : picked
 }
 
 /** Does the cat wear it whatever happens? What lies under `none` it does not. */
@@ -77,6 +94,9 @@ export function setStyle(rules: readonly AccessoryRule[], id: AccessoryId, look?
     return { ...rest, ...(usual && { style: usual }), ...(Object.keys(own).length > 0 && { styles: own }) }
   })
 }
+
+/** Its place in the list that the app comes with; the user's own things are before them all. */
+export const cameAt = (id: AccessoryId) => ACCESSORIES.findIndex((rule) => rule.id === id)
 
 /** Is its line as it came? Its place in the list does not matter. */
 export function isAsCame(rule: AccessoryRule): boolean {

@@ -6,23 +6,41 @@ compile_error!("only macOS and Windows: another system needs its own Sensors and
 
 mod autostart;
 mod commands;
+#[cfg(all(feature = "e2e", target_os = "macos"))]
+mod e2e;
 #[cfg_attr(windows, path = "windows/follow.rs")]
 mod follow;
+#[cfg(target_os = "macos")]
+mod links;
 mod mcp;
 mod palette;
 #[cfg_attr(windows, path = "windows/panel.rs")]
 mod panel;
-mod purr;
 mod state;
 mod tray;
 mod update;
 
-use cat_core::{Config, ConfigStore, Engine, Lang, ProgressStore, Sensors, ThingStore, own_things, own_triggers, private_triggers, set_lang};
+use cat_core::{Config, ConfigStore, Engine, Lang, ProgressStore, Sensors, SwitchStore, ThingStore, own_things, own_triggers, private_triggers, set_lang};
 use tauri::{DragDropEvent, Manager, RunEvent, WindowEvent};
 
-/// A file that has come before the app was ready.
+/// As in tauri.conf.json, or in tauri.dev.conf.json for LittleKitty-dev, which lives beside the released one and must not touch what is its.
+#[cfg(any(unix, test))]
+const ID: &str = match option_env!("KITTY_ID") {
+    Some(id) => id,
+    None => "com.lixelv.desktop-cat",
+};
+
+/// Files and links that have come before the app was ready.
 #[cfg(target_os = "macos")]
-static EARLY: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+static EARLY: std::sync::Mutex<Vec<tauri::Url>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(target_os = "macos")]
+fn opened(app: &tauri::AppHandle, urls: &[tauri::Url]) {
+    urls.iter().for_each(|url| links::follow(app, url));
+    if let Some(file) = urls.iter().find_map(|url| url.to_file_path().ok()) {
+        state::open_kitty(app, &file);
+    }
+}
 
 /// Started with a file, or once more without one.
 #[cfg(windows)]
@@ -40,7 +58,8 @@ fn main() {
     }
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
-    let builder = builder.plugin(tauri_nspanel::init());
+    // The cat never takes the focus, not at its start either: that is often while the user types already.
+    let builder = builder.plugin(tauri_nspanel::init()).activate_ignoring_other_apps(false);
     // Started once more: the icon by the clock may be hidden or unnoticed. macOS tells of it by `Reopen`.
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| open(app, args)));
@@ -56,6 +75,7 @@ fn main() {
             commands::save_thing,
             commands::delete_thing,
             commands::try_on,
+            commands::end_trial,
             commands::kept,
             commands::export_thing,
             commands::opened_kitty,
@@ -70,6 +90,10 @@ fn main() {
             commands::save_private,
             commands::restore_private,
             commands::known_apps,
+            commands::open_shortcuts,
+            commands::copy_link,
+            #[cfg(all(feature = "e2e", target_os = "macos"))]
+            e2e::e2e_answer,
             commands::request_input,
             commands::request_bluetooth,
             commands::instant_shots,
@@ -83,7 +107,6 @@ fn main() {
             commands::open_all,
             commands::grab,
             commands::give,
-            commands::purr,
             commands::open_palette,
             commands::palette_look,
             commands::show_palette,
@@ -97,6 +120,9 @@ fn main() {
                 && window.label() == panel::LABEL
             {
                 state::keep_dropped(window.app_handle(), paths);
+            }
+            if matches!(event, WindowEvent::Destroyed) && window.label() == tray::SETTINGS {
+                commands::settings_closed(window.app_handle());
             }
         })
         .setup(|app| {
@@ -122,7 +148,8 @@ fn main() {
                 move |outcome| state::answer(&handle, outcome),
             );
             let things = ThingStore::new(own_things(folder.join("things")));
-            app.manage(state::Core::new(system, config, ProgressStore::open(folder.join("progress.json")), engine, triggers, privates, things));
+            let stores = (config, ProgressStore::open(folder.join("progress.json")), SwitchStore::open(folder.join("switches.json")));
+            app.manage(state::Core::new(system, stores, engine, triggers, privates, things));
             app.manage(palette::Palette::default());
             palette::clean(app.handle());
             let place = folder.join("window.json");
@@ -137,6 +164,8 @@ fn main() {
             state::watch(app.handle().clone());
             state::watch_shots(app.handle().clone());
             update::watch(app.handle().clone());
+            #[cfg(all(feature = "e2e", target_os = "macos"))]
+            e2e::listen(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -145,7 +174,8 @@ fn main() {
     #[cfg(target_os = "macos")]
     let app = {
         let mut app = app;
-        app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+        // The tests start one after another, and none may come to the front.
+        app.set_activation_policy(if cfg!(feature = "e2e") { tauri::ActivationPolicy::Prohibited } else { tauri::ActivationPolicy::Accessory });
         app
     };
     app.run(|app, event| match event {
@@ -155,20 +185,18 @@ fn main() {
         RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
-            if let Some(file) = urls.iter().find_map(|url| url.to_file_path().ok()) {
-                // Started by the file itself, it is told of it before there is anything to show it with.
-                if app.try_state::<state::Core>().is_some() {
-                    state::open_kitty(app, &file);
-                } else {
-                    *state::lock(&EARLY) = Some(file);
-                }
+            // Started by the file or the link itself, it is told of it before there is anything to answer with.
+            if app.try_state::<state::Core>().is_some() {
+                opened(app, &urls);
+            } else {
+                state::lock(&EARLY).extend(urls);
             }
         }
         #[cfg(target_os = "macos")]
         RunEvent::Ready => {
-            if let Some(file) = state::lock(&EARLY).take() {
-                state::open_kitty(app, &file);
-            }
+            links::take();
+            let early = std::mem::take(&mut *state::lock(&EARLY));
+            opened(app, &early);
         }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => tray::open_settings(app),

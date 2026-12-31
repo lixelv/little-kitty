@@ -1,6 +1,7 @@
 //! The forms: each writes a script, and reads back only what it wrote itself.
 use serde::{Deserialize, Serialize};
 
+use super::lua::{SWITCH, is_switch};
 use crate::say;
 use crate::texts::en::Comments;
 use crate::texts::{de, en, es, fr, ja, ko, ru, zh};
@@ -9,62 +10,72 @@ use crate::texts::{de, en, es, fr, ja, ko, ru, zh};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Template {
-    /// `app` is its id, `title` only for the form.
-    AppOpen {
-        app: String,
-        title: String,
-    },
-    AppClosed {
-        app: String,
-        title: String,
-    },
-    AppFront {
-        app: String,
-        title: String,
-    },
+    /// Any of them is open.
+    AppOpen { apps: Vec<Chosen> },
+    /// Any of them is in front.
+    AppFront { apps: Vec<Chosen> },
     /// Minutes since midnight. `from` belongs to one of the `days`, from Monday, 1, and the end may be on the next.
-    Time {
-        from: u32,
-        to: u32,
-        days: Vec<u32>,
-    },
-    /// Every year, both ends are in.
-    Dates {
-        from: Day,
-        to: Day,
-    },
-    /// Not more than so many percent.
-    Battery {
-        below: u32,
-        charging: Option<bool>,
-    },
-    Locked,
-    Offline {
-        seconds: u32,
-    },
-    Media {
-        video: bool,
-        fullscreen: bool,
-    },
-    Drive,
+    Time { from: u32, to: u32, days: Vec<u32> },
+    /// Both ends are in. Without years, every year.
+    Dates { from: Moment, to: Moment },
+    /// Percent, both ends are in.
+    Battery { from: u32, to: u32, charging: Option<bool> },
+    /// Links turn it on and off, from Shortcuts above all. The key stays when the trigger gets another name, so that they still find it.
+    Shortcut { key: String },
+}
+
+/// The name is only for the form.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Chosen {
+    pub id: String,
+    pub name: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Day {
+#[serde(deny_unknown_fields)]
+pub struct Moment {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub year: Option<u32>,
     pub month: u32,
     pub day: u32,
+    /// Minutes since midnight.
+    pub time: u32,
 }
+
+const DAY: u32 = 24 * 60;
+
+impl Moment {
+    fn is_there(&self) -> bool {
+        let leap = self.year.is_none_or(|year| year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+        let days = match self.month {
+            2 if leap => 29,
+            2 => 28,
+            4 | 6 | 9 | 11 => 30,
+            1..=12 => 31,
+            _ => 0,
+        };
+        (1..=days).contains(&self.day) && self.time < DAY && self.year.is_none_or(|year| (2000..10_000).contains(&year))
+    }
+
+    /// As one number, so that a later one is larger.
+    fn number(&self) -> u64 {
+        [self.month, self.day, self.time / 60, self.time % 60].iter().fold(self.year.unwrap_or(0).into(), |number, part| number * 100 + u64::from(*part))
+    }
+}
+
+/// What stands above the trigger, and what is in it.
+type Body = (String, String);
 
 impl Template {
     fn check(&self) -> Result<(), String> {
-        let is_day = |day: &Day| (1..=12).contains(&day.month) && (1..=31).contains(&day.day);
         match self {
-            Template::AppOpen { app, .. } | Template::AppClosed { app, .. } | Template::AppFront { app, .. } if app.trim().is_empty() => Err(say!(PICK_AN_APP)),
+            Template::AppOpen { apps } | Template::AppFront { apps } if apps.is_empty() || apps.iter().any(|app| app.id.trim().is_empty()) => Err(say!(PICK_AN_APP)),
             Template::Time { days, .. } if days.is_empty() => Err(say!(PICK_A_DAY)),
-            Template::Time { from, to, days } if *from >= 24 * 60 || *to >= 24 * 60 || days.iter().any(|day| !(1..=7).contains(day)) => Err(say!(NO_SUCH_TIME)),
-            Template::Dates { from, to } if !is_day(from) || !is_day(to) => Err(say!(NO_SUCH_DATE)),
-            Template::Battery { below, .. } if !(1..=100).contains(below) => Err(say!(BATTERY_RANGE)),
-            Template::Offline { seconds } if *seconds > 24 * 60 * 60 => Err(say!(OFFLINE_TOO_LONG)),
+            Template::Time { from, to, days } if *from >= DAY || *to >= DAY || days.iter().any(|day| !(1..=7).contains(day)) => Err(say!(NO_SUCH_TIME)),
+            Template::Dates { from, to } if !from.is_there() || !to.is_there() || from.year.is_some() != to.year.is_some() => Err(say!(NO_SUCH_DATE)),
+            Template::Dates { from, to } if from.year.is_some() && from.number() > to.number() => Err(say!(ENDS_BEFORE)),
+            Template::Battery { from, to, .. } if from > to || *to > 100 => Err(say!(BATTERY_RANGE)),
+            Template::Shortcut { key } if key.trim() != key || !is_switch(key) => return Err(say!(switch_name(SWITCH))),
             _ => Ok(()),
         }
         .map_err(str::to_owned)
@@ -73,25 +84,14 @@ impl Template {
     /// The whole file.
     pub fn lua(&self, name: &str) -> Result<String, String> {
         self.check()?;
-        self.written(name, &say!(FORM))
+        let comments = say!(FORM);
+        written(self, self.body(&comments), name, &comments)
     }
 
-    fn written(&self, name: &str, comments: &Comments) -> Result<String, String> {
-        let name = quoted(name.trim());
-        let form = serde_json::to_string(self).map_err(|error| error.to_string())?;
-        let (before, body) = self.body(comments);
-        let before = if before.is_empty() { before } else { format!("{before}\n") };
-        let body: Vec<String> = body.lines().map(|line| if line.is_empty() { String::new() } else { format!("  {line}") }).collect();
-        Ok(format!("-- {}\n-- {form}\n{before}\ntrigger({name}, function()\n{}\nend)\n", comments.above, body.join("\n")))
-    }
-
-    /// What stands above the trigger, and what is in it.
-    fn body(&self, comments: &Comments) -> (String, String) {
-        let simple = |body: &str| (String::new(), body.to_owned());
+    fn body(&self, comments: &Comments) -> Body {
         match self {
-            Template::AppOpen { app, .. } => simple(&format!("return system.apps.running({})", quoted(app))),
-            Template::AppClosed { app, .. } => simple(&format!("return not system.apps.running({})", quoted(app))),
-            Template::AppFront { app, .. } => simple(&format!("return system.apps.front == {}", quoted(app))),
+            Template::AppOpen { apps } => any_app(apps, |app| format!("system.apps.running({app})")),
+            Template::AppFront { apps } => any_app(apps, |app| format!("system.apps.front == {app}")),
             Template::Time { from, to, days } => {
                 let days: Vec<&str> = (1..=7).map(|day| if days.contains(&day) { "true" } else { "false" }).collect();
                 let (from, to) = (format!("{} * 60 + {}", from / 60, from % 60), format!("{} * 60 + {}", to / 60, to % 60));
@@ -103,33 +103,90 @@ impl Template {
                     ),
                 )
             }
-            Template::Dates { from, to } => (
+            Template::Dates { from, to } => {
+                let above = format!("-- {}\nlocal from, to = {}, {}", comments.moments, from.number(), to.number());
+                let day = if from.year.is_some() { "(clock.year * 100 + clock.month) * 100 + clock.day" } else { "clock.month * 100 + clock.day" };
+                let over = if from.number() <= to.number() { "return now >= from and now <= to" } else { "return now >= from or now <= to" };
+                (above, format!("local clock = system.clock\nlocal today = {day}\nlocal now = (today * 100 + clock.hour) * 100 + clock.minute\n{over}"))
+            }
+            Template::Battery { from, to, charging } => simple(&format!(
+                "local battery = system.battery\nif not battery then\n  return false\nend\nlocal level = math.floor(battery.level * 100 + 0.5)\nreturn level >= {from} and level <= {to}{}",
+                and_charging(*charging)
+            )),
+            Template::Shortcut { key } => simple(&format!("return system.shortcuts.on({})", quoted(key))),
+        }
+    }
+}
+
+fn simple(body: &str) -> Body {
+    (String::new(), body.to_owned())
+}
+
+fn and_charging(charging: Option<bool>) -> &'static str {
+    match charging {
+        None => "",
+        Some(true) => " and battery.charging",
+        Some(false) => " and not battery.charging",
+    }
+}
+
+fn any_app(apps: &[Chosen], is: impl Fn(&str) -> String) -> Body {
+    if let [app] = apps {
+        return simple(&format!("return {}", is(&quoted(&app.id))));
+    }
+    let ids: Vec<String> = apps.iter().map(|app| quoted(&app.id)).collect();
+    (format!("local apps = {{ {} }}", ids.join(", ")), format!("for _, app in ipairs(apps) do\n  if {} then\n    return true\n  end\nend\nreturn false", is("app")))
+}
+
+fn written(form: &impl Serialize, (before, body): Body, name: &str, comments: &Comments) -> Result<String, String> {
+    let name = quoted(name.trim());
+    let form = serde_json::to_string(form).map_err(|error| error.to_string())?;
+    let before = if before.is_empty() { before } else { format!("{before}\n") };
+    let body: Vec<String> = body.lines().map(|line| if line.is_empty() { String::new() } else { format!("  {line}") }).collect();
+    Ok(format!("-- {}\n-- {form}\n{before}\ntrigger({name}, function()\n{}\nend)\n", comments.above, body.join("\n")))
+}
+
+/// What the forms wrote before 0.7.1 and the ones of today can still say.
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+enum Old {
+    AppOpen { app: String, title: String },
+    AppFront { app: String, title: String },
+    Dates { from: YearDay, to: YearDay },
+    Battery { below: u32, charging: Option<bool> },
+}
+
+#[derive(Serialize, Deserialize)]
+struct YearDay {
+    month: u32,
+    day: u32,
+}
+
+impl Old {
+    fn body(&self, comments: &Comments) -> Body {
+        match self {
+            Old::AppOpen { app, .. } => simple(&format!("return system.apps.running({})", quoted(app))),
+            Old::AppFront { app, .. } => simple(&format!("return system.apps.front == {}", quoted(app))),
+            Old::Dates { from, to } => (
                 format!("-- {}\nlocal from, to = {}, {}", comments.dates, from.month * 100 + from.day, to.month * 100 + to.day),
                 "local today = system.clock.month * 100 + system.clock.day\nif from <= to then\n  return today >= from and today <= to\nend\nreturn today >= from or today <= to"
                     .to_owned(),
             ),
-            Template::Battery { below, charging } => {
-                let charging = match charging {
-                    None => "",
-                    Some(true) => " and battery.charging",
-                    Some(false) => " and not battery.charging",
-                };
-                simple(&format!("local battery = system.battery\nif not battery then\n  return false\nend\nreturn math.floor(battery.level * 100 + 0.5) <= {below}{charging}"))
-            }
-            Template::Locked => simple("return system.screen.locked"),
-            Template::Offline { seconds } => (
-                "local since".to_owned(),
-                format!(
-                    "if system.network.online then\n  since = nil\n  return false\nend\nlocal now = system.clock.uptime\nsince = since or now\nreturn now - since >= {seconds}"
-                ),
-            ),
-            Template::Media { video: false, .. } => simple("return system.media.playback == \"playing\" and system.media.medium == \"sound\""),
-            Template::Media { video: true, fullscreen } => simple(&format!(
-                "-- {}\nreturn system.media.playback ~= \"none\" and system.media.medium == \"video\"{}",
-                comments.paused,
-                if *fullscreen { " and system.media.fullscreen" } else { "" }
+            Old::Battery { below, charging } => simple(&format!(
+                "local battery = system.battery\nif not battery then\n  return false\nend\nreturn math.floor(battery.level * 100 + 0.5) <= {below}{}",
+                and_charging(*charging)
             )),
-            Template::Drive => simple("return system.drive.present"),
+        }
+    }
+
+    fn today(self) -> Template {
+        let one = |id, name| vec![Chosen { id, name }];
+        let moment = |YearDay { month, day }, time| Moment { year: None, month, day, time };
+        match self {
+            Old::AppOpen { app, title } => Template::AppOpen { apps: one(app, title) },
+            Old::AppFront { app, title } => Template::AppFront { apps: one(app, title) },
+            Old::Dates { from, to } => Template::Dates { from: moment(from, 0), to: moment(to, DAY - 1) },
+            Old::Battery { below, charging } => Template::Battery { from: 0, to: below, charging },
         }
     }
 }
@@ -137,13 +194,18 @@ impl Template {
 /// A form knows its file in any language.
 const FORMS: [Comments; 8] = [en::FORM, ru::FORM, de::FORM, es::FORM, fr::FORM, ja::FORM, zh::FORM, ko::FORM];
 
-/// Only if the form would write the very same file, in one of the languages.
+/// Only if the form would write the very same file, in one of the languages, or has written it before.
 pub fn template_of(text: &str) -> Option<(String, Template)> {
     let comments = FORMS.into_iter().find(|comments| text.lines().next().and_then(|line| line.strip_prefix("-- ")) == Some(comments.above))?;
-    let template: Template = serde_json::from_str(text.lines().nth(1)?.strip_prefix("-- ")?).ok()?;
-    template.check().ok()?;
+    let form = text.lines().nth(1)?.strip_prefix("-- ")?;
     let name = unquoted(text.lines().find_map(|line| line.strip_prefix("trigger("))?.strip_suffix(", function()")?)?;
-    (template.written(&name, &comments).ok()? == text).then_some((name, template))
+    let template = if let Ok(template) = serde_json::from_str::<Template>(form) {
+        (template.check().is_ok() && written(&template, template.body(&comments), &name, &comments).ok()? == text).then_some(template)
+    } else {
+        let old: Old = serde_json::from_str(form).ok()?;
+        (written(&old, old.body(&comments), &name, &comments).ok()? == text).then(|| old.today()).filter(|template| template.check().is_ok())
+    };
+    Some((name, template?))
 }
 
 /// As Lua writes text.
@@ -180,7 +242,7 @@ fn unquoted(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Apps, Battery, Clock, Facts, Media, Medium, Playback, RunningApp, Script};
+    use crate::{Apps, Battery, Clock, Facts, RunningApp, Script};
 
     fn is_on(template: &Template, facts: &Facts, clock: Clock) -> bool {
         Script::load(&template.lua("Trial").unwrap(), facts, &clock).unwrap().see(facts, &clock).unwrap()
@@ -194,22 +256,26 @@ mod tests {
         id.to_owned()
     }
 
+    fn chosen(ids: &[&str]) -> Vec<Chosen> {
+        ids.iter().map(|id| Chosen { id: app(id), name: "A name \"in quotes\"\n\\ and a line".to_owned() }).collect()
+    }
+
+    fn moment(month: u32, day: u32, time: u32) -> Moment {
+        Moment { year: None, month, day, time }
+    }
+
     #[test]
     fn a_form_reads_only_what_it_wrote() {
-        let title = || "A name \"in quotes\"\n\\ and a line".to_owned();
         let all = [
-            Template::AppOpen { app: app("com.spotify.client"), title: title() },
-            Template::AppClosed { app: app("a\"b"), title: title() },
-            Template::AppFront { app: app("spotify.exe"), title: title() },
+            Template::AppOpen { apps: chosen(&["com.spotify.client"]) },
+            Template::AppOpen { apps: chosen(&["com.spotify.client", "a\"b"]) },
+            Template::AppFront { apps: chosen(&["spotify.exe", "x"]) },
             Template::Time { from: 0, to: 1439, days: vec![1, 7] },
-            Template::Dates { from: Day { month: 12, day: 1 }, to: Day { month: 1, day: 10 } },
-            Template::Battery { below: 20, charging: None },
-            Template::Battery { below: 100, charging: Some(false) },
-            Template::Locked,
-            Template::Offline { seconds: 60 },
-            Template::Media { video: false, fullscreen: false },
-            Template::Media { video: true, fullscreen: true },
-            Template::Drive,
+            Template::Dates { from: moment(12, 1, 0), to: moment(1, 10, 1439) },
+            Template::Dates { from: Moment { year: Some(2027), ..moment(1, 1, 60) }, to: Moment { year: Some(2027), ..moment(1, 2, 0) } },
+            Template::Battery { from: 0, to: 20, charging: None },
+            Template::Battery { from: 40, to: 100, charging: Some(false) },
+            Template::Shortcut { key: app("a1b2 \"c\"") },
         ];
         for template in all {
             for name in ["Simply", "With \"quotes\", function()", "Two\nlines\\n", "\") error(\"x"] {
@@ -225,15 +291,9 @@ mod tests {
     /// The files of 0.6.0 to 0.6.2 were all written in Russian, and the language can be changed at any time.
     #[test]
     fn a_form_reads_what_it_wrote_in_another_language() {
-        let all = [
-            Template::Time { from: 540, to: 1080, days: vec![1, 2] },
-            Template::Dates { from: Day { month: 12, day: 1 }, to: Day { month: 1, day: 10 } },
-            Template::Media { video: true, fullscreen: true },
-            Template::Drive,
-        ];
-        for template in all {
+        for template in [Template::Time { from: 540, to: 1080, days: vec![1, 2] }, Template::Dates { from: moment(12, 1, 0), to: moment(1, 10, 0) }] {
             for comments in FORMS {
-                let text = template.written("Name", &comments).unwrap();
+                let text = written(&template, template.body(&comments), "Name", &comments).unwrap();
                 assert!(text.starts_with(&format!("-- {}\n-- {{", comments.above)));
                 assert_eq!(template_of(&text), Some(("Name".to_owned(), template.clone())), "{text}");
             }
@@ -241,14 +301,43 @@ mod tests {
     }
 
     #[test]
-    fn apps_are_open_closed_and_in_front() {
+    fn a_form_reads_what_it_wrote_before_and_can_still_say() {
+        let old = [
+            r#"{"kind":"app-open","app":"com.a","title":"A"}"#,
+            r#"{"kind":"app-front","app":"com.a","title":"A"}"#,
+            r#"{"kind":"dates","from":{"month":12,"day":1},"to":{"month":1,"day":10}}"#,
+            r#"{"kind":"battery","below":20,"charging":false}"#,
+        ];
+        let one = || vec![Chosen { id: app("com.a"), name: app("A") }];
+        let new = [
+            Template::AppOpen { apps: one() },
+            Template::AppFront { apps: one() },
+            Template::Dates { from: moment(12, 1, 0), to: moment(1, 10, 1439) },
+            Template::Battery { from: 0, to: 20, charging: Some(false) },
+        ];
+        for (old, new) in old.into_iter().zip(new) {
+            for comments in FORMS {
+                let form: Old = serde_json::from_str(old).unwrap();
+                let text = written(&form, form.body(&comments), "Name", &comments).unwrap();
+                assert_eq!(text.lines().nth(1), Some(format!("-- {old}").as_str()));
+                assert_eq!(template_of(&text), Some(("Name".to_owned(), new.clone())));
+                assert_eq!(template_of(&text.replacen("return", "return ", 1)), None);
+            }
+        }
+        // This one is code from now on.
+        let closed =
+            format!("-- {}\n-- {}\n\ntrigger(\"x\", function()\n  return not system.apps.running(\"a\")\nend)\n", en::FORM.above, r#"{"kind":"app-closed","app":"a","title":"A"}"#);
+        assert_eq!(template_of(&closed), None);
+    }
+
+    #[test]
+    fn any_of_the_apps_is_enough() {
         let facts = Facts { apps: Apps { running: vec![RunningApp { id: app("com.a"), name: app("A") }], front: Some(app("com.a")) }, ..Facts::default() };
-        let (yes, no) = (|| (app("com.a"), app("A")), || (app("com.b"), app("B")));
-        let ask = |make: fn((String, String)) -> Template, what| is_on(&make(what), &facts, Clock::default());
-        let open = |(app, title)| Template::AppOpen { app, title };
-        let closed = |(app, title)| Template::AppClosed { app, title };
-        let front = |(app, title)| Template::AppFront { app, title };
-        assert!(ask(open, yes()) && !ask(open, no()) && !ask(closed, yes()) && ask(closed, no()) && ask(front, yes()) && !ask(front, no()));
+        for (ids, on) in [(&["com.a"][..], true), (&["com.b"], false), (&["com.b", "com.a"], true), (&["com.b", "com.c"], false)] {
+            for template in [Template::AppOpen { apps: chosen(ids) }, Template::AppFront { apps: chosen(ids) }] {
+                assert_eq!(is_on(&template, &facts, Clock::default()), on, "{template:?}");
+            }
+        }
     }
 
     #[test]
@@ -264,50 +353,59 @@ mod tests {
     }
 
     #[test]
-    fn dates_go_over_new_year() {
-        let on = |from: (u32, u32), to: (u32, u32), (month, day): (u32, u32)| {
-            let day_of = |(month, day)| Day { month, day };
-            is_on(&Template::Dates { from: day_of(from), to: day_of(to) }, &Facts::default(), Clock { month, day, ..Clock::default() })
+    fn dates_go_over_new_year_and_have_a_time() {
+        let on = |from: Moment, to: Moment, (month, day, hour): (u32, u32, u32)| {
+            is_on(&Template::Dates { from, to }, &Facts::default(), Clock { year: 2026, month, day, hour, ..Clock::default() })
         };
-        assert!(on((12, 1), (1, 10), (12, 31)) && on((12, 1), (1, 10), (1, 10)) && !on((12, 1), (1, 10), (1, 11)));
-        assert!(on((3, 8), (3, 8), (3, 8)) && !on((3, 8), (3, 8), (3, 9)));
+        let winter = |date| on(moment(12, 31, 18 * 60), moment(1, 10, 6 * 60), date);
+        assert!(winter((12, 31, 18)) && winter((1, 1, 0)) && winter((1, 10, 5)));
+        assert!(!winter((12, 31, 17)) && !winter((1, 10, 7)) && !winter((7, 1, 12)));
+        let day = |date| on(moment(3, 8, 0), moment(3, 8, 1439), date);
+        assert!(day((3, 8, 0)) && day((3, 8, 23)) && !day((3, 9, 0)));
+        // Once, and not every year.
+        let of = |year, moment| Moment { year: Some(year), ..moment };
+        let once = |year| on(of(year, moment(3, 1, 0)), of(year, moment(5, 1, 0)), (4, 1, 0));
+        assert!(once(2026) && !once(2027) && !once(2025));
+        assert!(on(of(2025, moment(12, 1, 0)), of(2026, moment(2, 1, 0)), (1, 5, 0)));
     }
 
     #[test]
-    fn the_battery_the_lock_the_stick_and_what_plays() {
+    fn the_battery_is_between_two_levels() {
         let battery = |level, charging| Facts { battery: Some(Battery { level, charging }), ..Facts::default() };
         let on = |template: &Template, facts: &Facts| is_on(template, facts, Clock::default());
-        let low = Template::Battery { below: 7, charging: Some(false) };
-        assert!(on(&low, &battery(0.07, false)) && !on(&low, &battery(0.08, false)) && !on(&low, &battery(0.05, true)) && !on(&low, &Facts::default()));
-        assert!(on(&Template::Locked, &Facts { locked: Some(true), ..Facts::default() }) && !on(&Template::Locked, &Facts::default()));
-        assert!(on(&Template::Drive, &Facts { drive: true, ..Facts::default() }) && !on(&Template::Drive, &Facts::default()));
-        let plays = |playback, medium, fullscreen| Facts { media: Media { playback, medium, fullscreen }, ..Facts::default() };
-        let (sound, video, film) =
-            (Template::Media { video: false, fullscreen: false }, Template::Media { video: true, fullscreen: false }, Template::Media { video: true, fullscreen: true });
-        assert!(on(&sound, &plays(Playback::Playing, Medium::Sound, false)) && !on(&sound, &plays(Playback::Paused, Medium::Sound, false)));
-        assert!(on(&video, &plays(Playback::Paused, Medium::Video, false)) && !on(&video, &plays(Playback::Playing, Medium::Sound, false)));
-        assert!(on(&film, &plays(Playback::Playing, Medium::Video, true)) && !on(&film, &plays(Playback::Playing, Medium::Video, false)));
+        let low = Template::Battery { from: 3, to: 7, charging: Some(false) };
+        assert!(on(&low, &battery(0.07, false)) && on(&low, &battery(0.03, false)));
+        assert!(!on(&low, &battery(0.08, false)) && !on(&low, &battery(0.02, false)) && !on(&low, &battery(0.05, true)) && !on(&low, &Facts::default()));
     }
 
     #[test]
-    fn without_a_network_for_so_long() {
-        let text = Template::Offline { seconds: 60 }.lua("No network").unwrap();
-        let facts = |online| Facts { online, ..Facts::default() };
-        let mut script = Script::load(&text, &facts(true), &Clock::default()).unwrap();
-        let mut on = |online, uptime| script.see(&facts(online), &Clock { uptime, ..Clock::default() }).unwrap();
-        assert!(!on(true, 0.) && !on(false, 10.) && !on(false, 69.) && on(false, 70.) && !on(true, 71.) && !on(false, 72.));
+    fn shortcuts_switch_only_their_own() {
+        let facts = Facts { switched: [app("a")].into(), ..Facts::default() };
+        assert!(is_on(&Template::Shortcut { key: app("a") }, &facts, Clock::default()));
+        assert!(!is_on(&Template::Shortcut { key: app("b") }, &facts, Clock::default()));
     }
 
     #[test]
     fn a_form_that_makes_no_sense_writes_nothing() {
+        let of = |year, moment| Moment { year, ..moment };
         for template in [
-            Template::AppOpen { app: app(" "), title: app("") },
+            Template::AppOpen { apps: vec![] },
+            Template::AppFront { apps: chosen(&["a", " "]) },
             Template::Time { from: 0, to: 0, days: vec![] },
             Template::Time { from: 1440, to: 0, days: vec![1] },
-            Template::Dates { from: Day { month: 13, day: 1 }, to: Day { month: 1, day: 1 } },
-            Template::Battery { below: 0, charging: None },
+            Template::Dates { from: moment(13, 1, 0), to: moment(1, 1, 0) },
+            Template::Dates { from: moment(2, 30, 0), to: moment(3, 1, 0) },
+            Template::Dates { from: of(Some(2027), moment(2, 29, 0)), to: of(Some(2027), moment(3, 1, 0)) },
+            Template::Dates { from: of(Some(2027), moment(2, 1, 0)), to: of(None, moment(3, 1, 0)) },
+            Template::Dates { from: of(Some(2027), moment(3, 1, 0)), to: of(Some(2027), moment(2, 1, 0)) },
+            Template::Battery { from: 30, to: 20, charging: None },
+            Template::Battery { from: 0, to: 101, charging: None },
+            Template::Shortcut { key: app("") },
+            Template::Shortcut { key: app(" a") },
+            Template::Shortcut { key: "a".repeat(61) },
         ] {
-            assert!(template.lua("x").is_err());
+            assert!(template.lua("x").is_err(), "{template:?}");
         }
+        assert!(Template::Dates { from: moment(2, 29, 0), to: moment(2, 29, 5) }.lua("x").is_ok());
     }
 }

@@ -33,7 +33,13 @@ tauri_panel! {
 
 /// `place` is the top left corner, in points.
 pub fn open(app: &AppHandle, place: (f64, f64)) -> tauri::Result<()> {
-    build(app, LABEL, "cat.html", size(&app.state::<Core>().config()), place)?.show();
+    let panel = build(app, LABEL, "cat.html", size(&app.state::<Core>().config()), place)?;
+    // The tests start many cats, and nobody wants them all on the screen.
+    if cfg!(feature = "e2e") {
+        panel.hide()
+    } else {
+        panel.show()
+    }
     Ok(())
 }
 
@@ -59,6 +65,7 @@ fn build(app: &AppHandle, label: &str, page: &str, size: (f64, f64), place: (f64
                 .skip_taskbar(true)
                 .accept_first_mouse(true)
                 .content_protected(hidden)
+                .visible(!cfg!(feature = "e2e"))
                 // It moves while another app is in front.
                 .background_throttling(BackgroundThrottlingPolicy::Disabled)
         })
@@ -75,7 +82,9 @@ pub fn show_at(app: &AppHandle, label: &str, size: (f64, f64), place: (f64, f64)
     if let (Some(window), Ok(panel)) = (app.get_webview_window(label), app.get_webview_panel(label)) {
         let _ = window.set_size(LogicalSize::new(size.0, size.1));
         let _ = window.set_position(LogicalPosition::new(place.0, place.1));
-        panel.show();
+        if !cfg!(feature = "e2e") {
+            panel.show();
+        }
     }
 }
 

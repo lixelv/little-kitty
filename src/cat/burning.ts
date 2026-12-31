@@ -1,5 +1,7 @@
 import type { FireKind } from "../rules"
 import { createCrystals } from "./crystals"
+import { createDisco } from "./disco"
+import { createFireworks } from "./fireworks"
 import { createFlame } from "./flame"
 import { createMatrix } from "./matrix"
 import { createStorm } from "./storm"
@@ -7,7 +9,7 @@ import type { Cells } from "./grid"
 import { createSnow } from "./snow"
 
 /*
- * What happens to a cat that types fast: it burns red or blue, or snow falls on it, or it turns to ice, or there is a storm, or code.
+ * What happens to a cat that types fast: it burns red or blue, or snow falls on it, or it turns to ice, or there is a storm, or code, or fireworks, or a disco.
  * Each way is an effect of its own, in a file of its own, and finds everything it needs in the cat's picture.
  */
 
@@ -46,6 +48,10 @@ function begin(kind: FireKind, light: boolean): Effect {
       return createStorm(light)
     case "matrix":
       return createMatrix(light)
+    case "fireworks":
+      return createFireworks(light)
+    case "disco":
+      return createDisco(light)
     default:
       return createFlame(kind, light)
   }
@@ -64,6 +70,8 @@ export const ACTIVE: Record<FireKind, readonly [color: string, other: string]> =
   ice: ["#cce6ff", "#3291ff"],
   storm: ["#a64dff", "#d9a6ff"],
   matrix: ["#62c073", "#1d5c2e"],
+  fireworks: ["#f5d90a", "#b35c00"],
+  disco: ["#ff4d6d", "#ffc2cd"],
 }
 const ALIKE = 130
 const apart = (a: string, b: string) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)))

@@ -54,7 +54,7 @@ pub fn objects(selector: AudioObjectPropertySelector) -> Vec<AudioObjectID> {
     ids
 }
 
-/// The apps with sound open, without this one: its purring is no music. One that quits while it is being asked is left out.
+/// The apps with sound open, without this one. One that quits while it is being asked is left out.
 pub fn apps() -> Vec<AudioApp> {
     objects(kAudioHardwarePropertyProcessObjectList)
         .into_iter()

@@ -1,5 +1,6 @@
 //! One trigger, or all those that belong to one thing: a Lua file with a state of its own, that can neither reach anything outside nor hold anybody up.
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -26,6 +27,9 @@ const MOST_ORDERS: usize = 64;
 const LINES: usize = 20;
 const LINE: usize = 200;
 const NAME: usize = 60;
+/// Of a switch for Shortcuts, and how many one trigger may ask for.
+pub(super) const SWITCH: usize = 60;
+const MOST_SWITCHES: usize = 20;
 /// What errors call the file.
 const CHUNK: &str = "line";
 
@@ -76,6 +80,8 @@ struct Shared {
     after: Vec<(f64, Function)>,
     orders: Vec<Order>,
     said: Vec<String>,
+    /// The switches that were asked for since the last look here.
+    asked: BTreeSet<String>,
 }
 
 type Ours = Rc<RefCell<Shared>>;
@@ -87,6 +93,8 @@ pub struct Script {
     triggers: Vec<(String, Function)>,
     /// Which of them were on the last time.
     on: Vec<bool>,
+    /// The switches that each of them has asked for so far.
+    switches: Vec<BTreeSet<String>>,
     started: Rc<Cell<Instant>>,
     steps: Rc<Cell<u32>>,
 }
@@ -143,7 +151,7 @@ impl Script {
         if whose.is_none() && triggers.is_empty() {
             return Err(say!(NO_TRIGGER).to_owned());
         }
-        Ok(Script { lua, shared, on: vec![false; triggers.len()], triggers, started, steps })
+        Ok(Script { lua, shared, on: vec![false; triggers.len()], switches: vec![BTreeSet::new(); triggers.len()], triggers, started, steps })
     }
 
     /// Of the first one: only a thing's file can have more.
@@ -154,6 +162,11 @@ impl Script {
     /// All there are, and which were on the last time.
     pub fn triggers(&self) -> impl Iterator<Item = (&str, bool)> {
         self.triggers.iter().zip(&self.on).map(|((name, _), on)| (name.as_str(), *on))
+    }
+
+    /// The switches for links that the triggers have asked for.
+    pub fn switches(&self) -> impl Iterator<Item = &String> {
+        self.switches.iter().flatten()
     }
 
     /// Runs what waited for this and asks the script whether it is on: any of its triggers.
@@ -181,11 +194,15 @@ impl Script {
             self.call::<Value>(&run, None)?;
         }
         for i in 0..self.triggers.len() {
+            self.shared.borrow_mut().asked.clear();
             self.on[i] = match self.call(&self.triggers[i].1, None)? {
                 Value::Boolean(on) => on,
                 Value::Nil => false,
                 other => return fail(say!(not_a_boolean(other.type_name()))),
             };
+            // One behind a condition is not asked for every time.
+            let mut shared = self.shared.borrow_mut();
+            self.switches[i].append(&mut shared.asked);
         }
         Ok(self.on.contains(&true))
     }
@@ -372,6 +389,11 @@ fn thing(lua: &Lua, id: String, shared: &Ours) -> mlua::Result<Table> {
     Ok(table)
 }
 
+/// May a switch for Shortcuts be called so?
+pub(super) fn is_switch(key: &str) -> bool {
+    (1..=SWITCH).contains(&key.chars().count()) && !key.chars().any(char::is_control)
+}
+
 /// `system`, as it is now.
 fn tell(lua: &Lua, shared: &Ours, clock: &Clock) -> mlua::Result<()> {
     shared.borrow_mut().uptime = clock.uptime;
@@ -407,6 +429,19 @@ fn tell(lua: &Lua, shared: &Ours, clock: &Clock) -> mlua::Result<()> {
     system.set("screen", of(vec![("locked", maybe(facts.locked))])?)?;
     system.set("drive", of(vec![("present", Value::Boolean(facts.drive))])?)?;
     system.set("airpods", of(vec![("connected", maybe(facts.airpods))])?)?;
+    let ours = shared.clone();
+    let switched = lua.create_function(move |_, key: String| {
+        let mut shared = ours.borrow_mut();
+        let key = key.trim();
+        if !is_switch(key) {
+            return fail(say!(switch_name(SWITCH)));
+        }
+        if shared.asked.len() < MOST_SWITCHES {
+            shared.asked.insert(key.to_owned());
+        }
+        Ok(shared.facts.switched.contains(key))
+    })?;
+    system.set("shortcuts", of(vec![("on", Value::Function(switched))])?)?;
     system.set("focus", maybe(facts.focus))?;
     system.set("screenshot", maybe(facts.screenshot))?;
     globals.set("system", system)

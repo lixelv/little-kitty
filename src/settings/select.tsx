@@ -68,7 +68,14 @@ export function Select<T extends string>({ label, value, options, onPick }: { la
           aria-haspopup="listbox"
           aria-controls={`${name}-list`}
           aria-activedescendant={open ? `${name}-${at}` : undefined}
-          onClick={() => (open ? setOpen(false) : show())}
+          onClick={(e) => {
+            // WebKit gives a button no focus with a press, and the list closes when that goes.
+            e.currentTarget.focus()
+            if (open) setOpen(false)
+            else show()
+          }}
+          // It would take it away again with the next one, and open the list anew instead of closing it.
+          onMouseDown={(e) => e.preventDefault()}
           onKeyDown={key}
           onBlur={() => setOpen(false)}
         >

@@ -29,12 +29,13 @@ export const start: Group = {
           ],
         },
         "So the order decides who wins. While music plays the cat wears its headphones, and the hat waits, because the headphones are higher and also take the head.",
+        "Out of the box your own things are on top, then come those that you choose yourself, below them AirPods, the headphones and the like, and the seasonal ones last. So the ushanka you have chosen stays on at New Year too. You can move any of them.",
         { h2: "What you do not need", id: "nothing-to-build" },
         {
           list: [
             "No build and no restart. Save a file in any editor, and the app reads it again within a second.",
             "No package and no account. A thing with its triggers is saved as one [.kitty file](kitty), and you can send it to anyone.",
-            "No code at all for simple conditions. There is [a form](trigger-form) for apps, hours, dates, the battery and more, and it writes the Lua for you.",
+            "No code at all for simple conditions. There is [a form](trigger-form) for apps, for the date and time and for the battery, and it writes the Lua for you.",
           ],
         },
         { h2: "What a script cannot do", id: "safe" },
@@ -157,7 +158,6 @@ export const start: Group = {
             ["clickThrough", "boolean", "the mouse does not notice the cat. `false` by default"],
             ["autostart", "boolean", "start with the system. `true` by default"],
             ["clipboard", "boolean", "the cat holds what you have copied. `true` by default"],
-            ["purr", "boolean", "purr out loud. `true` by default"],
             ["hidden", "boolean", "nobody else sees the cat in recordings and shared screens. `false` by default"],
             ["audio.ignore", "string[]", "ids of apps whose sound is not music"],
             ["triggersOff", "string[]", "your triggers that are switched off"],

@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
-const day = ({ day, month }: { day: number; month: number }) => `${day}. ${MONTHS[month - 1]}`
+const moment = ({ day, month, year, clock }: Moment) => `${day}. ${MONTHS[month - 1]}${year ? ` ${year}` : ""}, ${clock}`
 
 export const de: Texts = {
   quoted: (name) => `„${name}“`,
@@ -32,6 +33,8 @@ export const de: Texts = {
     "fire-ice": "Eis",
     "fire-storm": "Gewitter",
     "fire-matrix": "Matrix",
+    "fire-fireworks": "Feuerwerk",
+    "fire-disco": "Disco",
     "desk-contrast": "Kontrast-Tastatur",
     "desk-retro": "Retro-Tastatur",
     "desk-graphite": "Graphit-Tastatur",
@@ -176,8 +179,6 @@ export const de: Texts = {
     shotsDenied: "Die Katze sieht keine Bildschirmfotos: macOS lässt sie nicht in den Ordner, in dem sie gespeichert werden.",
     shotsWait: "Die Katze bekommt ein Bildschirmfoto fünf Sekunden später: So lange behält macOS es in der Ecke.",
     instantShots: "Nicht auf Bildschirmfotos warten",
-    purr: "Laut schnurren",
-    purrHint: "Leise, während du sie streichelst. Sie ist still, wenn Musik oder ein Video läuft und wenn das Mikrofon an ist.",
     hidden: "Katze vor anderen verstecken",
     hiddenHint: "Nur du siehst die Katze: Sie ist weder auf Bildschirmfotos noch in Aufnahmen noch auf dem Bildschirm, den du in einem Anruf teilst.",
 
@@ -192,6 +193,7 @@ export const de: Texts = {
     everything: "Alles auf einmal",
     everythingHint: "Du musst nicht warten, bis das Tippen die Dinge öffnet. Das gilt für immer: Pakete gibt es dann keine mehr.",
     openAll: "Alles auf einmal öffnen",
+    openAllSure: "Wirklich alles für immer öffnen?",
   },
 
   wardrobe: {
@@ -221,6 +223,7 @@ export const de: Texts = {
     usually: "Sonst",
     look: "Aussehen",
     below: "Alles darunter trägt die Katze nicht",
+    raise: "Dieses darüber setzen",
     broken: "Die Datei dieses Dings fehlt oder hat einen Fehler",
     notWorn: "Nicht getragen",
     bluetooth: "Um nur den AirPod zu tragen, den du im Ohr hast, braucht die Katze Bluetooth.",
@@ -263,6 +266,7 @@ export const de: Texts = {
       ["system.apps.running(id), system.apps.front", "ob eine App offen ist und welche vorne ist"],
       ["system.battery", "level von 0 bis 1 und charging; nil ohne Akku"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false oder nil, wenn unbekannt"],
+      ["system.shortcuts.on(name)", "ob ein Link ihn eingeschaltet hat, etwa aus der App „Kurzbefehle“; nur macOS"],
       ["on(Ereignis, Funktion)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(Sekunden, Funktion)", "einmal, später"],
       ["cat.thing(id):look(Aussehen)", "ändert das Aussehen eines Dings; look(nil) bringt das übliche zurück"],
@@ -274,23 +278,16 @@ export const de: Texts = {
   forms: {
     kinds: {
       "app-open": "Eine App ist offen",
-      "app-closed": "Eine App ist geschlossen",
-      "app-front": "Eine App ist vorne",
-      time: "Uhrzeit und Wochentage",
-      dates: "Tage im Jahr",
+      "app-front": "In einer App",
+      date: "Datum und Uhrzeit",
       battery: "Akkustand",
-      locked: "Der Bildschirm ist gesperrt",
-      offline: "Eine Weile kein Netz",
-      music: "Musik läuft",
-      video: "Ein Video läuft",
-      film: "Video im Vollbild",
-      drive: "USB-Stick eingesteckt",
+      shortcut: "Kurzbefehl",
     },
+    spans: { daily: "Jeden Tag", weekly: "An Wochentagen", dates: "Zwischen Daten" },
     days: DAYS,
     months: MONTHS,
     from: "von",
     to: "bis",
-    until: "bis",
     start: "Anfang",
     end: "Ende",
     startDay: "Erster Tag",
@@ -298,29 +295,34 @@ export const de: Texts = {
     startMonth: "Erster Monat",
     endMonth: "Letzter Monat",
     nextDay: "Es endet am nächsten Tag. Gemeint sind die Wochentage, an denen es anfängt.",
-    atMost: "höchstens",
-    percent: "Prozent",
+    wholeDay: "Zweimal dieselbe Zeit heißt rund um die Uhr.",
+    year: "Jahr",
+    yearly: "Jedes Jahr",
+    least: "Kleinster Wert in Prozent",
+    most: "Größter Wert in Prozent",
     charging: "Laden",
     notCharging: "und lädt nicht",
     isCharging: "und lädt",
     eitherWay: "lädt oder nicht",
-    longerThan: "länger als",
-    seconds: "Sekunden",
-    secondsAfter: "Sekunden",
     app: "App",
     findApp: "App suchen",
-    unlisted: "Nicht in der Liste: nimm, was ich getippt habe",
+    anotherApp: "Noch eine hinzufügen",
+    anyApp: "Bei mehreren genügt eine davon. Wenn deine nicht in der Liste ist, öffne sie, dann steht sie da.",
+    shortcutHint: "Ein Link schaltet ihn ein, aus oder um, zum Beispiel aus der App „Kurzbefehle“ auf macOS. Speichere den Auslöser, kopiere einen Link und füge ihn in einem Kurzbefehl oder einer Automation in die Aktion „URLs öffnen“ ein. Die ähnliche Aktion „URL“ enthält nur die Adresse und öffnet nichts.",
+    copyLink: "Link kopieren",
+    links: { on: "Einschalten", off: "Ausschalten", toggle: "Umschalten" },
+    linkCopied: "Kopiert",
+    openShortcuts: "Kurzbefehle öffnen",
   },
   naming: {
-    open: (app) => `${app || "Eine App"} ist offen`,
-    closed: (app) => `${app || "Eine App"} ist geschlossen`,
-    front: (app) => `${app || "Eine App"} ist vorne`,
+    open: (apps) => (apps ? `Offen: ${apps}` : "Eine App ist offen"),
+    front: (apps) => (apps ? `In ${apps}` : "In einer App"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", werktags" : days.join() === "6,7" ? ", am Wochenende" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `${from} bis ${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `${day(from)} bis ${day(to)}`),
-    battery: (below, charging) => `Akku bei höchstens ${below} %${charging === null ? "" : charging ? ", lädt" : ", lädt nicht"}`,
+    dates: (from, to) => `${moment(from)} bis ${moment(to)}`,
+    battery: (from, to, charging) => `Akku bei ${from} bis ${to} %${charging === null ? "" : charging ? ", lädt" : ", lädt nicht"}`,
   },
 
   own: {
@@ -336,7 +338,6 @@ export const de: Texts = {
     saved: "Gespeichert:",
     when: "Wann tragen",
     always: "Immer tragen",
-    firstEdit: "Nach deiner ersten Änderung wird das Ding von selbst gespeichert, und dann kann die Katze es tragen.",
     notWorn: "Es gibt noch keine Auslöser, darum trägt die Katze es nicht.",
     tryOnHint: "Die echte Katze trägt es eine halbe Minute lang",
     tryOn: "Anprobieren",
@@ -360,7 +361,7 @@ export const de: Texts = {
     wornWhen: (names) => `Wird getragen bei: ${names}`,
     triggersIn: "Auslöser in der Datei",
     notYet: "Sie laufen erst, wenn du das Ding hinzufügst.",
-    foreign: "Er wartet auf eine App von einem anderen System. Wähle die App nach dem Hinzufügen auf der Seite „Auslöser“ neu aus.",
+    foreign: "Er wartet auf eine App von einem anderen System. Öffne ihn nach dem Hinzufügen und wähle die App neu aus.",
     codeOf: (name) => `Code: ${name}`,
     add: "Hinzufügen",
   },
@@ -434,7 +435,9 @@ export const de: Texts = {
     dropLook: "Aussehen löschen",
     takes: "Welchen Platz es braucht",
     takesHint: "Zwei Dinge auf einer Stelle trägt die Katze nicht.",
-    asItWas: "So wie es war",
+    deskRoom: "Eine Tastatur braucht vier eigene Farben, und dafür ist kein Platz. Entferne zuerst ein paar Farben.",
+    asItWas: "Alle Änderungen rückgängig machen",
+    saved: "Gespeichert",
     canvas: "Die Zeichnung. Die Pfeiltasten gehen über die Felder, die Leertaste malt, Umschalt mit den Pfeiltasten verschiebt die Zeichnung.",
     at: (column, row, color) => `Spalte ${column}, Zeile ${row}: ${color ?? "leer"}`,
     stage: "Die Katze mit diesem Ding",

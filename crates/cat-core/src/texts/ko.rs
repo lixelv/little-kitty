@@ -223,17 +223,20 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fill에는 0에서 1 사이의 숫자가 필요해요";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("단축어용 이름은 1~{most}자예요.")
+}
 pub const PICK_AN_APP: &str = "앱을 고르세요.";
 pub const PICK_A_DAY: &str = "요일을 하나 이상 고르세요.";
 pub const NO_SUCH_TIME: &str = "그런 시간은 없어요.";
 pub const NO_SUCH_DATE: &str = "그런 날짜는 없어요.";
-pub const BATTERY_RANGE: &str = "배터리 잔량은 1~100%예요.";
-pub const OFFLINE_TOO_LONG: &str = "너무 길어요. 하루까지예요.";
+pub const BATTERY_RANGE: &str = "배터리 잔량은 0~100%이고, 첫 번째 숫자가 더 작아야 해요.";
+pub const ENDS_BEFORE: &str = "끝이 시작보다 빨라요.";
 
 pub const FORM: Comments = Comments {
     above: "양식으로 만들었어요. 손으로 고치면 양식에서 이 파일을 더는 열 수 없어요.",
     monday: "월요일부터.",
     midnight: "자정이 지나면 요일은 시작한 날 기준이에요.",
     dates: "월과 일: 1231은 12월 31일이에요.",
-    paused: "일시 정지 중에도.",
+    moments: "월, 일, 시, 분이고 연도가 있으면 맨 앞에 와요: 12311830은 12월 31일 18:30이에요.",
 };

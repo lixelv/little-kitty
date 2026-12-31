@@ -29,12 +29,13 @@ export const start: Group = {
           ],
         },
         "Die Reihenfolge entscheidet also, wer gewinnt. Solange Musik läuft, trägt die Katze ihre Kopfhörer und die Mütze wartet, denn die Kopfhörer stehen weiter oben und brauchen auch den Kopf.",
+        "Von Anfang an stehen deine eigenen Dinge oben, dann kommen die, die du selbst wählst, darunter AirPods, Kopfhörer und Ähnliches und zuletzt die Dinge der Jahreszeit. So bleibt die Uschanka, die du gewählt hast, auch zu Neujahr auf. Du kannst jedes Ding verschieben.",
         { h2: "Was du nicht brauchst", id: "nothing-to-build" },
         {
           list: [
             "Kein Build und kein Neustart. Speichere die Datei in einem beliebigen Editor, und die App liest sie innerhalb einer Sekunde neu ein.",
             "Kein Paket und kein Konto. Ein Ding wird mit seinen Auslösern als eine [.kitty-Datei](kitty) gespeichert, die du jedem schicken kannst.",
-            "Für einfache Bedingungen gar keinen Code. Für Apps, Uhrzeiten, Tage, den Akku und mehr gibt es [ein Formular](trigger-form), das das Lua für dich schreibt.",
+            "Für einfache Bedingungen gar keinen Code. Für Apps, für Datum und Uhrzeit und für den Akku gibt es [ein Formular](trigger-form), das das Lua für dich schreibt.",
           ],
         },
         { h2: "Was ein Skript nicht kann", id: "safe" },
@@ -157,7 +158,6 @@ export const start: Group = {
             ["clickThrough", "boolean", "die Maus bemerkt die Katze nicht. Standard ist `false`"],
             ["autostart", "boolean", "mit dem System starten. Standard ist `true`"],
             ["clipboard", "boolean", "die Katze hält, was du kopiert hast. Standard ist `true`"],
-            ["purr", "boolean", "laut schnurren. Standard ist `true`"],
             ["hidden", "boolean", "niemand sonst sieht die Katze in Aufnahmen und auf geteilten Bildschirmen. Standard ist `false`"],
             ["audio.ignore", "string[]", "Ids von Apps, deren Ton keine Musik ist"],
             ["triggersOff", "string[]", "deine ausgeschalteten Auslöser"],

@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["月", "火", "水", "木", "金", "土", "日"]
 const MONTHS = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
-const day = ({ day, month }: { day: number; month: number }) => `${MONTHS[month - 1]}${day}日`
+const moment = ({ day, month, year, clock }: Moment) => `${year ? `${year}年` : ""}${MONTHS[month - 1]}${day}日${clock}`
 
 export const ja: Texts = {
   quoted: (name) => `「${name}」`,
@@ -32,6 +33,8 @@ export const ja: Texts = {
     "fire-ice": "氷",
     "fire-storm": "雷雨",
     "fire-matrix": "マトリックス",
+    "fire-fireworks": "花火",
+    "fire-disco": "ディスコ",
     "desk-contrast": "コントラストのキーボード",
     "desk-retro": "レトロなキーボード",
     "desk-graphite": "グラファイトのキーボード",
@@ -176,8 +179,6 @@ export const ja: Texts = {
     shotsDenied: "猫からスクリーンショットが見えません。保存先のフォルダに入ることをmacOSが許可していません。",
     shotsWait: "スクリーンショットは5秒遅れて猫に届きます。その間、macOSが画面の隅に置いているからです。",
     instantShots: "スクリーンショットを待たない",
-    purr: "声に出してゴロゴロ言う",
-    purrHint: "なでている間、小さな音で。音楽や動画の再生中と、マイクがオンのときは静かにしています。",
     hidden: "ほかの人に猫を見せない",
     hiddenHint: "猫が見えるのは自分だけです。スクリーンショットにも、録画にも、通話で共有する画面にも映りません。",
 
@@ -192,6 +193,7 @@ export const ja: Texts = {
     everything: "一括開放",
     everythingHint: "タイピングで開放されるのを待たなくてもよくなります。元には戻せず、箱はもう届きません。",
     openAll: "すべてを一度に開放",
+    openAllSure: "本当にすべて開放しますか？",
   },
 
   wardrobe: {
@@ -221,6 +223,7 @@ export const ja: Texts = {
     usually: "ふだん",
     look: "見た目",
     below: "これより下のものは身につけません",
+    raise: "こちらを上にする",
     broken: "このアイテムのファイルがないか、間違いがあります",
     notWorn: "身につけていません",
     bluetooth: "耳に入れているAirPodだけを猫につけるには、Bluetoothが必要です。",
@@ -263,6 +266,7 @@ export const ja: Texts = {
       ["system.apps.running(id), system.apps.front", "アプリが開いているか、どのアプリが前面にあるか"],
       ["system.battery", "0から1のlevelとcharging。バッテリーがなければnil"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true、false、わからなければnil"],
+      ["system.shortcuts.on(name)", "「ショートカット」アプリなどからリンクでオンにされたかどうか。macOSのみ"],
       ["on(イベント, 関数)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(秒数, 関数)", "あとで一度だけ"],
       ["cat.thing(id):look(見た目)", "アイテムの見た目を変えます。look(nil)で元に戻ります"],
@@ -274,23 +278,16 @@ export const ja: Texts = {
   forms: {
     kinds: {
       "app-open": "アプリが開いている",
-      "app-closed": "アプリが閉じている",
-      "app-front": "アプリが前面にある",
-      time: "時刻と曜日",
-      dates: "毎年の日付",
+      "app-front": "アプリの使用中",
+      date: "日付と時刻",
       battery: "バッテリー残量",
-      locked: "画面がロックされている",
-      offline: "しばらくネットワークがない",
-      music: "音楽の再生中",
-      video: "動画の再生中",
-      film: "全画面の動画",
-      drive: "USBメモリの接続中",
+      shortcut: "ショートカット",
     },
+    spans: { daily: "毎日", weekly: "曜日ごと", dates: "日付の間" },
     days: DAYS,
     months: MONTHS,
     from: "",
     to: "〜",
-    until: "〜",
     start: "開始",
     end: "終了",
     startDay: "最初の日",
@@ -298,29 +295,34 @@ export const ja: Texts = {
     startMonth: "最初の月",
     endMonth: "最後の月",
     nextDay: "終わるのは次の日です。曜日は始まる日のものです。",
-    atMost: "残量",
-    percent: "パーセント",
+    wholeDay: "同じ時刻にすると、丸一日になります。",
+    year: "年",
+    yearly: "毎年",
+    least: "最小のパーセント",
+    most: "最大のパーセント",
     charging: "充電",
-    notCharging: "以下で、充電していない",
-    isCharging: "以下で、充電中",
-    eitherWay: "以下（充電中でもそうでなくても）",
-    longerThan: "",
-    seconds: "秒数",
-    secondsAfter: "秒より長く",
+    notCharging: "充電していない",
+    isCharging: "充電中",
+    eitherWay: "充電中でもそうでなくても",
     app: "アプリ",
     findApp: "アプリを探す",
-    unlisted: "リストにない：入力したものを使う",
+    anotherApp: "さらに追加",
+    anyApp: "複数あるときは、どれか1つで十分です。リストにないアプリは、開くと表示されます。",
+    shortcutHint: "macOSの「ショートカット」アプリなどから、リンクでオン、オフ、切り替えができます。トリガーを保存し、リンクをコピーして、ショートカットかオートメーションのアクション「URLを開く」に貼り付けてください。似た名前のアクション「URL」はアドレスを持つだけで、何も開きません。",
+    copyLink: "リンクをコピー",
+    links: { on: "オンにする", off: "オフにする", toggle: "切り替える" },
+    linkCopied: "コピーしました",
+    openShortcuts: "「ショートカット」を開く",
   },
   naming: {
-    open: (app) => `${app || "アプリ"}が開いている`,
-    closed: (app) => `${app || "アプリ"}が閉じている`,
-    front: (app) => `${app || "アプリ"}が前面にある`,
+    open: (apps) => (apps ? `開いている：${apps}` : "アプリが開いている"),
+    front: (apps) => (apps ? `使用中：${apps}` : "アプリの使用中"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? "、平日" : days.join() === "6,7" ? "、週末" : `、${days.map((day) => DAYS[day - 1]).join("")}`
       return `${from}〜${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `${day(from)}〜${day(to)}`),
-    battery: (below, charging) => `バッテリー${below}%以下${charging === null ? "" : charging ? "、充電中" : "、充電していない"}`,
+    dates: (from, to) => `${moment(from)}〜${moment(to)}`,
+    battery: (from, to, charging) => `バッテリー${from}〜${to}%${charging === null ? "" : charging ? "、充電中" : "、充電していない"}`,
   },
 
   own: {
@@ -336,7 +338,6 @@ export const ja: Texts = {
     saved: "保存しました：",
     when: "いつ身につけるか",
     always: "いつも身につける",
-    firstEdit: "最初の変更のあと、アイテムは自動で保存され、猫が身につけられるようになります。",
     notWorn: "トリガーがまだないので、猫は身につけません。",
     tryOnHint: "本物の猫が30秒間身につけます",
     tryOn: "試着する",
@@ -360,7 +361,7 @@ export const ja: Texts = {
     wornWhen: (names) => `身につけるとき：${names}`,
     triggersIn: "ファイルに入っているトリガー",
     notYet: "アイテムを追加するまで動きません。",
-    foreign: "別のシステムのアプリを待っています。追加したあと、「トリガー」のページでアプリを選び直してください。",
+    foreign: "別のシステムのアプリを待っています。追加したあと、このトリガーを開いてアプリを選び直してください。",
     codeOf: (name) => `コード：${name}`,
     add: "追加",
   },
@@ -434,7 +435,9 @@ export const ja: Texts = {
     dropLook: "見た目を削除",
     takes: "使う場所",
     takesHint: "同じ場所に二つのアイテムは身につけません。",
-    asItWas: "元の状態に戻す",
+    deskRoom: "キーボードには専用の4色が必要ですが、空きがありません。先にいくつか色を外してください。",
+    asItWas: "すべての変更を取り消す",
+    saved: "保存済み",
     canvas: "絵。矢印キーでマスを移動、スペースキーで描画、Shift+矢印キーで絵を移動します。",
     at: (column, row, color) => `${column}列目、${row}行目：${color ?? "空"}`,
     stage: "このアイテムを身につけた猫",

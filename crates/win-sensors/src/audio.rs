@@ -50,7 +50,7 @@ fn processes(devices: &IMMDeviceEnumerator, flow: EDataFlow) -> Result<Vec<u32>>
     Ok(found)
 }
 
-/// One line for each app but this one, whose purring is no music: a browser plays and listens in different processes.
+/// One line for each app but this one: a browser plays and listens in different processes.
 pub fn apps() -> Result<Vec<AudioApp>> {
     crate::com();
     // SAFETY: COM is ready on this thread.

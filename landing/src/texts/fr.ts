@@ -83,7 +83,7 @@ export const fr: Texts = {
     more: "Ces fichiers marchent tels quels dans l’app. Elle relit un fichier modifié en moins d’une seconde, sans compilation ni redémarrage.",
     facts: [
       { title: "Tes propres accessoires", text: "Dessine-les case par case dans l’éditeur, ou écris le JSON toi-même : images, apparences, transitions, un clavier à tes couleurs. L’app les ajuste au chat dans chaque pose. Les objets intégrés les plus simples se redessinent aussi, et un bouton les remet comme au départ." },
-      { title: "Tes propres événements", text: "Une app au premier plan, l’heure, la batterie, le réseau, la musique, une clé USB. Compose une condition à partir d’une liste, ou écris-la en Lua. Les événements intégrés sont des scripts du même genre, et tu peux copier n’importe lequel. Un objet peut aussi avoir ses propres déclencheurs, juste à côté du dessin." },
+      { title: "Tes propres événements", text: "Une app au premier plan, l’heure, la batterie, le réseau, la musique, une clé USB. Compose une condition à partir d’une liste, ou écris-la en Lua. Les événements intégrés sont des scripts du même genre, et tu peux copier n’importe lequel. Un objet peut aussi avoir ses propres déclencheurs, juste à côté du dessin. Sur Mac, l’app Raccourcis et ses automatisations peuvent aussi activer et désactiver un déclencheur." },
       { title: "Un seul fichier à partager", text: "Un objet et ses scripts s’enregistrent dans un seul fichier .kitty. Qui l’ouvre voit d’abord le dessin et le code, et rien ne s’exécute avant l’ajout." },
       { title: "Claude Code sait le faire aussi", text: "Active le serveur MCP intégré et demande un objet avec des mots. Claude Code le dessine, regarde comment il va au chat et écrit le déclencheur." },
     ],
@@ -117,7 +117,6 @@ export const fr: Texts = {
       { title: "Garde ta clé USB", text: "Branches-en une, et elle apparaît à côté du clavier. Clique dessus, et elle s’ouvre." },
       { title: "Te prévient quand le réseau s’en va", text: "Une enseigne Wi‑Fi en néon s’éteint et tombe de travers sur sa tête. Quand le réseau revient, l’enseigne passe au vert et s’envole." },
       { title: "Se souvient des tenues", text: "Habille-le pour le travail et pour la maison, enregistre les deux sous un nom et change d’un clic dans le menu." },
-      { title: "Ronronne à voix haute", text: "Doucement, quand tu le caresses. Il se tait pendant la musique, les vidéos et les appels. Tu peux couper le son." },
       { title: "Existe sous bien des formes", text: "Trois tailles, et six claviers en plus du clavier ordinaire. Tu peux aussi le cacher à ceux avec qui tu partages ton écran." },
       { title: "Ne gêne pas", text: "Active « Laisser passer les clics », et la souris atteint les fenêtres en dessous. Il démarre avec le système, et cela aussi peut se désactiver." },
       { title: "Se met à jour", text: "Il remarque une nouvelle version et l’installe quand tu cliques sur « Mettre à jour »." },

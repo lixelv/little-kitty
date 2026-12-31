@@ -8,7 +8,7 @@ use objc2::rc::autoreleasepool;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
 use objc2_core_foundation::{CFArray, CFDictionary, CFRetained, CFType};
-use objc2_foundation::{NSBundle, NSDictionary, NSNumber, NSString};
+use objc2_foundation::{NSBundle, NSDictionary, NSNumber, NSString, NSURL};
 
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
@@ -19,6 +19,18 @@ unsafe extern "C" {
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     fn CGSessionCopyCurrentDictionary() -> *mut CFDictionary;
+}
+
+#[link(name = "CoreServices", kind = "framework")]
+unsafe extern "C" {
+    fn LSRegisterURL(app: &NSURL, update: u8) -> i32;
+}
+
+/// Now the system knows which links and files this app takes.
+pub fn register_app(app: &Path) {
+    let app = NSURL::fileURLWithPath(&NSString::from_str(&app.to_string_lossy()));
+    // SAFETY: an NSURL is a CFURL, and it is only read.
+    let _ = unsafe { LSRegisterURL(&app, 1) };
 }
 
 type Info = NSDictionary<NSString, AnyObject>;

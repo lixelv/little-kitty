@@ -2,14 +2,13 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { flushSync } from "react-dom"
 
 import type { Skin } from "../cat/coats"
-import { asToday, drawnAs, fireIn, isOwn, lookOn, ownDays, stylesOf, type AccessoryId, type AccessoryRule, type Active, type Bluetooth, type Buds, type DrawnId, type Look, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
+import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Active, type Bluetooth, type Buds, type DrawnId, type Opened, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { t } from "../texts"
-import { move, setStyle, toggleEvent } from "./edit"
-import { Combo } from "./combo"
-import { looksOf, nameOf } from "./names"
+import { move } from "./edit"
+import { nameOf } from "./names"
 import { canChange, ownThings, privateOf } from "./own-things"
 import { Preview } from "./preview"
-import { Tiles } from "./tiles"
+import { pickedOf, RuleEdit } from "./rule-edit"
 import { useSliding } from "./use-sliding"
 
 interface Props {
@@ -30,7 +29,7 @@ interface Props {
   disabled: boolean
   onChange: (rules: AccessoryRule[]) => void
   /** Makes a new trigger for this thing. */
-  onNew: (id: AccessoryId) => void
+  onNew: (id: AccessoryId, name: string) => void
   /** To the page of the thing, where it is drawn. */
   onEdit: (id: DrawnId) => void
   /** Asks for Bluetooth, to see which AirPod is in an ear. */
@@ -45,28 +44,17 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
   const [over, setOver] = useState<AccessoryId | null>(null)
   /** The one whose conditions are shown. */
   const [open, setOpen] = useState<AccessoryId | null>(first)
-  /** The day whose look is chosen; undefined is any other. */
-  const [day, setDay] = useState<TriggerId>()
   const shown = drag?.rules ?? rules
   const end = shown.findIndex((r) => r.id === "none")
   const sliding = useSliding(list, shown.map((r) => r.id).join())
 
   const today = asToday(rules, active, opened)
   const known = (id: TriggerId) => triggers.find((trigger) => trigger.id === id)
-  /** One of the app's that this system does not have is not shown at all, one of the user's own whose file is gone is. */
-  const picked = (rule: AccessoryRule) => rule.when.filter((id) => isOwn(id) || known(id))
   const titleOf = (id: TriggerId) => known(id)?.name ?? id
 
   useEffect(() => {
     if (first) list.current?.querySelector("[aria-expanded=true]")?.scrollIntoView({ block: "center" })
   }, [first])
-
-  const show = (rule: AccessoryRule) => {
-    setOpen(open === rule.id ? null : rule.id)
-    // What is chosen should be seen on the cat at once.
-    const now = ownDays(rule).find((event) => active.has(event))
-    setDay(now && rule.styles?.[now] !== undefined ? now : undefined)
-  }
 
   const follow = (e: PointerEvent) => {
     if (!drag) return
@@ -97,63 +85,24 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
     button.focus()
   }
 
-  /** What there is under a line: its conditions, and its looks if it has more than one. */
-  const more = (rule: AccessoryRule) => {
-    const looks = looksOf(rule.id)
-    // One condition needs no look of its own, unless it has one already.
-    const days = ownDays(rule).filter((event) => picked(rule).includes(event) && (rule.when.length > 1 || rule.styles?.[event] !== undefined))
-    const on = days.find((event) => event === day)
-    const look = lookOn(rule, on, opened)
-    return (
-      <>
-        <Combo
-          label={t.list.when(nameOf(rule.id))}
-          placeholder={t.list.add}
-          choices={[...triggers].sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))).map(({ id, name }) => ({ id, name, mark: isOwn(id) ? t.list.mine : undefined }))}
-          picked={picked(rule).map((id) => ({ id, name: known(id) ? titleOf(id) : t.list.gone(id), gone: !known(id) }))}
-          onToggle={(id) => onChange(toggleEvent(rules, rule.id, id))}
-          more={{ title: `+ ${t.newTrigger}`, onPick: () => onNew(rule.id) }}
-        />
-        {looks.length > 0 && days.length > 0 && (
-          <div className="events days" role="radiogroup" aria-label={t.list.days}>
-            <span className="hint">{t.list.dayHint}</span>
-            {[undefined, ...days].map((event) => (
-              <label key={event ?? ""}>
-                <input type="radio" name={`day-${rule.id}`} checked={on === event} onChange={() => setDay(event)} />
-                {event ? titleOf(event) : t.list.usually}
-              </label>
-            ))}
-          </div>
-        )}
-        {looks.length > 0 && (
-          <Tiles<Look | "">
-            label={t.list.look}
-            name={`style-${rule.id}`}
-            // A locked one, from an older version, is worn as the plain one.
-            value={(look && looks.some(({ style }) => style === look) && (isOwn(rule.id) || opened(`${rule.id}-${look}` as PrizeId)) ? look : looks[0].style) ?? ""}
-            tiles={looks.map(({ style, title }) => {
-              const prize = (style ? `${rule.id}-${style}` : rule.id) as PrizeId
-              const locked = !isOwn(rule.id) && !opened(prize)
-              return { id: style ?? "", title, locked: locked ? comes(prize, true) : undefined, picture: <Preview wear={drawnAs([{ ...rule, style }], [rule.id], undefined, undefined, ownThings())} looks={{ [rule.id]: style }} {...skin} locked={locked} /> }
-            })}
-            onPick={(style) => onChange(setStyle(rules, rule.id, style || undefined, on))}
-          />
-        )}
-        {canChange(rule.id, opened) && (
-          <div className="tabs below">
-            <button onClick={() => onEdit(rule.id as DrawnId)}>{t.list.edit}</button>
-          </div>
-        )}
-      </>
-    )
-  }
+  /** What there is under a line. */
+  const more = (rule: AccessoryRule) => (
+    <>
+      <RuleEdit rule={rule} rules={rules} triggers={triggers} worn={worn} active={active} opened={opened} comes={comes} skin={skin} onChange={onChange} onNew={(name) => onNew(rule.id, name)} />
+      {canChange(rule.id, opened) && (
+        <div className="tabs below">
+          <button onClick={() => onEdit(rule.id as DrawnId)}>{t.list.edit}</button>
+        </div>
+      )}
+    </>
+  )
 
   return (
     <ol ref={list} className="accessories" onPointerMove={follow} onPointerUp={() => drop(true)} onPointerCancel={() => drop(false)}>
       {shown.map((rule, i) => {
         const locked = rule.id !== "none" && !opened(rule.id)
         return (
-          <li key={rule.id} className={[i > end && end >= 0 ? "off" : "", drag?.id === rule.id ? "dragged" : "", over === rule.id ? "over" : ""].join(" ")}>
+          <li key={rule.id} className={[rule.id === "none" ? "divides" : i > end && end >= 0 ? "off" : "", worn.includes(rule.id) && rule.id !== "none" ? "on" : "", drag?.id === rule.id ? "dragged" : "", over === rule.id ? "over" : ""].join(" ")}>
             <span
               className="grip"
               aria-hidden
@@ -176,13 +125,13 @@ export function AccessoryList({ rules, triggers, first, worn, active, buds, blue
                   <span className="hint">{rule.id === "none" ? t.list.below : isOwn(rule.id) ? t.list.broken : comes(rule.id as PrizeId)}</span>
                 </div>
               ) : (
-                <button className="what" aria-expanded={open === rule.id} onClick={() => show(rule)}>
+                <button className="what" aria-expanded={open === rule.id} onClick={() => setOpen(open === rule.id ? null : rule.id)}>
                   <span className="name">
                     {nameOf(rule.id)}
                     {worn.includes(rule.id) && <span className="worn">{fireIn(rule.id) ? t.now : t.list.worn[rule.id === "airpods" ? buds : "both"]}</span>}
                   </span>
                   <span className="hint">
-                    {[...picked(rule).filter(known).map(titleOf), ...(privateOf(rule.id)?.triggers ?? []).map(({ name }) => name)].join(", ") || (fireIn(rule.id) ? t.never : t.list.notWorn)}
+                    {[...pickedOf(rule, triggers).filter(known).map(titleOf), ...(privateOf(rule.id)?.triggers ?? []).map(({ name }) => name)].join(", ") || (fireIn(rule.id) ? t.never : t.list.notWorn)}
                   </span>
                 </button>
               )}

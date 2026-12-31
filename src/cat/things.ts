@@ -55,6 +55,8 @@ export abstract class Thing {
   readonly nose: string | null = null
   /** The others leave the eyes and the cells around them alone. */
   readonly coversEyes: boolean = false
+  /** Whole up to the very eyes, and no nose is seen on whoever wears it. */
+  readonly hidesNose: boolean = false
   /** Besides the look it comes with. */
   readonly variants: Variants
   /** The picture's first column, from the head's. */
@@ -129,6 +131,8 @@ class Glasses extends Thing {
 }
 /** Over the nose and the mouth. On a chin that lies on the keyboard only its top is seen. */
 class Mask extends Thing {
+  override readonly hidesNose = true
+
   fit({ top, desk, lies }: Pose) {
     return { art: this.art.slice(0, lies ? desk - top - MASK_ROW : undefined), y: MASK_ROW }
   }

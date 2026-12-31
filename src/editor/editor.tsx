@@ -25,21 +25,22 @@ const CHOSEN = "select, [type=range]"
 const SAVE_MS = 50
 
 /** As large as the window lets the cells be with the tools and the colours still in it, and whether the rest goes beside them. */
-function room() {
-  const { clientWidth: width, clientHeight: height } = document.documentElement
+function room(taken: number) {
+  const { clientWidth: width } = document.documentElement
+  const height = document.documentElement.clientHeight - taken
   const wide = width >= 860
   // The tools are 124 wide and 12 away; around it all are 40 points, and over and under the cells 230.
   const across = width - 40 - 136 - (wide ? 370 : 0)
   return { wide, size: Math.max(10, Math.min(20, Math.floor(Math.min(across / COLS, (height - 230) / ROWS)))) }
 }
-function useRoom() {
-  const [now, setNow] = useState(room)
+function useRoom(taken: number) {
+  const [now, setNow] = useState(() => room(taken))
   useEffect(() => {
-    const fit = () => setNow(room())
+    const fit = () => setNow(room(taken))
     fit()
     addEventListener("resize", fit)
     return () => removeEventListener("resize", fit)
-  }, [])
+  }, [taken])
   return now
 }
 
@@ -56,6 +57,9 @@ function Name({ value, label, fixed, onChange }: { value: string; label: string;
   useEffect(() => setTyped((typed) => (m.named(typed) === value ? typed : value)), [value])
   return <input type="text" aria-label={label} readOnly={fixed} maxLength={m.MOST.name} value={typed} onFocus={() => (before.current = value)} onChange={(e) => type(e.target.value)} onBlur={() => type(m.named(typed) ?? before.current)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
 }
+
+/** The place of the keyboard among the pieces. */
+const DESK = -1
 
 /** As useState, but it is found again after the way to the triggers and back. */
 function useWork<T>(session: Session, name: string, first: () => T) {
@@ -93,29 +97,38 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   const [letterWas, setLetter] = useWork<string | null>(session, "letter", () => null)
   const [tool, setTool] = useWork<Tool>(session, "tool", () => "pencil")
   const [mirror, setMirror] = useWork(session, "mirror", () => false)
-  const [oneLook, setOneLook] = useState(false)
   const [color, setColor] = useWork<Color>(session, "color", () => "system")
   const [pose, setPose] = useWork<Pose>(session, "pose", () => "sits")
   const [amount, setAmount] = useState(1)
-  const [adding, setAdding] = useState(false)
+  /** What is being added: it asks where to. */
+  const [adding, setAdding] = useState<"move" | "piece" | null>(null)
+  const [saved, setSaved] = useState(true)
   const [allFrames, setAllFrames] = useState(false)
-  const { wide, size } = useRoom()
 
   const thing = history.now
   // One step back what was chosen may be gone.
   const at: m.Place = thing[place.kind][place.index] ? place : { kind: "looks", index: 0 }
   const pieces = m.piecesOf(thing, at)
-  const piece = Math.min(pieceNo, Math.max(0, pieces.length - 1))
+  const piece = Math.max(0, Math.min(pieceNo, pieces.length - 1))
   const frames = m.framesOf(pieces)
   const frame = frameNo === m.LYING ? (pieces[piece]?.lying ? m.LYING : 0) : Math.min(frameNo, frames - 1)
   /** There is no picture, only the colours of the keyboard. */
   const flat = m.isFlat(thing)
+  const desk = m.hasDesk(thing)
+  /** The colours of the keyboard are worked on, and not a piece. */
+  const onDesk = desk && (pieceNo === DESK || !pieces.length)
+  const picture = onDesk ? undefined : pieces[piece]
+  /** There is something to choose from: it stands over the canvas. */
+  const chooser = desk || pieces.length > 1
+  const { wide, size } = useRoom(chooser ? 36 : 0)
   /** One of the app's keeps its names. */
   const theirs = session.id !== null && !isOwn(session.id)
   const look = at.kind === "looks" ? at.index : Math.max(0, thing.looks.findIndex(({ id }) => id === thing.moves[at.index].to))
   const move = at.kind === "moves" ? thing.moves[at.index] : null
   const colors = m.colorsAt(thing, look)
-  const letter = letterWas && letterWas in colors ? letterWas : (Object.keys(colors)[0] ?? null)
+  /** Those of the keyboard and those of the picture are never offered together. */
+  const inks = Object.entries(colors).filter(([id]) => (m.isDeskColor(thing, id) ? onDesk || m.cellsOf(thing, id) > 0 : !onDesk))
+  const letter = inks.some(([id]) => id === letterWas) ? letterWas : (inks[0]?.[0] ?? null)
   const { light, coat } = skinOf(color, system)
   /** Looks, movements, frames and pieces: out of the way until there are any. */
   const uses = m.usesMore(thing)
@@ -124,8 +137,12 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
 
   /* It keeps itself: soon after a change, and at once when the page goes. */
   useEffect(() => {
-    const timer = setTimeout(() => void session.flush(), SAVE_MS)
-    return () => clearTimeout(timer)
+    let there = true
+    const timer = setTimeout(() => void session.flush().then((over) => there && setSaved(over && session.id !== null)), SAVE_MS)
+    return () => {
+      there = false
+      clearTimeout(timer)
+    }
   }, [session, thing])
   useEffect(() => () => void session.flush(), [session])
   // Somebody else has changed the file.
@@ -148,7 +165,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   const go = (to: m.Place) => {
     setPlace(to)
     setFrame(0)
-    if (to.kind !== at.kind || to.index !== at.index) setPiece(0)
+    if (to.kind !== at.kind || to.index !== at.index) setPiece(onDesk ? DESK : 0)
   }
 
   const root = useRef<HTMLDivElement>(null)
@@ -161,20 +178,31 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   const wiped = useRef<number | null>(null)
   const several = frames > 1 || pieces.some(({ lying }) => lying)
   const shiftOf = several && allFrames ? null : frame
+  /** The piece that the stroke began on. */
+  const held = useRef(0)
   const stroke = (cells: m.Cell[], began: boolean, wipes: boolean) => {
-    if (!pieces[piece] || isOff()) return
-    const now = newest.current.now
+    if (!picture || isOff()) return
+    let now = newest.current.now
     const end = cells.at(-1)!
     if (began) strokes.current++
     const what = `stroke ${strokes.current}`
-    const all = mirror ? [...cells, ...cells.map(m.mirrored)] : cells
     const under = (cell: m.Cell) => m.pieceUnder(now, at, piece, frame, cell)
+    /** On both sides, if it is to be so: the other ear has a piece of its own. */
+    const sides = (to: number, paint: (now: OwnThing, to: number, cells: m.Cell[]) => OwnThing) => {
+      const one = paint(now, to, cells)
+      const across = cells.map(m.mirrored)
+      return mirror ? paint(one, m.pieceAt(one, at, to, across.at(-1)!), across) : one
+    }
     if (wipes || tool === "eraser") {
       if (began) wiped.current = null
-      wiped.current ??= all.map(under).find((found) => found !== null) ?? null
+      wiped.current ??= cells.map(under).find((found) => found !== null) ?? null
       if (wiped.current === null) return
       setPiece(wiped.current)
-      return change(m.paint(now, at, wiped.current, frame, all, null), what)
+      return change(sides(wiped.current, (now, to, cells) => m.paint(now, at, to, frame, cells, null)), what)
+    }
+    if (began) {
+      held.current = tool === "hand" ? (under(end) ?? piece) : m.letterAt(now, at, piece, frame, end) ? piece : m.pieceAt(now, at, piece, end)
+      if (tool !== "picker") setPiece(held.current)
     }
     if (tool === "picker") {
       const found = under(end)
@@ -184,10 +212,19 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
     } else if (tool === "hand") {
       const [dx, dy] = began ? [0, 0] : [end[0] - grabbed.current[0], end[1] - grabbed.current[1]]
       grabbed.current = end
-      if (dx || dy) change(m.shift(now, at, piece, shiftOf, dx, dy), what)
-    } else if (!letter) return
-    else if (tool === "pencil") change(m.paint(now, at, piece, frame, all, letter), what)
-    else if (began) change(all.reduce((now, cell) => m.fill(now, at, piece, frame, cell, letter), now), what)
+      if (dx || dy) change(m.shift(now, at, held.current, shiftOf, dx, dy), what)
+    } else {
+      let ink = letter
+      // There is no colour yet, or none is left: it paints all the same.
+      if (!ink) {
+        const added = m.addColor(now, ["#f5d90a", "#f5d90a"])
+        if (!added) return
+        ;[now, ink] = added
+        setLetter(ink)
+      }
+      if (tool === "pencil") change(sides(held.current, (now, to, cells) => m.paint(now, at, to, frame, cells, ink)), what)
+      else if (began) change(sides(held.current, (now, to, [cell]) => m.fill(now, at, to, frame, cell, ink)), what)
+    }
   }
 
   const keys = (e: KeyboardEvent) => {
@@ -196,7 +233,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
     if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
       e.preventDefault()
       travel(e.shiftKey ? m.redo : m.undo)
-    } else if (plain && e.shiftKey && e.key.startsWith("Arrow") && pieces[piece]) {
+    } else if (plain && e.shiftKey && e.key.startsWith("Arrow") && picture) {
       e.preventDefault()
       const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]!
       change(m.shift(thing, at, piece, shiftOf, dx, dy))
@@ -226,19 +263,63 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
       <div className="tabs" role="tablist" aria-label={t.editor.looks}>
         {looks.map((look, index) => tab({ kind: "looks", index }, look.name))}
       </div>
-      {!flat && thing.moves.length > 0 && (
+      {thing.moves.length > 0 && (
         <div className="tabs" role="tablist" aria-label={t.editor.moves}>
           {thing.moves.map((move, index) => tab({ kind: "moves", index }, titleOf(move)))}
         </div>
       )}
     </>
   )
-  const chooses = looks.length + (flat ? 0 : thing.moves.length) > 1
+  const chooses = looks.length + thing.moves.length > 1
   const free = looks.flatMap((a) => looks.flatMap((b) => (a.id !== b.id && !thing.moves.some(({ from, to }) => from === a.id && to === b.id) ? [[a.id, b.id] as const] : [])))
-  const pick = (pair: readonly [string, string]) => letter && change(m.setColor(thing, letter, pair, oneLook ? look : null), `color ${letter} ${oneLook ? look : ""}`)
+  const ownColor = letter !== null && m.hasOwnColor(thing, letter, look)
+  const pick = (pair: readonly [string, string]) => letter && change(m.setColor(thing, letter, pair, ownColor ? look : null), `color ${letter} ${ownColor ? look : ""}`)
+
+  const addPiece =
+    adding === "piece" ? (
+      <select
+        autoFocus
+        aria-label={t.own.where}
+        defaultValue=""
+        onBlur={() => setAdding(null)}
+        onChange={(e) => {
+          change(m.addPiece(thing, at, e.target.value as Hook))
+          setPiece(pieces.length)
+          setAdding(null)
+        }}
+      >
+        <option value="" disabled>
+          {t.own.where}
+        </option>
+        {Object.entries(t.editor.hooks).map(([id, title]) => (
+          <option key={id} value={id}>
+            {title}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <button disabled={pieces.length >= m.MOST.pieces} onClick={() => setAdding("piece")}>
+        {t.editor.addPiece}
+      </button>
+    )
+  const pieceTabs = (
+    <div className="tabs" role="group" aria-label={t.editor.pieces}>
+      {desk && (
+        <button className="tab" aria-pressed={onDesk} onClick={() => setPiece(DESK)}>
+          {t.parts.desk}
+        </button>
+      )}
+      {pieces.map(({ on }, i) => (
+        <button key={i} className="tab" aria-pressed={!onDesk && i === piece} onClick={() => setPiece(i)}>
+          {i + 1}. {t.editor.hooks[on]}
+        </button>
+      ))}
+      {addPiece}
+    </div>
+  )
 
   const painted = letter ? m.cellsOf(thing, letter) : 0
-  const strip = !flat && pieces[piece] && (
+  const strip = picture && (
     <div className="tabs" role="group" aria-label={t.editor.frames}>
       <span className="hint">{t.editor.frames}</span>
       {Array.from({ length: frames }, (_, i) => (
@@ -257,11 +338,11 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
           <button aria-label={t.editor.later} disabled={frame === frames - 1} onClick={() => (change(m.moveFrame(thing, at, frame, frame + 1)), setFrame(frame + 1))}>
             →
           </button>
-          <button onClick={() => (change(m.dropFrame(thing, at, frame)), setFrame(Math.max(0, frame - 1)))}>{t.editor.dropFrame}</button>
+          <button className="drop" onClick={() => (change(m.dropFrame(thing, at, frame)), setFrame(Math.max(0, frame - 1)))}>{t.editor.dropFrame}</button>
         </>
       )}
-      {pieces[piece].on === "neck" && (
-        <button className="tab" aria-pressed={frame === m.LYING} onClick={() => (pieces[piece].lying || change(m.setLying(thing, at, piece, true)), setFrame(m.LYING))}>
+      {(picture.on === "neck" || picture.lying) && (
+        <button className="tab" aria-pressed={frame === m.LYING} onClick={() => (picture.lying || change(m.setLying(thing, at, piece, true)), setFrame(m.LYING))}>
           {t.editor.lying}
         </button>
       )}
@@ -271,27 +352,21 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
   return (
     <div ref={root} className={wide ? "editor wide" : "editor"}>
       <div className="board" style={wide ? { width: COLS * size + 136 } : undefined}>
+        {chooser && pieceTabs}
         <div className="easel">
-          {flat ? (
-            <div>
-              <p className="hint">{t.editor.deskHint}</p>
-              <button className="below" onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(0))}>
-                {t.editor.addPiece}
-              </button>
-            </div>
-          ) : pieces[piece] ? (
+          {onDesk ? (
+            <p className="hint grow">{t.editor.deskHint}</p>
+          ) : picture ? (
             <Canvas thing={thing} place={at} look={look} piece={piece} frame={frame} light={light} size={size} onStroke={stroke} />
           ) : (
-            <div>
+            <div className="grow">
               <p className="hint">{t.editor.empty}</p>
-              <button className="below" onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(0))}>
-                {t.editor.addPiece}
-              </button>
+              <div className="below">{addPiece}</div>
             </div>
           )}
           <div className="beside">
             <Stage thing={thing} look={looks[look].id} move={move} fill={amount} pose={pose} light={light} coat={coat} small={size < 13} />
-            {!flat && pieces[piece] && (
+            {picture && (
               <div className="tools" role="toolbar" aria-label={t.editor.toolbar}>
                 {TOOLS.map((id) => (
                   <button key={id} className="tab" aria-pressed={tool === id} aria-keyshortcuts={letterOf(id)} onClick={() => setTool(id)}>
@@ -327,10 +402,10 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
             <span className="hint">{t.editor.colorsHint}</span>
           </div>
           <div className="tabs" role="radiogroup" aria-label={t.editor.color}>
-            {Object.entries(colors).map(([id, [dark, pale]]) => (
+            {inks.map(([id, [dark, pale]]) => (
               <button key={id} role="radio" aria-checked={letter === id} aria-label={(m.isDeskColor(thing, id) && t.editor.deskColors[id]) || t.editor.colorOf(id, dark, pale)} title={m.isDeskColor(thing, id) ? t.editor.deskColors[id] : undefined} className="ink" style={{ background: `linear-gradient(90deg, ${dark} 50%, ${pale} 50%)` }} onClick={() => setLetter(id)} />
             ))}
-            {!flat && (
+            {!onDesk && (
               <button
                 disabled={Object.keys(thing.colors).length >= m.MOST.colors}
                 onClick={() => {
@@ -352,11 +427,11 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
               })}
               {looks.length > 1 && (
                 <label>
-                  <input type="checkbox" checked={oneLook} onChange={() => setOneLook(!oneLook)} />
+                  <input type="checkbox" checked={ownColor} onChange={() => change(ownColor ? m.shareColor(thing, letter, look) : m.setColor(thing, letter, colors[letter], look))} />
                   {t.editor.onlyLook(looks[look].name)}
                 </label>
               )}
-              {!m.isDeskColor(thing, letter) && Object.keys(colors).length > 1 && <button onClick={() => change(m.dropColor(thing, letter))}>{t.editor.dropColor(painted)}</button>}
+              {!m.isDeskColor(thing, letter) && inks.length > 1 && <button className="drop" onClick={() => change(m.dropColor(thing, letter))}>{t.editor.dropColor(painted)}</button>}
             </div>
           )}
         </section>
@@ -382,7 +457,12 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
 
       <div className="rest">
         <label className="column">
-          {t.editor.name}
+          <span className="title">
+            {t.editor.name}
+            <span className={saved && session.id !== null ? "hint kept" : "hint kept off"} role="status">
+              {t.editor.saved}
+            </span>
+          </span>
           <Name label={t.editor.thingName} value={thing.name} fixed={theirs} onChange={(name) => change({ ...thing, name }, "name")} />
         </label>
         {children}
@@ -403,17 +483,17 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                   {t.editor.addLook}
                 </button>
                 {!flat &&
-                  (adding ? (
+                  (adding === "move" ? (
                     <select
                       autoFocus
                       aria-label={t.editor.whichMove}
                       defaultValue=""
-                      onBlur={() => setAdding(false)}
+                      onBlur={() => setAdding(null)}
                       onChange={(e) => {
                         const between = free[Number(e.target.value)]
                         change(m.addMove(thing, between))
                         go({ kind: "moves", index: thing.moves.length })
-                        setAdding(false)
+                        setAdding(null)
                       }}
                     >
                       <option value="" disabled>
@@ -427,44 +507,33 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                       <option value={-1}>{t.editor.ownMove}</option>
                     </select>
                   ) : (
-                    <button disabled={thing.moves.length >= m.MOST.moves} onClick={() => setAdding(true)}>
+                    <button disabled={thing.moves.length >= m.MOST.moves} onClick={() => setAdding("move")}>
                       {t.editor.addMove}
                     </button>
                   ))}
               </div>
             </section>
             {!several && strip}
-            {!flat && (
+            {picture && (
               <section>
                 <h2>{t.editor.pieces}</h2>
                 <p className="hint">{t.editor.piecesHint}</p>
+                {!chooser && pieceTabs}
                 <div className="tabs">
-                  {pieces.map(({ on }, i) => (
-                    <button key={i} className="tab" aria-pressed={i === piece} onClick={() => setPiece(i)}>
-                      {i + 1}. {t.editor.hooks[on]}
-                    </button>
-                  ))}
-                  <button disabled={pieces.length >= m.MOST.pieces} onClick={() => (change(m.addPiece(thing, at, "head")), setPiece(pieces.length))}>
-                    {t.editor.addPiece}
-                  </button>
+                  <select aria-label={t.editor.holds} value={picture.on} onChange={(e) => change(m.hangPiece(thing, at, piece, e.target.value as Hook))}>
+                    {Object.entries(t.editor.hooks).map(([id, title]) => (
+                      <option key={id} value={id}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                  <label>
+                    <input type="checkbox" checked={!!picture.behind} onChange={(e) => change(m.putBehind(thing, at, piece, e.target.checked))} />
+                    {t.editor.behind}
+                  </label>
+                  {picture.lying && <button className="drop" onClick={() => change(m.setLying(thing, at, piece, false))}>{t.editor.sameLying}</button>}
+                  <button className="drop" onClick={() => change(m.dropPiece(thing, at, piece))}>{t.editor.dropPiece}</button>
                 </div>
-                {pieces[piece] && (
-                  <div className="tabs">
-                    <select aria-label={t.editor.holds} value={pieces[piece].on} onChange={(e) => change(m.hangPiece(thing, at, piece, e.target.value as Hook))}>
-                      {Object.entries(t.editor.hooks).map(([id, title]) => (
-                        <option key={id} value={id}>
-                          {title}
-                        </option>
-                      ))}
-                    </select>
-                    <label>
-                      <input type="checkbox" checked={!!pieces[piece].behind} onChange={(e) => change(m.putBehind(thing, at, piece, e.target.checked))} />
-                      {t.editor.behind}
-                    </label>
-                    {pieces[piece].lying && <button onClick={() => change(m.setLying(thing, at, piece, false))}>{t.editor.sameLying}</button>}
-                    <button onClick={() => change(m.dropPiece(thing, at, piece))}>{t.editor.dropPiece}</button>
-                  </div>
-                )}
               </section>
             )}
             <section>
@@ -484,7 +553,7 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
                 </>
               )}
               {(move || looks.length > 1) && (
-                <button className="below" onClick={() => (change(move ? m.dropMove(thing, at.index) : m.dropLook(thing, at.index)), go({ kind: "looks", index: 0 }))}>
+                <button className="below drop" onClick={() => (change(move ? m.dropMove(thing, at.index) : m.dropLook(thing, at.index)), go({ kind: "looks", index: 0 }))}>
                   {move ? t.editor.dropMove : t.editor.dropLook}
                 </button>
               )}
@@ -496,12 +565,12 @@ export function Editor({ session, thing: kept, system, children, end }: Props) {
           <div className="events">
             {m.TAKES.map((part) => (
               <label key={part}>
-                <input type="checkbox" checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
+                <input type="checkbox" disabled={!m.canToggle(thing, part)} checked={thing.parts.includes(part)} onChange={() => change(m.togglePart(thing, part))} />
                 {t.parts[part]}
               </label>
             ))}
           </div>
-          <p className="hint">{t.editor.takesHint}</p>
+          <p className="hint">{desk || m.canToggle(thing, "desk") ? t.editor.takesHint : t.editor.deskRoom}</p>
         </section>
         <div className="tabs">
           <button disabled={canon(thing) === canon(session.opened)} onClick={() => travel((history) => m.did(history, session.opened))}>

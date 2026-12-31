@@ -40,11 +40,12 @@ impl Workshop<'_> {
         if let Some(id) = &id {
             self.check_open(id)?;
             if let Some(first) = factory(id) {
-                // A broken file has nothing to keep.
+                // Nothing can be taken over from a broken file.
                 let whole = self.whole(id).unwrap_or_else(|_| first.clone());
                 thing = thing.named_as(first).with_locked(&whole, &|look| self.is_locked(id, look))?;
             }
-            if keep {
+            // What was broken by hand is not lost, either.
+            if keep || self.things.has(id) && self.whole(id).is_err() {
                 self.things.keep(id)?;
             }
             if factory(id) == Some(&thing) {
@@ -148,6 +149,11 @@ mod tests {
         shop.save_private(&hat, RUNS, false).unwrap();
         shop.save_private(&hat, "  \n", false).unwrap();
         assert!(!privates.has(&hat) && privates.can_restore() == [hat.clone()]);
+        // Somebody has edited it by hand and made a mistake: it can be had back.
+        std::fs::write(home.0.join("my-hat.json"), "{ my notes").unwrap();
+        shop.save(Some(hat.clone()), factory(&id("bow")).unwrap().clone(), false).unwrap();
+        things.restore(&hat).unwrap();
+        assert_eq!(things.read(&hat).unwrap(), "{ my notes");
         // It had none when it went, so none comes back.
         shop.delete(&hat).unwrap();
         shop.restore(&hat).unwrap();

@@ -223,17 +223,20 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fill braucht eine Zahl von 0 bis 1";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("Ein Name für „Kurzbefehle“ hat 1 bis {most} Zeichen.")
+}
 pub const PICK_AN_APP: &str = "Wähle eine App.";
 pub const PICK_A_DAY: &str = "Wähle mindestens einen Tag.";
 pub const NO_SUCH_TIME: &str = "So eine Uhrzeit gibt es nicht.";
 pub const NO_SUCH_DATE: &str = "So ein Datum gibt es nicht.";
-pub const BATTERY_RANGE: &str = "Ein Akku hat 1 bis 100 %.";
-pub const OFFLINE_TOO_LONG: &str = "Zu lang: höchstens ein Tag.";
+pub const BATTERY_RANGE: &str = "Ein Akku hat 0 bis 100 %, und die erste Zahl ist die kleinere.";
+pub const ENDS_BEFORE: &str = "Es endet, bevor es anfängt.";
 
 pub const FORM: Comments = Comments {
     above: "Mit einem Formular gemacht. Wenn du es von Hand änderst, öffnet das Formular diese Datei nicht mehr.",
     monday: "Ab Montag.",
     midnight: "Nach Mitternacht: Es zählt der Tag, an dem es angefangen hat.",
     dates: "Monat und Tag: 1231 ist der 31. Dezember.",
-    paused: "Auch in der Pause.",
+    moments: "Monat, Tag, Stunden und Minuten, und davor das Jahr, falls es eines gibt: 12311830 ist der 31. Dezember, 18:30.",
 };

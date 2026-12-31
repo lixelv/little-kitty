@@ -223,12 +223,15 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fill ждёт число от 0 до 1";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("В названии для «Команд» от 1 до {most} символов.")
+}
 pub const PICK_AN_APP: &str = "Выбери приложение.";
 pub const PICK_A_DAY: &str = "Выбери хотя бы один день.";
 pub const NO_SUCH_TIME: &str = "Такого времени нет.";
 pub const NO_SUCH_DATE: &str = "Такой даты нет.";
-pub const BATTERY_RANGE: &str = "Заряд бывает от 1 до 100 %.";
-pub const OFFLINE_TOO_LONG: &str = "Слишком долго: можно до суток.";
+pub const BATTERY_RANGE: &str = "Заряд бывает от 0 до 100 %, и первое число не больше второго.";
+pub const ENDS_BEFORE: &str = "Конец раньше начала.";
 
 /// As they have been since 0.6.0: see the English ones.
 pub const FORM: Comments = Comments {
@@ -236,5 +239,5 @@ pub const FORM: Comments = Comments {
     monday: "С понедельника.",
     midnight: "За полночь: день тот, когда началось.",
     dates: "Месяц и число: 1231 это 31 декабря.",
-    paused: "И на паузе тоже.",
+    moments: "Месяц, число, часы и минуты, а если есть год, он первый: 12311830 это 31 декабря, 18:30.",
 };

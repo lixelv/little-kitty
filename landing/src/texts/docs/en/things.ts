@@ -269,6 +269,7 @@ export const things: Group = {
         { h2: "Draw", id: "draw" },
         "The tools are a pencil, an eraser, a fill, an eyedropper and one that moves the whole picture. The cells at the eyes and on the keyboard are hatched: what you draw there will not be seen. If the piece holds on to the face, the eyes are free.",
         "Every change is saved by itself, and you can undo it. On the live cat you see the thing at once, black or white, sitting, typing, lying or carried.",
+        "If the thing has more than one piece, or a keyboard and a picture, they are tabs above the canvas: that is how you go from one to another. “+ Piece” there adds one more.",
         { h2: "Looks, movements and pieces", id: "more" },
         "They are folded until you need them. Everything on the pages [Looks](looks), [Animation](animation) and [Pieces](pieces) can be done here with the mouse.",
         { h2: "Wear it", id: "wear" },
@@ -276,7 +277,7 @@ export const things: Group = {
           list: [
             "“Try it on” puts the thing on your cat for 30 seconds, whatever else it wears. Nothing changes in the settings.",
             "“Always wear” is for things without an occasion.",
-            "“Add a trigger” is for all the others.",
+            "“Add a trigger” is for all the others. You can choose triggers for a new thing at once, even before you draw it.",
             "“Create a file” makes [triggers for this thing only](private-triggers).",
           ],
         },

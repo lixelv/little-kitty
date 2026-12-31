@@ -231,3 +231,38 @@ test("whatever is made here cat-core takes", async () => {
 test("cat-core has the app's things as they came", async () => {
   await expect(`${JSON.stringify(Object.fromEntries(m.SIMPLE.map((id) => [id, m.readyOf(id)])))}\n`).toMatchFileSnapshot("app-things.json")
 })
+
+test("a picture that is half out of the canvas can still be painted", () => {
+  const wide = m.paint(m.blank("side"), LOOK, 0, 0, Array.from({ length: COLS }, (_, x) => [x, 20] as const), "a")
+  const moved = Array.from({ length: 6 }).reduce<OwnThing>((thing) => m.shift(thing, LOOK, 0, null, 1, 0), wide)
+  const painted = m.paint(moved, LOOK, 0, 0, [[0, 20]], "b")
+  expect(m.letterAt(painted, LOOK, 0, 0, [0, 20])).toBe("b")
+  expect(m.letterAt(painted, LOOK, 0, 0, [10, 20])).toBe("a")
+  expect(Math.max(...m.piecesOf(painted, LOOK)[0].frames[0].map((row) => row.length))).toBeLessThanOrEqual(COLS)
+})
+
+test("each ear and each paw has a piece of its own", () => {
+  for (const part of ["ears", "paws"] as const) {
+    const thing = m.blank(part)
+    const [left, right] = [[2, 8], [18, 8]] as const
+    expect([m.pieceAt(thing, LOOK, 0, left), m.pieceAt(thing, LOOK, 0, right), m.pieceAt(thing, LOOK, 1, left), m.pieceAt(thing, LOOK, 1, right)]).toEqual([0, 1, 0, 1])
+    // With one of them only there is nowhere else to go.
+    expect(m.pieceAt(m.dropPiece(thing, LOOK, 1), LOOK, 0, right)).toBe(0)
+  }
+  expect(m.pieceAt(m.blank(), LOOK, 0, [18, 8])).toBe(0)
+})
+
+test("a look can give up its own colour", () => {
+  const two = m.addLook(m.blank(), 0)
+  const own = m.setColor(two, "a", ["#010101", "#020202"], 1)
+  expect([m.hasOwnColor(own, "a", 1), m.hasOwnColor(own, "a", 0), m.hasOwnColor(own, "b", 1)]).toEqual([true, false, false])
+  expect(m.shareColor(own, "a", 1)).toEqual(two)
+  expect(m.shareColor(m.setColor(own, "b", ["#030303", "#040404"], 1), "a", 1).looks[1].colors).toEqual({ b: ["#030303", "#040404"] })
+})
+
+test("the only part cannot go, and a keyboard needs room for its colours", () => {
+  expect([m.canToggle(m.blank(), "top"), m.canToggle(m.blank(), "desk")]).toEqual([false, true])
+  let full = m.blank()
+  for (let added = m.addColor(full, ["#000000", "#000000"]); added; added = m.addColor(full, ["#000000", "#000000"])) full = added[0]
+  expect(m.canToggle(full, "desk")).toBe(false)
+})

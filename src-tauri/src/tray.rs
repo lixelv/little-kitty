@@ -22,7 +22,7 @@ struct CatMenu {
 }
 
 /// The window.
-const SETTINGS: &str = "settings";
+pub const SETTINGS: &str = "settings";
 const OUTFIT: &str = "outfit-";
 const LANGUAGE: &str = "language-";
 
@@ -49,28 +49,34 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // The taskbar may be dark or light, the icon is seen on both.
     #[cfg(windows)]
     let icon = icon.icon(tauri::include_image!("icons/32x32.png"));
-    icon.tooltip("LittleKitty")
-        .menu(&menu)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => open_settings(app),
-            "click-through" => toggle_click_through(app),
-            "update" => {
-                // They show how it goes.
-                open_settings(app);
-                let app = app.clone();
-                std::thread::spawn(move || state::install(&app));
-            }
-            "quit" => app.exit(0),
-            id => {
-                if let Some(at) = id.strip_prefix(OUTFIT).and_then(|at| at.parse::<usize>().ok()) {
-                    wear_outfit(app, at);
-                } else if let Some(lang) = Lang::ALL.into_iter().find(|lang| id.strip_prefix(LANGUAGE) == Some(lang.tag())) {
-                    choose_language(app, lang);
-                }
-            }
-        })
-        .build(app)?;
+    let icon = icon.tooltip(app.config().product_name.as_deref().unwrap_or("LittleKitty")).menu(&menu).on_menu_event(|app, event| pick(app, event.id().as_ref())).build(app)?;
+    // The tests start many of them.
+    if cfg!(feature = "e2e") {
+        icon.set_visible(false)?;
+    }
     Ok(())
+}
+
+/// A line of the menu was chosen.
+pub fn pick(app: &AppHandle, id: &str) {
+    match id {
+        "settings" => open_settings(app),
+        "click-through" => toggle_click_through(app),
+        "update" => {
+            // They show how it goes.
+            open_settings(app);
+            let app = app.clone();
+            std::thread::spawn(move || state::install(&app));
+        }
+        "quit" => app.exit(0),
+        id => {
+            if let Some(at) = id.strip_prefix(OUTFIT).and_then(|at| at.parse::<usize>().ok()) {
+                wear_outfit(app, at);
+            } else if let Some(lang) = Lang::ALL.into_iter().find(|lang| id.strip_prefix(LANGUAGE) == Some(lang.tag())) {
+                choose_language(app, lang);
+            }
+        }
+    }
 }
 
 /// All that has been said already, in the language of now.
@@ -162,6 +168,10 @@ fn toggle_click_through(app: &AppHandle) {
 }
 
 pub fn open_settings(app: &AppHandle) {
+    // The tests show the page themselves.
+    if cfg!(feature = "e2e") {
+        return;
+    }
     let app = app.clone();
     // On Windows a window that is made while an event is handled waits for that event, and so for ever.
     if cfg!(windows) {

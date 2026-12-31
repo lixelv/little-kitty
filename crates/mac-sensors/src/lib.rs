@@ -11,7 +11,6 @@ mod focus;
 mod input;
 mod network;
 mod player;
-mod purr;
 mod screen;
 mod shots;
 
@@ -22,6 +21,7 @@ use objc2_foundation::NSLocale;
 
 use cat_core::{Apps, AudioApp, Battery, Bluetooth, Buds, ClipKind, Clock, Event, InputEvent, Player, RunningApp, Sensors, Shows, Signal, Source};
 
+pub use apps::register_app;
 pub use bluetooth::bluetooth_models;
 pub use clipboard::{drag_file, drag_out, drag_picture};
 
@@ -62,6 +62,10 @@ impl Sensors for MacSensors {
 
     fn player(&self) -> Option<Player> {
         player::ask()
+    }
+
+    fn tells_player(&self) -> bool {
+        player::tells()
     }
 
     fn forget_player(&self) {
@@ -165,10 +169,6 @@ impl Sensors for MacSensors {
 
     fn shots_folder(&self) -> Option<PathBuf> {
         shots::folder()
-    }
-
-    fn purr(&self, level: f32) {
-        purr::play(level);
     }
 
     fn shots_wait(&self) -> bool {

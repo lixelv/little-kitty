@@ -36,10 +36,10 @@ function drawn(view: CatView) {
 }
 
 test("the page can draw whatever the app gives", () => {
-  expect(PRIZES.length).toBe(50)
+  expect(PRIZES.length).toBe(52)
   for (const { id } of PRIZES) {
     const { id: thing, style } = split(id)
-    const known = fireIn(id) ? ["blue", "ice", "storm", "matrix"].includes(fireIn(id)!) : isDesk(id) ? deskIn(id) in DESKS : id === "airpods" || (thing === "headphones" ? style! in HEADPHONES : thing === "mittens" ? style! in MITTENS.variants : isThing(thing) && (!style || style in (THINGS[thing] as Thing).variants))
+    const known = fireIn(id) ? ["blue", "ice", "storm", "matrix", "fireworks", "disco"].includes(fireIn(id)!) : isDesk(id) ? deskIn(id) in DESKS : id === "airpods" || (thing === "headphones" ? style! in HEADPHONES : thing === "mittens" ? style! in MITTENS.variants : isThing(thing) && (!style || style in (THINGS[thing] as Thing).variants))
     expect(known, id).toBe(true)
   }
 })

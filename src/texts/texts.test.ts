@@ -37,7 +37,7 @@ function said(texts: unknown, path = ""): [path: string, text: string][] {
 }
 const SAYS: Record<string, unknown[]> = {
   "prizes.open": [3, 40], "editor.dropColor": [2], "editor.at": [4, 5, "#ffffff"], "outfits.most": [12], "prizes.hours": [2], "prizes.minutes": [5],
-  "naming.time": ["22:00", "07:05", [5, 7]], "naming.dates": [{ day: 1, month: 3 }, { day: 8, month: 4 }], "naming.battery": [20, true],
+  "naming.time": ["22:00", "07:05", [5, 7]], "naming.dates": [{ day: 1, month: 3, clock: "10:00" }, { day: 8, month: 4, year: 2027, clock: "11:00" }], "naming.battery": [5, 20, true],
 }
 test("every language says all that the English one says, and with the same words in it", () => {
   const english = said(ALL.en)
@@ -47,7 +47,7 @@ test("every language says all that the English one says, and with the same words
     for (const [i, [path, text]] of own.entries()) {
       const [, wanted] = english[i]
       // A language may do without a word where a form has one: "from" is nothing in Japanese.
-      if (wanted && !["forms.from", "forms.longerThan"].includes(path)) expect(text, `${lang} ${path}`).not.toBe("")
+      if (wanted && path !== "forms.from") expect(text, `${lang} ${path}`).not.toBe("")
       expect(text, `${lang} ${path}`).not.toMatch(/undefined|∅|\s{2}/)
       const names = (from: string) => from.match(/\b(Aa|Bb|Cc|Claude Code|LittleKitty|GitHub|config\.json|macOS|Cmd\+Z|true|false|nil)\b/g)?.sort() ?? []
       if (!SAYS[path]) expect([...new Set(names(text))], `${lang} ${path}: ${text}`).toEqual([...new Set(names(wanted))])
@@ -65,11 +65,11 @@ test("each language is named in the one that is spoken, and has a flag of its ow
   expect(["ru-RU", "zh-Hans-CN", "KO", "pt-BR", "de_AT", ""].map(langOf)).toEqual(["ru", "zh", "ko", "en", "de", "en"])
 })
 
-test("in Russian it says what it said before there was English", () => {
+test("in Russian the words agree with the numbers", () => {
   setLang("ru")
-  expect(nameFor({ kind: "app-open", app: "x", title: "Spotify" })).toBe("Открыт Spotify")
+  expect(nameFor({ kind: "app-open", apps: [{ id: "x", name: "Spotify" }] })).toBe("Открыто: Spotify")
   expect(nameFor({ kind: "time", from: 1320, to: 425, days: [5, 7] })).toBe("С 22:00 до 07:05, пт вс")
-  expect(nameFor({ kind: "dates", from: { month: 3, day: 8 }, to: { month: 3, day: 8 } })).toBe("8 марта")
+  expect(nameFor({ kind: "dates", from: { month: 3, day: 8, time: 0 }, to: { month: 3, day: 9, time: 1080 } })).toBe("С 8 марта, 00:00 по 9 марта, 18:00")
   expect([0, 1, 2, 5, 21].map(t.editor.dropColor)).toEqual(["Убрать цвет", "Убрать цвет и 1 клетку", "Убрать цвет и 2 клетки", "Убрать цвет и 5 клеток", "Убрать цвет и 21 клетку"])
 })
 

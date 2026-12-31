@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent } from "react"
 
 import { cornerOf, EYE_CELLS, frameOf, LIES, LOWER_LYING } from "../cat/cat-art"
 import { COLS, DESK, ROWS } from "../cat/grid"
-import type { OwnThing } from "../cat/own"
+import { stillOf, type OwnThing } from "../cat/own"
 import { t } from "../texts"
-import { colorsAt, letterAt, LYING, piecesOf, type Cell, type FrameNo, type Place } from "./model"
+import { colorsAt, hasDesk, letterAt, LYING, piecesOf, type Cell, type FrameNo, type Place } from "./model"
 
 interface Props {
   thing: OwnThing
@@ -51,7 +51,7 @@ export function Canvas({ thing, place, look, piece, frame, light, size, onStroke
       ctx.fillRect(x, y, 1, 1)
     }
     ctx.globalAlpha = 0.3
-    const cat = { state: lower ? ("rest" as const) : ("idle" as const), tick: 38, since: LIES, look: [0, 0] as const, press: null, ears: [false, false] as const, wear: [], light, fire: null }
+    const cat = { state: lower ? ("rest" as const) : ("idle" as const), tick: 38, since: LIES, look: [0, 0] as const, press: null, ears: [false, false] as const, wear: [], light, fire: null, ...(hasDesk(thing) && { wear: ["my-new" as const], own: { "my-new": { ...stillOf(thing, thing.looks[look].id), pieces: [] } } }) }
     frameOf(cat).forEach((color, i) => color && cell(i % COLS, Math.floor(i / COLS), color))
     pieces.forEach((other, i) => {
       // The one that is worked on lies over all the others.

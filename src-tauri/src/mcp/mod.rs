@@ -19,9 +19,6 @@ mod pipe;
 #[cfg(windows)]
 use win_sensors::pipe;
 
-/// As in tauri.conf.json.
-#[cfg(unix)]
-const ID: &str = "com.lixelv.desktop-cat";
 /// A question is a line: a thing is the longest there is in one.
 const LONGEST: u64 = 1024 * 1024;
 const UNREACHABLE: &str =

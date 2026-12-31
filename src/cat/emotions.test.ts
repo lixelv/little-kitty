@@ -79,7 +79,7 @@ test("wide open eyes are those of this cat, and of the fire it is in", () => {
   for (const [id, calm] of [["wow", 5], ["mind", 4]] as const) for (const look of LOOKS) {
     const [wide, plain] = [felt(id, calm, look), frameOf({ ...still, ...look })]
     rings.forEach((ring, i) => expect(new Set(ring.map((at) => wide[at])), `${id} ${look.coat}`).toEqual(new Set([plain[usual[i]]])))
-    for (const kind of ["red", "blue", "snow", "ice", "storm", "matrix"] as const) {
+    for (const kind of ["red", "blue", "snow", "ice", "storm", "matrix", "fireworks", "disco"] as const) {
       // The colours that some cells have while it burns.
       const burning = (cells: number[], draw: (view: Partial<CatView>) => Cells) => {
         const fire = new CatFire()

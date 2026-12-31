@@ -63,6 +63,17 @@ const BOLTS = [
 const THUNDER: Dye = { a: ["#a1a1a1", "#8f8f8f"], b: ["#666666", "#666666"], c: ["#a64dff", "#8a2be2"], d: ["#52a8ff", "#3291ff"], e: ["#c9c9c9", "#a1a1a1"], f: ["#d9a6ff", "#a64dff"] }
 const CODE = ["c..a..b", "b..b.a.", "a.dc.bd", ".dca..c", ".cb.d.b", "abad..a", "...c.d.", "d..b.c."]
 const GREENS: Dye = { a: ["#297c3b", "#8ed39b"], b: ["#3f8f50", "#62c073"], c: ["#62c073", "#297c3b"], d: ["#ffffff", "#0f3d1c"] }
+/** A rocket bursts, and a mirror ball turns. */
+const BURSTS = [
+  ["...a...", ".b...b.", "...c...", "a.cdc.a", "...c...", ".b...b.", "...a..."],
+  ["a..b..a", ".c...c.", "...d...", "b.d.d.b", "...d...", ".c...c.", "a..b..a"],
+]
+const SPARKS: Dye = { a: ["#f75f8f", "#d6336c"], b: ["#3291ff", "#0070f3"], c: ["#f5d90a", "#ff990a"], d: ["#ffffff", "#da2f35"] }
+const BALLS = [
+  ["...e...", "...e...", ".ababa.", "ababcba", "bdbabab", "ababdba", ".bcbab."],
+  ["...e...", "...e...", ".babab.", "babdbab", "abababc", "bcbabab", ".abadb."],
+]
+const MIRRORS: Dye = { a: ["#c9c9c9", "#a1a1a1"], b: ["#8f8f8f", "#666666"], c: ["#ff4d6d", "#ff4d6d"], d: ["#3291ff", "#0070f3"], e: ["#666666", "#8f8f8f"] }
 /** A keyboard from above, its keys by their columns. */
 const KEYBOARD = ["ooooooooooo", "o1k2k3k4k5o", "okkkkkkkkko", "o1k33333k5o", "ooooooooooo"]
 const KEYS = (kind: DeskKind): Dye => {
@@ -76,6 +87,8 @@ function iconOf(gift: PrizeId, t: number): Icon | null {
   if (gift === "fire-snow") return { art: FLAKES[Math.floor(t / 300) % 2], dye: FROST }
   if (gift === "fire-storm") return { art: BOLTS[Math.floor(t / 130) % 8 < 2 ? 1 : 0], dye: THUNDER }
   if (gift === "fire-matrix") return { art: CODE.map((_, y) => CODE[(y + CODE.length - (Math.floor(t / 130) % CODE.length)) % CODE.length]), dye: GREENS }
+  if (gift === "fire-fireworks") return { art: BURSTS[Math.floor(t / 260) % 2], dye: SPARKS }
+  if (gift === "fire-disco") return { art: BALLS[Math.floor(t / 200) % 2], dye: MIRRORS }
   if (isDesk(gift)) return { art: KEYBOARD, dye: KEYS(deskIn(gift)) }
   if (gift.startsWith("fire-")) return { art: FLAMES[Math.floor(t / 120) % 2], dye: FLARE }
   const { id, style } = split(gift)

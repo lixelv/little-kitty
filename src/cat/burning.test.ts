@@ -9,9 +9,9 @@ import { COLS, DESK, ROWS } from "./grid"
 import { createMotion } from "./motion"
 import { HEADPHONES, THINGS, type Styled, type ThingId } from "./things"
 
-const KINDS: FireKind[] = ["red", "blue", "snow", "ice", "storm", "matrix"]
-/** They may change the fur and the eyes, the storm and the matrix only the eyes. */
-const COVERS: Partial<Record<FireKind, string[]>> = { snow: ["#2e2e2e", "#1f1f1f", "#f5d90a"], ice: ["#2e2e2e", "#1f1f1f", "#f5d90a"], matrix: ["#f5d90a"], storm: ["#f5d90a"] }
+const KINDS: FireKind[] = ["red", "blue", "snow", "ice", "storm", "matrix", "fireworks", "disco"]
+/** They may change the fur and the eyes, some only the eyes. */
+const COVERS: Partial<Record<FireKind, string[]>> = { snow: ["#2e2e2e", "#1f1f1f", "#f5d90a"], ice: ["#2e2e2e", "#1f1f1f", "#f5d90a"], matrix: ["#f5d90a"], storm: ["#f5d90a"], fireworks: ["#f5d90a"], disco: ["#2e2e2e", "#1f1f1f", "#f5d90a"] }
 const EVERYTHING: Accessory[][] = [[], ["airpod-left", "airpod-right", "mittens"], ...Object.keys(HEADPHONES).map((style) => [`headphones-${style}` as Styled]), ...(Object.keys(THINGS) as ThingId[]).map((id) => [id])]
 
 const still: CatView = { state: "flow", tick: 5, since: 100, look: [0, 0], press: null, ears: [false, false], wear: [], light: false, fire: null }
@@ -122,12 +122,12 @@ test("it only begins to freeze before the time comes, and does not burn", () => 
     const bare = frame({ kind, state: "warm", tick: 30 })
     return frame({ kind, state: "warm", tick: 30, fire }).filter((c, i) => c !== bare[i]).length
   }
-  expect(KINDS.map(changed).map((n) => n > 0)).toEqual([false, false, true, true, true, true])
+  expect(KINDS.map(changed).map((n) => n > 0)).toEqual([false, false, true, true, true, true, false, true])
 })
 
-test("cold is cold: only the red fire is warm", () => {
+test("cold is cold: only the red fire is warm, but for those of many colours", () => {
   const warm = (c: string | null) => c !== null && parseInt(c.slice(1, 3), 16) > parseInt(c.slice(5), 16) + 30 && c !== "#f75f8f"
-  for (const kind of KINDS) for (const light of [false, true]) {
+  for (const kind of KINDS.filter((kind) => kind !== "fireworks" && kind !== "disco")) for (const light of [false, true]) {
     const fire = new CatFire()
     let some = false
     for (let tick = 0; tick < 160; tick++) {
@@ -239,7 +239,7 @@ test("a new fire is not seen before the cat has caught it", () => {
 })
 
 test("no fire ever goes in one blow: not when the cat is taken, not when the trial is over, not when another is chosen", () => {
-  for (const id of ["fire-blue", "fire-snow", "fire-ice", "fire-storm", "fire-matrix"] as const) {
+  for (const id of ["fire-blue", "fire-snow", "fire-ice", "fire-storm", "fire-matrix", "fire-fireworks", "fire-disco"] as const) {
     const taken = live(id, 14_000, () => false, (brain, t, came) => t === came + 6000 && brain.grab(t))
     expect(Math.max(...taken.map(({ effect }) => effect)), id).toBeGreaterThan(60)
     expect(falls(taken), `${id}, taken`).toBeLessThan(0.75)

@@ -83,7 +83,7 @@ export const es: Texts = {
     more: "Estos archivos funcionan en la app tal como están. La app vuelve a leer un archivo modificado en menos de un segundo, sin compilar ni reiniciar.",
     facts: [
       { title: "Tus propios accesorios", text: "Dibújalos casilla a casilla en el editor o escribe el JSON tú: fotogramas, aspectos, transiciones, un teclado con tus colores. La app los ajusta al gato en cada postura. Los objetos incluidos más sencillos también se pueden redibujar, y un botón los deja como venían." },
-      { title: "Tus propios eventos", text: "Una app delante, la hora, la batería, la red, la música, una memoria USB. Monta una condición a partir de una lista o escríbela en Lua. Los eventos incluidos son scripts del mismo tipo, y puedes copiar cualquiera. Un objeto también puede tener sus propios activadores, justo al lado del dibujo." },
+      { title: "Tus propios eventos", text: "Una app delante, la hora, la batería, la red, la música, una memoria USB. Monta una condición a partir de una lista o escríbela en Lua. Los eventos incluidos son scripts del mismo tipo, y puedes copiar cualquiera. Un objeto también puede tener sus propios activadores, justo al lado del dibujo. En un Mac, la app Atajos y sus automatizaciones también pueden activar y desactivar un activador." },
       { title: "Un archivo para compartir", text: "Un objeto y sus scripts se guardan en un solo archivo .kitty. Quien lo abre ve primero el dibujo y el código, y nada se ejecuta hasta que lo añade." },
       { title: "Claude Code también sabe hacerlo", text: "Activa el servidor MCP incluido y pide un objeto con palabras. Claude Code lo dibuja, mira cómo le queda al gato y escribe el activador." },
     ],
@@ -117,7 +117,6 @@ export const es: Texts = {
       { title: "Guarda tu memoria USB", text: "Conecta una y aparecerá junto al teclado. Haz clic en ella y se abrirá." },
       { title: "Te avisa cuando se va la red", text: "Un letrero de wifi de neón se apaga y le cae torcido en la cabeza. Cuando vuelve la red, el letrero se pone verde y sale volando." },
       { title: "Recuerda conjuntos", text: "Vístelo para el trabajo y para casa, guarda los dos con un nombre y cámbialos con un clic en el menú." },
-      { title: "Ronronea en voz alta", text: "Bajito, mientras lo acaricias. Calla durante la música, los vídeos y las llamadas. Puedes quitar el sonido." },
       { title: "Viene en muchas formas", text: "Tres tamaños y seis teclados además del normal. También puedes ocultarlo a quienes ven tu pantalla compartida." },
       { title: "No estorba", text: "Activa «Dejar pasar los clics» y el ratón llegará a las ventanas de debajo. Se inicia con el sistema, y eso también se puede desactivar." },
       { title: "Se actualiza solo", text: "Nota cuando hay una versión nueva y la instala cuando pulsas «Actualizar»." },

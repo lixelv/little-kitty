@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# For the tests in e2e/ only, see e2e.rs.
+e2e = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

@@ -39,6 +39,8 @@ interface AtTrigger {
   from: "when" | "triggers" | "thing"
   /** The thing that gets the new one. */
   wearer?: AccessoryId
+  /** What was typed as its name. */
+  name?: string
 }
 
 /** A line that leads to another page. */
@@ -58,6 +60,14 @@ export function Settings() {
   const [draft, setDraft] = useState<boolean | "asked">(false)
   /** The work on the thing whose page it is; the list of conditions may lie over it. */
   const [session, setSession] = useState<Session | null>(null)
+  // What was tried on comes off when its page is left for good. When the window is closed, the app itself sees to it.
+  useEffect(() => {
+    if (!session) return
+    return () => {
+      if (session.id && session.tried > Date.now()) void invoke("end_trial", { id: session.id })
+      session.tried = 0
+    }
+  }, [session])
   const [, redraw] = useReducer((count: number) => count + 1, 0)
   /** Where the page of a thing was opened from. */
   const [thingFrom, setThingFrom] = useState<"things" | "when">("things")
@@ -134,6 +144,8 @@ export function Settings() {
       setFailure(String(e))
     }
   }
+  /** Saves the trigger whose page it is. */
+  const keeper = useRef<() => Promise<boolean>>(async () => false)
   const writing = useRef(false)
   writing.current = page === "trigger" && draft !== false
   const working = useRef(session)
@@ -195,7 +207,7 @@ export function Settings() {
           </div>
           <div className="arrows">
             {update.error && <button onClick={() => void run("open_releases")}>{t.settings.download}</button>}
-            <button disabled={update.installing} onClick={() => void run("install_update")}>
+            <button className="primary" disabled={update.installing} onClick={() => void run("install_update")}>
               {update.error ? t.settings.again : t.settings.update}
             </button>
           </div>
@@ -204,7 +216,7 @@ export function Settings() {
       {!inputAllowed && (
         <section className="notice">
           <p>{t.settings.noKeys}</p>
-          <button onClick={() => void run("request_input")}>{t.allow}</button>
+          <button className="primary" onClick={() => void run("request_input")}>{t.allow}</button>
         </section>
       )}
       {error && (
@@ -221,17 +233,27 @@ export function Settings() {
       )}
     </>
   )
-  const back = (title: string, to: Page = "main", leave = () => (draft === true ? setDraft("asked") : go(to))) => (
+  // Whoever presses it twice has not said that it can be lost.
+  const back = (title: string, to: Page = "main", leave = () => (draft ? setDraft("asked") : go(to))) => (
     <header>
       <button onClick={leave}>{t.settings.back}</button>
       <h1>{title}</h1>
     </header>
   )
-  const asked = (leave: () => void) =>
+  const asked = (leave: () => void, keep?: () => Promise<boolean>) =>
     draft === "asked" && (
       <section className="notice" role="alert">
         <p>{t.settings.unsaved}</p>
-        <button onClick={leave}>{t.settings.leave}</button>
+        <div className="arrows">
+          {keep && (
+            <button className="primary" onClick={() => void keep().then((over) => over && leave())}>
+              {t.triggers.save}
+            </button>
+          )}
+          <button className="danger" onClick={leave}>
+            {t.settings.leave}
+          </button>
+        </div>
       </section>
     )
 
@@ -247,7 +269,8 @@ export function Settings() {
     )
 
   if (page === "trigger") {
-    const { id, start, from, wearer } = at
+    const { id, start, from, wearer, name } = at
+    const off = config.triggersOff ?? []
     const saved = (own: OwnId) => {
       if (!wearer) return setAt({ id: own, from })
       save({ accessories: toggleEvent(config.accessories, wearer, own) })
@@ -256,11 +279,15 @@ export function Settings() {
     return (
       <main key={`${id} ${start}`} className="page">
         {back(triggers.find((trigger) => trigger.id === id)?.name ?? t.newTrigger, from)}
-        {asked(() => go(from))}
+        {asked(() => go(from), () => keeper.current())}
         {notices}
         <TriggerPage
           id={id}
           start={start}
+          name={name}
+          off={off.some((other) => other === id)}
+          onOff={(asleep) => save({ triggersOff: asleep ? [...off, id as OwnId] : off.filter((other) => other !== id) })}
+          keeper={keeper}
           triggers={triggers}
           rules={config.accessories}
           onSaved={saved}
@@ -296,7 +323,7 @@ export function Settings() {
               skin={skin}
               disabled={configError !== null}
               onChange={(accessories) => save({ accessories })}
-              onNew={(wearer) => goTrigger({ id: null, from: "when", wearer })}
+              onNew={(wearer, name) => goTrigger({ id: null, from: "when", wearer, name })}
               onEdit={(id) => {
                 setAt({ id: null, from: "when", wearer: id })
                 goThing(id, drawnThing(id, opened)!, "when")
@@ -319,14 +346,21 @@ export function Settings() {
       </main>
     )
 
-  if (page === "thing" && session)
+  if (page === "thing" && session) {
+    const leaveThing = () => void finish(session).then((over) => (over ? go(thingFrom) : setDraft("asked")))
     return (
       <main key={page} className="page">
-        {back((session.id && drawnThing(session.id, opened)?.name) ?? session.now.name, thingFrom, () => void finish(session).then((over) => (over ? go(thingFrom) : setDraft("asked"))))}
-        {asked(() => {
-          session.stopped = true
-          go(thingFrom)
-        })}
+        {back((session.id && drawnThing(session.id, opened)?.name) ?? session.now.name, thingFrom, () => (session.adding ? setDraft("asked") : leaveThing()))}
+        {session.adding
+          ? asked(() => {
+              session.adding = null
+              leaveThing()
+            }, session.adding)
+          : unsaved !== null &&
+            asked(() => {
+              session.stopped = true
+              go(thingFrom)
+            })}
         {notices}
         <fieldset disabled={configError !== null}>
           <ThingPage
@@ -340,7 +374,9 @@ export function Settings() {
             system={system}
             onRules={(accessories) => save({ accessories })}
             opened={opened}
-            onTrigger={() => session.id && goTrigger({ id: null, from: "thing", wearer: session.id })}
+            comes={inWords}
+            skin={skin}
+            onTrigger={(name) => session.id && goTrigger({ id: null, from: "thing", wearer: session.id, name })}
             onRestored={(id) => goThing(id, drawnThing(id, opened) ?? session.now)}
             // One of the app's is still there, as it came.
             onDeleted={(id) => (isOwn(id) ? go(thingFrom) : goThing(id, withOpen(id, readyOf(id as ThingId), opened)))}
@@ -349,6 +385,7 @@ export function Settings() {
         </fieldset>
       </main>
     )
+  }
 
   if (page === "offer" && offer)
     return (
@@ -415,15 +452,17 @@ export function Settings() {
       <fieldset disabled={configError !== null}>
         <Wardrobe rules={config.accessories} worn={on} active={active} triggers={triggers} prizes={prizes} opened={opened} comes={inWords} skin={skin} onChange={(accessories) => save({ accessories })} />
         <Outfits config={config} active={active} opened={opened} skinOf={(color) => skinOf(color, system)} onChange={save} />
-        <Link title={t.settings.when} onGo={() => (setAt({ id: null, from: "when" }), go("when"))}>
-          {t.settings.whenHint}
-        </Link>
-        <Link title={t.settings.triggers} onGo={() => go("triggers")}>
-          {t.settings.triggersHint}
-        </Link>
-        <Link title={t.settings.things} onGo={() => go("things")}>
-          {t.settings.thingsHint}
-        </Link>
+      </fieldset>
+      <Link title={t.settings.when} onGo={() => (setAt({ id: null, from: "when" }), go("when"))}>
+        {t.settings.whenHint}
+      </Link>
+      <Link title={t.settings.triggers} onGo={() => go("triggers")}>
+        {t.settings.triggersHint}
+      </Link>
+      <Link title={t.settings.things} onGo={() => go("things")}>
+        {t.settings.thingsHint}
+      </Link>
+      <fieldset disabled={configError !== null}>
         <section>
           <Tiles<Color>
             label={t.settings.cat}
@@ -467,11 +506,6 @@ export function Settings() {
             </div>
           )}
           <label className="line">
-            <input type="checkbox" checked={config.purr} onChange={() => save({ purr: !config.purr })} />
-            {t.settings.purr}
-          </label>
-          <p className="hint under">{t.settings.purrHint}</p>
-          <label className="line">
             <input type="checkbox" checked={config.hidden} onChange={() => save({ hidden: !config.hidden })} />
             {t.settings.hidden}
           </label>
@@ -487,6 +521,7 @@ export function Settings() {
         </p>
         {update ? (
           <button
+            className="primary"
             disabled={update.installing}
             onClick={() => {
               void run("install_update")

@@ -53,7 +53,6 @@ let palette: { open: boolean; feels: EmotionId | null } = { open: false, feels: 
 /** Ticks since that began. */
 let felt = 0
 /** It is heard, if it may be. */
-let purrs = false
 /** What the triggers know to be on the cat. */
 let told = ""
 /** What it tries on, until then. */
@@ -89,11 +88,10 @@ function draw() {
   const { light, coat } = skinOf(config.color, lightTheme.matches)
   const cat = own({ ...brain.view(now, wear, light, fireOf(worn(accessories, active, opened))), coat, flipped: upside }, things, stylesOf(rules), orders, now)
   appearance = appearanceOf(cat)
-  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused", now), midnight), now)
+  const { view, moving } = motion(atMidnight(cinema(offline.view(props.view(parcel.view(cat, now), now), now), state.media.playback === "paused" && state.media.medium === "video", now), midnight), now)
   // It gets up first, and ends what it was doing.
   const { feels } = palette
   paint(feels && !view.act && !view.gift && view.state !== "rest" ? feeling(view, feels, felt % EMOTION_TICKS) : view)
-  if ((view.act?.kind === "pet") !== purrs) void invoke("purr", { on: (purrs = !purrs) })
   clearTimeout(next)
   const goesOn = moving || midnight?.kind === "fireworks"
   const wait = nextDraw(goesOn, brain.due(now), now)
@@ -139,6 +137,11 @@ await Promise.all([
   }),
   listen<{ id: DrawnId; look: string | null }>("trial", ({ payload }) => {
     trial = { ...payload, until: performance.now() + TRIAL_MS }
+    draw()
+  }),
+  listen<DrawnId>("trial-over", ({ payload }) => {
+    if (trial?.id !== payload) return
+    trial = null
     draw()
   }),
   // A picture for whoever draws a thing through MCP.

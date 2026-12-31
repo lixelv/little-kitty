@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-const day = ({ day, month }: { day: number; month: number }) => `${day === 1 ? "1er" : day} ${MONTHS[month - 1]}`
+const moment = ({ day, month, year, clock }: Moment) => `${day === 1 ? "1er" : day} ${MONTHS[month - 1]}${year ? ` ${year}` : ""}, ${clock}`
 
 export const fr: Texts = {
   quoted: (name) => `« ${name} »`,
@@ -32,6 +33,8 @@ export const fr: Texts = {
     "fire-ice": "Glace",
     "fire-storm": "Orage",
     "fire-matrix": "Matrix",
+    "fire-fireworks": "Feu d’artifice",
+    "fire-disco": "Disco",
     "desk-contrast": "Clavier contrasté",
     "desk-retro": "Clavier rétro",
     "desk-graphite": "Clavier graphite",
@@ -176,8 +179,6 @@ export const fr: Texts = {
     shotsDenied: "Le chat ne voit pas les captures d’écran : macOS ne le laisse pas entrer dans le dossier où elles sont enregistrées.",
     shotsWait: "Le chat reçoit la capture avec cinq secondes de retard : c’est le temps que macOS la garde dans le coin.",
     instantShots: "Ne pas attendre les captures",
-    purr: "Ronronner à voix haute",
-    purrHint: "Doucement, pendant que tu le caresses. Il se tait quand il y a de la musique ou une vidéo et quand le micro est allumé.",
     hidden: "Cacher le chat aux autres",
     hiddenHint: "Toi seul vois le chat : il n’est ni sur les captures, ni dans les enregistrements, ni sur l’écran que tu partages en appel.",
 
@@ -192,6 +193,7 @@ export const fr: Texts = {
     everything: "Tout d’un coup",
     everythingHint: "Pas besoin d’attendre que la frappe ouvre les objets. C’est définitif : il n’y aura plus de boîtes.",
     openAll: "Tout ouvrir d’un coup",
+    openAllSure: "Tout ouvrir pour toujours ?",
   },
 
   wardrobe: {
@@ -221,6 +223,7 @@ export const fr: Texts = {
     usually: "D’habitude",
     look: "Apparence",
     below: "Le chat ne porte rien de ce qui est en dessous",
+    raise: "Placer celui-ci au-dessus",
     broken: "Le fichier de cet objet manque ou contient une erreur",
     notWorn: "Pas porté",
     bluetooth: "Pour ne porter que l’AirPod que tu as dans l’oreille, le chat a besoin du Bluetooth.",
@@ -263,6 +266,7 @@ export const fr: Texts = {
       ["system.apps.running(id), system.apps.front", "si une app est ouverte, et laquelle est au premier plan"],
       ["system.battery", "level de 0 à 1 et charging ; nil sans batterie"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false, ou nil si on ne sait pas"],
+      ["system.shortcuts.on(name)", "si un lien l’a activé, par exemple depuis l’app Raccourcis ; macOS uniquement"],
       ["on(événement, fonction)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(secondes, fonction)", "une fois, plus tard"],
       ["cat.thing(id):look(apparence)", "change l’apparence d’un objet ; look(nil) remet celle d’origine"],
@@ -274,23 +278,16 @@ export const fr: Texts = {
   forms: {
     kinds: {
       "app-open": "Une app est ouverte",
-      "app-closed": "Une app est fermée",
-      "app-front": "Une app est au premier plan",
-      time: "Heure et jours de la semaine",
-      dates: "Dates chaque année",
+      "app-front": "Dans une app",
+      date: "Date et heure",
       battery: "Niveau de batterie",
-      locked: "L’écran est verrouillé",
-      offline: "Pas de réseau depuis un moment",
-      music: "Musique en cours",
-      video: "Vidéo en cours",
-      film: "Vidéo en plein écran",
-      drive: "Clé USB branchée",
+      shortcut: "Raccourci",
     },
+    spans: { daily: "Chaque jour", weekly: "Certains jours de la semaine", dates: "Entre deux dates" },
     days: DAYS,
     months: MONTHS,
     from: "de",
     to: "à",
-    until: "au",
     start: "Début",
     end: "Fin",
     startDay: "Premier jour",
@@ -298,29 +295,34 @@ export const fr: Texts = {
     startMonth: "Premier mois",
     endMonth: "Dernier mois",
     nextDay: "Ça se termine le lendemain. Les jours de la semaine sont ceux du début.",
-    atMost: "au plus",
-    percent: "Pourcentage",
+    wholeDay: "Deux fois la même heure, c’est toute la journée.",
+    year: "Année",
+    yearly: "Chaque année",
+    least: "Pourcentage le plus bas",
+    most: "Pourcentage le plus haut",
     charging: "Charge",
     notCharging: "et pas en charge",
     isCharging: "et en charge",
     eitherWay: "en charge ou non",
-    longerThan: "pendant plus de",
-    seconds: "Secondes",
-    secondsAfter: "secondes",
     app: "App",
     findApp: "Chercher une app",
-    unlisted: "Pas dans la liste : utiliser ce que j’ai tapé",
+    anotherApp: "En ajouter une",
+    anyApp: "S’il y en a plusieurs, une seule suffit. Si la tienne n’est pas dans la liste, ouvre-la et elle y sera.",
+    shortcutHint: "Un lien l’active, le désactive ou le bascule, par exemple depuis l’app Raccourcis sur macOS. Enregistre le déclencheur, copie un lien et colle-le dans l’action « Ouvrir les URL » d’un raccourci ou d’une automatisation. L’action « URL », qui lui ressemble, contient seulement l’adresse et n’ouvre rien.",
+    copyLink: "Copier le lien",
+    links: { on: "Activer", off: "Désactiver", toggle: "Basculer" },
+    linkCopied: "Copié",
+    openShortcuts: "Ouvrir Raccourcis",
   },
   naming: {
-    open: (app) => `${app || "Une app"} : ouverte`,
-    closed: (app) => `${app || "Une app"} : fermée`,
-    front: (app) => `${app || "Une app"} : au premier plan`,
+    open: (apps) => (apps ? `Ouverte : ${apps}` : "Une app est ouverte"),
+    front: (apps) => (apps ? `Dans ${apps}` : "Dans une app"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", en semaine" : days.join() === "6,7" ? ", le week-end" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `De ${from} à ${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `Du ${day(from)} au ${day(to)}`),
-    battery: (below, charging) => `Batterie à ${below} % ou moins${charging === null ? "" : charging ? ", en charge" : ", pas en charge"}`,
+    dates: (from, to) => `Du ${moment(from)} au ${moment(to)}`,
+    battery: (from, to, charging) => `Batterie de ${from} à ${to} %${charging === null ? "" : charging ? ", en charge" : ", pas en charge"}`,
   },
 
   own: {
@@ -336,7 +338,6 @@ export const fr: Texts = {
     saved: "Enregistré :",
     when: "Quand le porter",
     always: "Toujours porter",
-    firstEdit: "Après ta première modification, l’objet s’enregistre tout seul, et le chat peut alors le porter.",
     notWorn: "Il n’y a pas encore de déclencheurs, alors le chat ne le porte pas.",
     tryOnHint: "Le vrai chat le portera une demi-minute",
     tryOn: "Essayer",
@@ -360,7 +361,7 @@ export const fr: Texts = {
     wornWhen: (names) => `Porté quand : ${names}`,
     triggersIn: "Déclencheurs du fichier",
     notYet: "Ils ne commencent à marcher que si tu ajoutes l’objet.",
-    foreign: "Il attend une app d’un autre système. Une fois l’objet ajouté, choisis de nouveau l’app à la page « Déclencheurs ».",
+    foreign: "Il attend une app d’un autre système. Une fois l’objet ajouté, ouvre ce déclencheur et choisis de nouveau l’app.",
     codeOf: (name) => `Code : ${name}`,
     add: "Ajouter",
   },
@@ -434,7 +435,9 @@ export const fr: Texts = {
     dropLook: "Supprimer l’apparence",
     takes: "La place qu’il prend",
     takesHint: "Le chat ne porte pas deux objets au même endroit.",
-    asItWas: "Comme c’était avant",
+    deskRoom: "Un clavier a besoin de quatre couleurs à lui, et il n’y a plus de place. Retire d’abord quelques couleurs.",
+    asItWas: "Annuler toutes les modifications",
+    saved: "Enregistré",
     canvas: "Le dessin. Les flèches parcourent les cases, la barre d’espace dessine, Maj avec les flèches déplace le dessin.",
     at: (column, row, color) => `Colonne ${column}, ligne ${row} : ${color ?? "vide"}`,
     stage: "Le chat avec cet objet",

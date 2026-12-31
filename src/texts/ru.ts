@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
 const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-const day = ({ day, month }: { day: number; month: number }) => `${day} ${MONTHS[month - 1]}`
+const moment = ({ day, month, year, clock }: Moment) => `${day} ${MONTHS[month - 1]}${year ? ` ${year}` : ""}, ${clock}`
 const plural = new Intl.PluralRules("ru")
 const CELLS: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "клетку", few: "клетки", many: "клеток", other: "клетки" }
 
@@ -34,6 +35,8 @@ export const ru: Texts = {
     "fire-ice": "Лёд",
     "fire-storm": "Гроза",
     "fire-matrix": "Матрица",
+    "fire-fireworks": "Фейерверк",
+    "fire-disco": "Диско",
     "desk-contrast": "Контрастная клавиатура",
     "desk-retro": "Ретро-клавиатура",
     "desk-graphite": "Графитовая клавиатура",
@@ -178,8 +181,6 @@ export const ru: Texts = {
     shotsDenied: "Снимки экрана котик не видит: macOS не пускает его в папку, где они лежат.",
     shotsWait: "Снимок экрана приходит к котику через пять секунд: столько macOS держит его в углу.",
     instantShots: "Снимки без ожидания",
-    purr: "Мурлыкать вслух",
-    purrHint: "Тихо, пока его гладят. Когда играет музыка или видео и когда включён микрофон, молчит.",
     hidden: "Не показывать котика другим",
     hiddenHint: "Котика видишь только ты: на снимках экрана, в записи и когда показываешь экран на звонке, его нет.",
 
@@ -194,6 +195,7 @@ export const ru: Texts = {
     everything: "Все вещи сразу",
     everythingHint: "Не нужно ждать, пока вещи откроет печать. Это навсегда: коробок больше не будет.",
     openAll: "Открыть всё сразу",
+    openAllSure: "Открыть всё навсегда?",
   },
 
   wardrobe: {
@@ -223,6 +225,7 @@ export const ru: Texts = {
     usually: "Обычно",
     look: "Вид",
     below: "Всё, что ниже, котик не надевает",
+    raise: "Поставить выше",
     broken: "Файла этой вещи нет, или в нём ошибка",
     notWorn: "Не надевает",
     bluetooth: "Чтобы надевать только тот наушник, который у тебя в ухе, котику нужен Bluetooth.",
@@ -265,6 +268,7 @@ export const ru: Texts = {
       ["system.apps.running(id), system.apps.front", "открыто ли приложение и какое впереди"],
       ["system.battery", "level от 0 до 1 и charging; без батареи nil"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false или nil, если неизвестно"],
+      ["system.shortcuts.on(name)", "включён ли он ссылкой, например из приложения «Команды»; только macOS"],
       ["on(событие, функция)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(секунды, функция)", "один раз, позже"],
       ["cat.thing(id):look(вид)", "меняет вид вещи; look(nil) возвращает обычный"],
@@ -275,24 +279,17 @@ export const ru: Texts = {
   },
   forms: {
     kinds: {
-      "app-open": "Приложение открыто",
-      "app-closed": "Приложение закрыто",
-      "app-front": "Приложение на переднем плане",
-      time: "Время и дни недели",
-      dates: "Даты каждый год",
+      "app-open": "Открыто приложение",
+      "app-front": "В приложении",
+      date: "Дата и время",
       battery: "Заряд батареи",
-      locked: "Экран заблокирован",
-      offline: "Долго нет сети",
-      music: "Играет музыка",
-      video: "Идёт видео",
-      film: "Видео на весь экран",
-      drive: "Вставлена флешка",
+      shortcut: "Быстрая команда",
     },
+    spans: { daily: "Каждый день", weekly: "По дням недели", dates: "Между датами" },
     days: DAYS,
     months: MONTHS,
     from: "с",
     to: "до",
-    until: "по",
     start: "Начало",
     end: "Конец",
     startDay: "Число начала",
@@ -300,29 +297,34 @@ export const ru: Texts = {
     startMonth: "Месяц начала",
     endMonth: "Месяц конца",
     nextDay: "Закончится на следующий день. Дни недели считаются по началу.",
-    atMost: "не больше",
-    percent: "Процентов",
+    wholeDay: "Одинаковое время значит целые сутки.",
+    year: "Год",
+    yearly: "Каждый год",
+    least: "Наименьший процент",
+    most: "Наибольший процент",
     charging: "Зарядка",
     notCharging: "и не заряжается",
     isCharging: "и заряжается",
     eitherWay: "заряжается или нет",
-    longerThan: "дольше",
-    seconds: "Секунд",
-    secondsAfter: "секунд",
     app: "Приложение",
     findApp: "Найти приложение",
-    unlisted: "Нет в списке: взять то, что набрано",
+    anotherApp: "Добавить ещё",
+    anyApp: "Если их несколько, хватит любого. Если нужного нет в списке, открой его, и оно появится.",
+    shortcutHint: "Его включает, выключает или переключает ссылка, например из приложения «Команды» на macOS. Сохрани триггер, скопируй ссылку и вставь её в действие «Открыть URL» в команде или автоматизации. Похожее действие «URL» только хранит адрес и ничего не открывает.",
+    copyLink: "Скопировать ссылку",
+    links: { on: "Включить", off: "Выключить", toggle: "Переключить" },
+    linkCopied: "Скопировано",
+    openShortcuts: "Открыть «Команды»",
   },
   naming: {
-    open: (app) => `Открыт ${app}`.trim(),
-    closed: (app) => `Закрыт ${app}`.trim(),
-    front: (app) => `Впереди ${app}`.trim(),
+    open: (apps) => (apps ? `Открыто: ${apps}` : "Открыто приложение"),
+    front: (apps) => (apps ? `В приложении: ${apps}` : "В приложении"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", будни" : days.join() === "6,7" ? ", выходные" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `С ${from} до ${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `С ${day(from)} по ${day(to)}`),
-    battery: (below, charging) => `Заряд до ${below} %${charging === null ? "" : charging ? ", заряжается" : ", не заряжается"}`,
+    dates: (from, to) => `С ${moment(from)} по ${moment(to)}`,
+    battery: (from, to, charging) => `Заряд от ${from} до ${to} %${charging === null ? "" : charging ? ", заряжается" : ", не заряжается"}`,
   },
 
   own: {
@@ -334,11 +336,10 @@ export const ru: Texts = {
     oldWorks: "В файле ошибка, работает прежняя версия.",
     noTriggers: "Триггеров пока нет",
     unreadable: "Не читаются",
-    saveFile: "Сохранить файл",
+    saveFile: "Сохранить файлом",
     saved: "Сохранено:",
     when: "Когда надевать",
     always: "Носить всегда",
-    firstEdit: "После первой правки вещь сохранится сама, и её можно будет надеть.",
     notWorn: "Триггеров пока нет, поэтому котик её не надевает.",
     tryOnHint: "Настоящий котик наденет её на полминуты",
     tryOn: "Примерить",
@@ -362,7 +363,7 @@ export const ru: Texts = {
     wornWhen: (names) => `Надевается: ${names}`,
     triggersIn: "Триггеры из файла",
     notYet: "Они начнут работать, только если добавить вещь.",
-    foreign: "Он ждёт приложение с другой системы. Когда добавишь, выбери приложение заново на странице «Триггеры».",
+    foreign: "Он ждёт приложение с другой системы. Когда добавишь, открой этот триггер и выбери приложение заново.",
     codeOf: (name) => `Код: ${name}`,
     add: "Добавить",
   },
@@ -436,7 +437,9 @@ export const ru: Texts = {
     dropLook: "Удалить вид",
     takes: "Что занимает",
     takesHint: "Две вещи на одну часть котик не надевает.",
-    asItWas: "Вернуть как было",
+    deskRoom: "Клавиатуре нужны свои четыре цвета, а места для них нет. Сначала убери лишние цвета.",
+    asItWas: "Отменить все правки",
+    saved: "Сохранено",
     canvas: "Рисунок. Стрелки ведут по клеткам, пробел рисует, Shift со стрелками двигает рисунок.",
     at: (column, row, color) => `Столбец ${column}, строка ${row}: ${color ?? "пусто"}`,
     stage: "Котик в этой вещи",

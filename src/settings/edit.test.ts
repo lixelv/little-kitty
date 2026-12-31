@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 
 import list from "../accessories.json"
 import { activeEvents, asToday, drawnAs, lookOn, openedBy, worn, type AccessoryId, type AccessoryRule, type Config, type Part } from "../rules"
-import { choose, chosen, dropOutfit, isAlways, isOn, move, saveOutfit, setIgnored, setStyle, settle, toggleEvent, wearOutfit, wornOn } from "./edit"
+import { choose, chosen, dropOutfit, isAlways, isOn, move, saveOutfit, setIgnored, setStyle, settle, toggleEvent, wearOutfit, winner, wornOn } from "./edit"
 
 const rules: AccessoryRule[] = [
   { id: "headphones", parts: ["ears", "top"], when: ["audio-playing"], style: "max" },
@@ -25,8 +25,9 @@ test("a line does not leave the list", () => {
 
 test("a condition is added and taken away", () => {
   const added = toggleEvent(rules, "santa-hat", "always")
-  expect(added[1].when).toEqual(["new-year", "always"])
-  expect(toggleEvent(added, "santa-hat", "new-year")[1].when).toEqual(["always"])
+  // Whoever wants it always wants it over the music, too.
+  expect(added[0]).toMatchObject({ id: "santa-hat", when: ["new-year", "always"] })
+  expect(toggleEvent(added, "santa-hat", "new-year")[0].when).toEqual(["always"])
   expect(rules[1].when).toEqual(["new-year"])
 })
 
@@ -64,7 +65,7 @@ test("what is under `none` is not chosen, and choosing it brings it up", () => {
   expect(ids(choose(wardrobe, "top", "sprout"))).toEqual(ids(wardrobe))
 })
 
-test("what is chosen by hand is over what the season brings, not over a holiday", () => {
+test("what is chosen by hand is over all that comes by itself", () => {
   const wears = (part: Part, id: AccessoryId, date: string) => {
     const on = worn(choose(list as AccessoryRule[], part, id), activeEvents([], new Date(`${date}T12:00`)))
     return on.filter((id) => (list as AccessoryRule[]).find((rule) => rule.id === id)!.parts.includes(part))
@@ -74,7 +75,8 @@ test("what is chosen by hand is over what the season brings, not over a holiday"
   expect(wears("neck", "bow-tie", "2027-01-20")).toEqual(["bow-tie"])
   expect(wears("fire", "fire-blue", "2027-01-20")).toEqual(["fire-blue"])
   expect(wears("fire", "fire-red", "2027-01-20")).toEqual(["fire-red"])
-  expect(wears("top", "ushanka", "2026-12-31")).toEqual(["santa-hat"])
+  expect(wears("top", "ushanka", "2026-12-31")).toEqual(["ushanka"])
+  expect(wears("top", "santa-hat", "2027-07-01")).toEqual(["santa-hat"])
 })
 
 test("nothing is nothing on that part alone, and holidays come all the same", () => {
@@ -136,7 +138,7 @@ test("fire is a part like any other", () => {
 })
 
 test("an app is an exception once, until it is taken off", () => {
-  const config: Config = { language: "system", color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const config: Config = { language: "system", color: "system", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
   const once = setIgnored(setIgnored(config, "a.b", true), "a.b", true)
   expect(once.audio.ignore).toEqual(["a.b"])
   expect(setIgnored(once, "a.b", false).audio.ignore).toEqual([])
@@ -144,7 +146,7 @@ test("an app is an exception once, until it is taken off", () => {
 })
 
 test("an outfit is put on as it was saved", () => {
-  const config: Config = { language: "system", color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, purr: true, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
+  const config: Config = { language: "system", color: "ginger", clickThrough: false, autostart: true, clipboard: true, size: "normal", hidden: false, mcp: false, audio: { ignore: [] }, accessories: rules, outfits: [] }
   const saved = saveOutfit(config, " Work ")!
   expect(saved.outfits.map(({ name }) => name)).toEqual(["Work"])
   expect(isOn(saved, saved.outfits[0])).toBe(true)
@@ -181,4 +183,15 @@ test("a thing that has grown takes its new parts for itself, once it is worn alw
   expect(settle(wardrobe, "crown", ["top"], ["top", "neck"])).toBe(wardrobe)
   expect(settle(wardrobe, "my-gone", [], ["top"])).toBe(wardrobe)
   expect(["scarf", "headphones", "crown", null].map((id) => isAlways(wardrobe, id as AccessoryId | null))).toEqual([true, false, false, false])
+})
+
+test("a trigger brings a thing out from under Nothing, and it is known what is worn instead of it", () => {
+  const list: AccessoryRule[] = [
+    { id: "santa-hat", parts: ["top"], when: ["new-year"] },
+    { id: "none", parts: [], when: ["always"] },
+    { id: "crown", parts: ["top"], when: [] },
+  ]
+  expect(toggleEvent(list, "crown", "winter").map(({ id }) => id)).toEqual(["santa-hat", "crown", "none"])
+  expect(toggleEvent(toggleEvent(list, "crown", "winter"), "crown", "winter").map(({ id }) => id)).toEqual(["santa-hat", "crown", "none"])
+  expect([winner(list, ["santa-hat"], "crown"), winner(list, ["santa-hat"], "santa-hat"), winner(list, [], "crown")]).toEqual(["santa-hat", undefined, undefined])
 })

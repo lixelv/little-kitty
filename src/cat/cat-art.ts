@@ -669,12 +669,16 @@ function cellsOf(view: CatView) {
     }))
   }
   const yawns = act?.kind === "yawn" && act.t >= 2 && act.t < 13
-  put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? theirs.find(({ trait, up }) => trait?.nose && !up)?.trait?.nose ?? "n")
+  if (!things.some(({ thing, up }) => thing.hidesNose && !up)) put(left + 6 + fx, crown + 7 + Math.min(0, fy) - (yawns ? 1 : 0) - tight, felt?.nose ?? things.find(({ thing, up }) => thing.nose && !up)?.thing.nose ?? theirs.find(({ trait, up }) => trait?.nose && !up)?.trait?.nose ?? "n")
   if (act?.kind === "pet" && act.t > 6) for (const x of [3, 9]) put(left + x, crown + 7, "t")
 
   // Whatever it wears goes on through here: nothing but the scarf touches the eyes.
   const dress = (art: Art, x: number, y: number, dye?: Dye) => art.forEach((line, r) => [...line].forEach((c, i) => {
     if (!nearEyes.has((y + r) * COLS + x + i)) put(x + i, y + r, dyed(c, dye))
+  }))
+  /** Up to the eyes and their lids, which lie over it. */
+  const wrap = (art: Art, x: number, y: number, dye?: Dye) => art.forEach((line, r) => [...line].forEach((c, i) => {
+    if (!["2", "4", "-"].includes(cells[(y + r) * COLS + x + i] ?? "")) put(x + i, y + r, dyed(c, dye))
   }))
   /** Over the eyes, too. What of them is not seen does not burn. */
   const cover = (art: Art, x: number, y: number, dye?: Dye) => {
@@ -700,7 +704,7 @@ function cellsOf(view: CatView) {
     }
   }
   const [onNeck, onHead] = [true, false].map((neck) => things.filter(({ thing }) => thing instanceof OnNeck === neck))
-  const putOn = ({ thing, up, dye }: (typeof things)[number]) => thing.draw((art, x, y, own = dye) => (thing.coversEyes ? stamp : dress)(art, x, y, own || undefined), pose, up)
+  const putOn = ({ thing, up, dye }: (typeof things)[number]) => thing.draw((art, x, y, own = dye) => (thing.coversEyes ? stamp : thing.hidesNose ? wrap : dress)(art, x, y, own || undefined), pose, up)
   onNeck.forEach(putOn)
   hang("neck", left, crown + NECK, desk)
   // The chin comes down over what is on the neck.
@@ -763,8 +767,7 @@ function cellsOf(view: CatView) {
     for (const late of [0, 22]) {
       if (lain < late) continue
       const phase = (lain - late) % 44
-      const dim = phase < 3 || phase >= 27
-      if (phase < 30) stamp(dim ? Z.map((line) => line.replaceAll("z", "c")) : Z, left + 13 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4))
+      if (phase < 30) stamp(Z, left + 13 + (phase % 16 >= 8 ? 1 : 0) + (late ? 2 : 0), top - 2 - Math.floor(phase / 4))
     }
   }
   const tips = lying ? [] : [ears[0] ? (crown + 2) * COLS + left : crown * COLS + left + 1, ears[1] ? (crown + 2) * COLS + left + 12 : crown * COLS + left + 11]

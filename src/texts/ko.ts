@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"]
 const MONTHS = ["1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월"]
-const day = ({ day, month }: { day: number; month: number }) => `${MONTHS[month - 1]} ${day}일`
+const moment = ({ day, month, year, clock }: Moment) => `${year ? `${year}년 ` : ""}${MONTHS[month - 1]} ${day}일 ${clock}`
 
 export const ko: Texts = {
   quoted: (name) => `‘${name}’`,
@@ -32,6 +33,8 @@ export const ko: Texts = {
     "fire-ice": "얼음",
     "fire-storm": "뇌우",
     "fire-matrix": "매트릭스",
+    "fire-fireworks": "불꽃놀이",
+    "fire-disco": "디스코",
     "desk-contrast": "대비 키보드",
     "desk-retro": "레트로 키보드",
     "desk-graphite": "그래파이트 키보드",
@@ -176,8 +179,6 @@ export const ko: Texts = {
     shotsDenied: "고양이가 스크린샷을 볼 수 없어요. macOS가 스크린샷이 저장되는 폴더에 들여보내 주지 않아요.",
     shotsWait: "고양이는 스크린샷을 5초 늦게 받아요. macOS가 그동안 화면 구석에 두기 때문이에요.",
     instantShots: "스크린샷 기다리지 않기",
-    purr: "소리 내어 가르랑거리기",
-    purrHint: "쓰다듬는 동안 조용히 소리를 내요. 음악이나 동영상이 나올 때, 마이크가 켜져 있을 때는 조용히 있어요.",
     hidden: "다른 사람에게 고양이 숨기기",
     hiddenHint: "고양이는 나에게만 보여요. 스크린샷에도, 녹화에도, 통화에서 공유하는 화면에도 나오지 않아요.",
 
@@ -192,6 +193,7 @@ export const ko: Texts = {
     everything: "한 번에 모두",
     everythingHint: "타자를 쳐서 아이템이 열리기를 기다릴 필요가 없어요. 되돌릴 수 없고, 상자는 더 이상 오지 않아요.",
     openAll: "한 번에 모두 열기",
+    openAllSure: "정말 모두 영원히 열까요?",
   },
 
   wardrobe: {
@@ -221,6 +223,7 @@ export const ko: Texts = {
     usually: "평소",
     look: "모양",
     below: "이 아래에 있는 것은 입지 않아요",
+    raise: "이것을 그 위로 올리기",
     broken: "이 아이템의 파일이 없거나 오류가 있어요",
     notWorn: "입지 않음",
     bluetooth: "귀에 꽂은 AirPod만 착용하려면 고양이에게 Bluetooth가 필요해요.",
@@ -263,6 +266,7 @@ export const ko: Texts = {
       ["system.apps.running(id), system.apps.front", "앱이 열려 있는지, 어떤 앱이 맨 앞에 있는지"],
       ["system.battery", "0에서 1까지의 level과 charging. 배터리가 없으면 nil"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false, 알 수 없으면 nil"],
+      ["system.shortcuts.on(name)", "단축어 앱 등에서 링크로 켰는지 여부. macOS만"],
       ["on(이벤트, 함수)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(초, 함수)", "나중에 한 번"],
       ["cat.thing(id):look(모양)", "아이템의 모양을 바꿔요. look(nil)은 평소 모양으로 되돌려요"],
@@ -274,23 +278,16 @@ export const ko: Texts = {
   forms: {
     kinds: {
       "app-open": "앱이 열려 있음",
-      "app-closed": "앱이 닫혀 있음",
-      "app-front": "앱이 맨 앞에 있음",
-      time: "시간과 요일",
-      dates: "해마다 돌아오는 날짜",
+      "app-front": "앱 사용 중",
+      date: "날짜와 시간",
       battery: "배터리 잔량",
-      locked: "화면이 잠겨 있음",
-      offline: "한동안 네트워크 없음",
-      music: "음악 재생 중",
-      video: "동영상 재생 중",
-      film: "전체 화면 동영상",
-      drive: "USB 메모리 연결됨",
+      shortcut: "단축어",
     },
+    spans: { daily: "매일", weekly: "요일별로", dates: "날짜 사이" },
     days: DAYS,
     months: MONTHS,
     from: "",
     to: "~",
-    until: "~",
     start: "시작",
     end: "끝",
     startDay: "첫날",
@@ -298,29 +295,34 @@ export const ko: Texts = {
     startMonth: "첫 달",
     endMonth: "마지막 달",
     nextDay: "다음 날에 끝나요. 요일은 시작하는 날 기준이에요.",
-    atMost: "잔량",
-    percent: "퍼센트",
+    wholeDay: "두 시간이 같으면 하루 종일이에요.",
+    year: "연도",
+    yearly: "해마다",
+    least: "가장 낮은 퍼센트",
+    most: "가장 높은 퍼센트",
     charging: "충전",
-    notCharging: "이하이고 충전 중이 아님",
-    isCharging: "이하이고 충전 중",
-    eitherWay: "이하(충전 여부와 상관없이)",
-    longerThan: "",
-    seconds: "초",
-    secondsAfter: "초 넘게",
+    notCharging: "충전 중이 아님",
+    isCharging: "충전 중",
+    eitherWay: "충전 여부와 상관없이",
     app: "앱",
     findApp: "앱 찾기",
-    unlisted: "목록에 없음: 입력한 대로 쓰기",
+    anotherApp: "하나 더 추가",
+    anyApp: "여러 개면 그중 하나만 맞아도 돼요. 목록에 없으면 그 앱을 열어 보세요. 그러면 나타나요.",
+    shortcutHint: "macOS의 단축어 앱 등에서 링크로 켜거나 끄거나 전환해요. 트리거를 저장하고 링크를 복사해서 단축어나 자동화의 ‘URL 열기’ 동작에 붙여 넣으세요. 이름이 비슷한 ‘URL’ 동작은 주소만 담고 있고 아무것도 열지 않아요.",
+    copyLink: "링크 복사",
+    links: { on: "켜기", off: "끄기", toggle: "전환" },
+    linkCopied: "복사했어요",
+    openShortcuts: "단축어 열기",
   },
   naming: {
-    open: (app) => `${app || "앱"} 열림`,
-    closed: (app) => `${app || "앱"} 닫힘`,
-    front: (app) => `${app || "앱"} 맨 앞에 있음`,
+    open: (apps) => (apps ? `열림: ${apps}` : "앱이 열려 있음"),
+    front: (apps) => (apps ? `사용 중: ${apps}` : "앱 사용 중"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", 평일" : days.join() === "6,7" ? ", 주말" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `${from}–${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `${day(from)}–${day(to)}`),
-    battery: (below, charging) => `배터리 ${below}% 이하${charging === null ? "" : charging ? ", 충전 중" : ", 충전 중 아님"}`,
+    dates: (from, to) => `${moment(from)}–${moment(to)}`,
+    battery: (from, to, charging) => `배터리 ${from}~${to}%${charging === null ? "" : charging ? ", 충전 중" : ", 충전 중 아님"}`,
   },
 
   own: {
@@ -336,7 +338,6 @@ export const ko: Texts = {
     saved: "저장됨:",
     when: "언제 입을지",
     always: "항상 입기",
-    firstEdit: "처음 바꾸고 나면 아이템이 자동으로 저장되고, 그때부터 고양이가 입을 수 있어요.",
     notWorn: "아직 트리거가 없어서 고양이가 입지 않아요.",
     tryOnHint: "진짜 고양이가 30초 동안 입어요",
     tryOn: "입어 보기",
@@ -360,7 +361,7 @@ export const ko: Texts = {
     wornWhen: (names) => `입는 때: ${names}`,
     triggersIn: "파일에 든 트리거",
     notYet: "아이템을 추가해야 작동하기 시작해요.",
-    foreign: "다른 시스템의 앱을 기다리고 있어요. 추가한 다음 ‘트리거’ 페이지에서 앱을 다시 고르세요.",
+    foreign: "다른 시스템의 앱을 기다리고 있어요. 추가한 다음 이 트리거를 열고 앱을 다시 고르세요.",
     codeOf: (name) => `코드: ${name}`,
     add: "추가",
   },
@@ -434,7 +435,9 @@ export const ko: Texts = {
     dropLook: "모양 삭제",
     takes: "차지하는 자리",
     takesHint: "고양이는 한 자리에 두 개를 입지 않아요.",
-    asItWas: "원래대로",
+    deskRoom: "키보드에는 전용 색 네 가지가 필요한데 자리가 없어요. 먼저 색을 몇 개 빼세요.",
+    asItWas: "변경한 내용 모두 취소",
+    saved: "저장됨",
     canvas: "그림이에요. 화살표 키로 칸을 옮기고, 스페이스 바로 그리고, Shift와 화살표 키로 그림을 옮겨요.",
     at: (column, row, color) => `${column}열, ${row}행: ${color ?? "비어 있음"}`,
     stage: "이 아이템을 입은 고양이",

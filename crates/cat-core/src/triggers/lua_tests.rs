@@ -55,8 +55,10 @@ fn it_reads_all_the_facts() {
         focus: Some(false),
         screenshot: Some(true),
         worn: ["bow".to_owned()].into(),
+        switched: ["work".to_owned()].into(),
     };
     for yes in [
+        "system.shortcuts.on('work') and system.shortcuts.on(' work ') and not system.shortcuts.on('play')",
         "system.clock.year == 2026 and system.clock.month == 12 and system.clock.day == 28",
         "system.clock.hour == 21 and system.clock.minute == 5 and system.clock.second == 9 and system.clock.weekday == 1 and system.clock.uptime == 0",
         "not system.network.online",
@@ -95,7 +97,7 @@ fn it_is_told_nothing_else() {
     }
     assert_eq!(
         said.trim(),
-        "airpods.connected apps.front apps.running battery.charging battery.level clock.day clock.hour clock.minute clock.month clock.second clock.uptime clock.weekday clock.year drive.present focus media.fullscreen media.medium media.playback network.online screen.locked"
+        "airpods.connected apps.front apps.running battery.charging battery.level clock.day clock.hour clock.minute clock.month clock.second clock.uptime clock.weekday clock.year drive.present focus media.fullscreen media.medium media.playback network.online screen.locked shortcuts.on"
     );
 }
 

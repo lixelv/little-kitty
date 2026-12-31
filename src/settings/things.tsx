@@ -11,12 +11,13 @@ import type { Session } from "../editor/session"
 import { Stage } from "../editor/stage"
 import { isOwn, type AccessoryId, type AccessoryRule, type Active, type DrawnId, type Opened, type OwnId, type PrizeId, type Trigger, type TriggerId } from "../rules"
 import { t } from "../texts"
-import { Combo } from "./combo"
-import { choose, homeOf, isAlways, isAsCame, toggleEvent, wornOn } from "./edit"
+import { Danger } from "./danger"
+import { isAlways, isAsCame, toggleEvent, wornOn } from "./edit"
 import { nameOf } from "./names"
 import { drawnThing, privateOf } from "./own-things"
 import { Preview } from "./preview"
 import { PrivateSection } from "./private-triggers"
+import { RuleEdit, TriggerPicker } from "./rule-edit"
 import { Instead } from "./wardrobe"
 
 interface Kept {
@@ -70,7 +71,7 @@ export function Things({ things, broken, rules, triggers, skin, opened, comes, o
     <>
       <p className="hint">{t.own.hint}</p>
       <div className="tabs">
-        <button aria-expanded={asks === "where"} onClick={() => setAsks(asks === "where" ? null : "where")}>
+        <button className="primary" aria-expanded={asks === "where"} onClick={() => setAsks(asks === "where" ? null : "where")}>
           {t.own.create}
         </button>
         <button aria-expanded={asks === "ready"} onClick={() => setAsks(asks === "ready" ? null : "ready")}>
@@ -154,7 +155,9 @@ export function Things({ things, broken, rules, triggers, skin, opened, comes, o
                   <code>{id}.json</code>
                   <span className="hint"> {broken[id]}</span>
                 </span>
-                <button onClick={() => void invoke("delete_thing", { id }).catch((e) => onError(String(e)))}>{t.remove}</button>
+                <Danger sure={t.sure} onGo={() => void invoke("delete_thing", { id }).catch((e) => onError(String(e)))}>
+                  {t.remove}
+                </Danger>
               </li>
             ))}
           </ul>
@@ -187,21 +190,25 @@ interface PageProps {
   triggers: readonly Trigger[]
   system: boolean
   opened: Opened
+  /** When a prize comes, in words. */
+  comes: (id: PrizeId, brief?: boolean) => string
+  skin: Skin
   onRules: (rules: AccessoryRule[]) => void
   /** Makes a new trigger for it, that others can have, too. */
-  onTrigger: () => void
+  onTrigger: (name: string) => void
   /** The whole thing is another one: the work on it begins anew. */
   onRestored: (id: DrawnId) => void
   onDeleted: (id: DrawnId) => void
   onError: (error: string) => void
 }
 
-export function ThingPage({ session, things, rules, worn, active, triggers, system, opened, onRules, onTrigger, onRestored, onDeleted, onError }: PageProps) {
+export function ThingPage({ session, things, rules, worn, active, triggers, system, opened, comes, skin, onRules, onTrigger, onRestored, onDeleted, onError }: PageProps) {
   const { id } = session
   const own = id === null || isOwn(id)
   const privates = id ? privateOf(id) : undefined
   const kept = useKept(things, privates)
-  const [sure, setSure] = useState(false)
+  /** What was chosen for a new thing before it has its line in the list. */
+  const [wanted, setWanted] = useState<TriggerId[]>([])
   const [file, setFile] = useState<string | null>(null)
   const [tried, setTried] = useState(session.tried)
   useEffect(() => {
@@ -210,22 +217,32 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
   }, [tried])
   // Before the app has told of it a new one is as it was begun, after that it can only be taken away.
   session.known ||= id !== null && (!own || id in things)
+  // Its line has come: what was chosen before that goes there.
+  const line = rules.find((rule) => rule.id === id)
+  useEffect(() => {
+    if (!line || !wanted.length) return
+    onRules(wanted.reduce<AccessoryRule[]>((rules, event) => toggleEvent(rules, line.id, event), [...rules]))
+    setWanted([])
+  }, [line, wanted])
   const thing = session.known ? drawnThing(id!, opened) : session.opened
   if (!thing) return <p className="hint">{t.noThing}</p>
   /** Whoever takes the file takes what is on the canvas. */
   const saved = async (then: (id: DrawnId) => Promise<unknown>) => {
-    if (!(await session.flush()) || !(await session.script()) || !session.id) return
+    if (!(await session.make()) || !(await session.script()) || !session.id) return
     await then(session.id).catch((e) => onError(String(e)))
   }
-  const rule = rules.find((rule) => rule.id === id)
+  const rule = line
   const always = isAlways(rules, id)
   /** The parts where something else is on, each thing once. */
   const instead = rule ? [...new Map(rule.parts.map((part) => [wornOn(rules, worn, part), part])).values()] : []
-  const known = (id: TriggerId) => triggers.find((trigger) => trigger.id === id)
-  const never = !rule?.when.length && !privates?.triggers.length
+  const never = !rule?.when.length && !privates?.triggers.length && !wanted.length
+  const toggle = (event: TriggerId) => {
+    if (rule) return onRules(toggleEvent(rules, rule.id, event))
+    setWanted(wanted.includes(event) ? wanted.filter((id) => id !== event) : [...wanted, event])
+    void session.make()
+  }
   const drop = () => {
     if (!id) return
-    if (!sure) return setSure(true)
     // The editor saves as it goes, and would bring it back.
     session.stopped = true
     void session.flush().then(() => invoke("delete_thing", { id })).then(() => onDeleted(id), (e) => {
@@ -242,11 +259,13 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
         </button>
       )}
       {own ? (
-        <button onClick={drop}>{sure ? t.sure : t.remove}</button>
+        <Danger sure={t.sure} onGo={drop}>
+          {t.remove}
+        </Danger>
       ) : (
-        <button title={t.own.resetHint} disabled={!(id in things) && !privates && (!rule || isAsCame(rule))} onClick={drop}>
-          {sure ? t.own.resetSure : t.own.reset}
-        </button>
+        <Danger sure={t.own.resetSure} title={t.own.resetHint} disabled={!(id in things) && !privates && (!rule || isAsCame(rule))} onGo={drop}>
+          {t.own.reset}
+        </Danger>
       )}
       {file && (
         <p className="hint" role="status">
@@ -260,32 +279,30 @@ export function ThingPage({ session, things, rules, worn, active, triggers, syst
       <section>
         <h2>{t.own.when}</h2>
         <label className="line">
-          <input type="checkbox" disabled={!rule} checked={always} onChange={() => rule && onRules(always ? toggleEvent(rules, rule.id, "always") : choose(rules, homeOf(rule), rule.id))} />
+          <input type="checkbox" checked={always || wanted.includes("always")} onChange={() => toggle("always")} />
           {t.own.always}
         </label>
         {always && instead.map((part) => <Instead key={part} part={part} chosen={id} rules={rules} worn={worn} active={active} triggers={triggers} />)}
-        {rule && (
-          <Combo
-            label={t.list.when(nameOf(rule.id))}
-            placeholder={t.list.add}
-            choices={[...triggers].filter(({ id }) => id !== "always").sort((a, b) => Number(isOwn(b.id)) - Number(isOwn(a.id))).map(({ id, name }) => ({ id, name, mark: isOwn(id) ? t.list.mine : undefined }))}
-            picked={rule.when.filter((id) => id !== "always" && (isOwn(id) || known(id))).map((id) => ({ id, name: known(id)?.name ?? t.list.gone(id), gone: !known(id) }))}
-            onToggle={(event) => onRules(toggleEvent(rules, rule.id, event))}
-            more={{ title: `+ ${t.newTrigger}`, onPick: () => void saved(async () => onTrigger()) }}
-          />
+        {rule ? (
+          <RuleEdit rule={rule} rules={rules} triggers={triggers} worn={worn} active={active} opened={opened} comes={comes} skin={skin} noAlways onChange={onRules} onNew={(name) => void saved(async () => onTrigger(name))} />
+        ) : (
+          <TriggerPicker label={t.own.when} when={wanted} triggers={triggers} noAlways onToggle={toggle} onNew={(name) => void saved(async () => onTrigger(name))} />
         )}
-        {(!id || never) && <p className="hint now">{id ? t.own.notWorn : t.own.firstEdit}</p>}
+        {never && <p className="hint now">{t.own.notWorn}</p>}
         <div className="tabs below">
           <button
-            disabled={!id}
+            className="primary"
             title={t.own.tryOnHint}
-            onClick={() => void saved((id) => invoke("try_on", { id, look: session.look }).then(() => setTried((session.tried = Date.now() + TRIAL_MS))))}
+            onClick={() => void saved((id) => {
+                session.tried = Date.now() + TRIAL_MS
+                return invoke("try_on", { id, look: session.look }).then(() => setTried(session.tried))
+              })}
           >
             {tried > 0 ? t.own.trying : t.own.tryOn}
           </button>
         </div>
       </section>
-      {id && <PrivateSection key={id} id={id} session={session} now={privates} kept={id in kept.privates} onError={onError} />}
+      <PrivateSection key={session.serial} id={id} session={session} now={privates} kept={!!id && id in kept.privates} onError={onError} />
     </Editor>
   )
 }
@@ -338,6 +355,7 @@ export function OfferPage({ offer, triggers, skin, onAdd }: { offer: Offer; trig
       )}
       <div className="line">
         <button
+          className="primary"
           disabled={busy}
           onClick={() => {
             setBusy(true)

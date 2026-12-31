@@ -269,6 +269,7 @@ export const things: Group = {
         { h2: "Dessiner", id: "draw" },
         "Les outils sont un crayon, une gomme, un remplissage, une pipette et un outil qui déplace tout le dessin. Les cases aux yeux et sur le clavier sont hachurées : ce que tu y dessines ne se verra pas. Si la pièce s’accroche au visage, les yeux sont libres.",
         "Chaque modification s’enregistre toute seule, et tu peux l’annuler. Sur le chat vivant, tu vois l’objet aussitôt, en noir ou en blanc, assis, en train de taper, couché ou porté.",
+        "Si l’objet a plusieurs pièces, ou un clavier et un dessin, ce sont des onglets au-dessus de la toile : c’est ainsi que tu passes de l’un à l’autre. « + Pièce » en ajoute une.",
         { h2: "Apparences, mouvements et pièces", id: "more" },
         "Ils sont repliés tant que tu n’en as pas besoin. Tout ce qui est sur les pages [Apparences](looks), [Animation](animation) et [Pièces](pieces) peut se faire ici à la souris.",
         { h2: "Le porter", id: "wear" },
@@ -276,7 +277,7 @@ export const things: Group = {
           list: [
             "« Essayer » met l’objet à ton chat pendant 30 secondes, quoi qu’il porte d’autre. Rien ne change dans les réglages.",
             "« Toujours porter » est pour les objets sans occasion.",
-            "« Ajouter un déclencheur » est pour tous les autres.",
+            "« Ajouter un déclencheur » est pour tous les autres. Tu peux choisir les déclencheurs d’un nouvel objet tout de suite, avant même de le dessiner.",
             "« Créer un fichier » fait des [déclencheurs pour cet objet seulement](private-triggers).",
           ],
         },

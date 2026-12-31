@@ -1,7 +1,7 @@
 import type { Skin } from "../cat/coats"
 import { viewOf } from "../cat/portrait"
 import { asToday, drawnAs, fireIn, isOwn, stylesOf, type AccessoryId, type AccessoryRule, type Active, type Opened, type Part, type Prize, type PrizeId, type Trigger } from "../rules"
-import { choose, chosen, homeOf, wornOn } from "./edit"
+import { cameAt, choose, chosen, homeOf, wornOn } from "./edit"
 import { t } from "../texts"
 import { bareOf, nameOf } from "./names"
 import { ownThings, privateOn } from "./own-things"
@@ -39,10 +39,10 @@ export function Wardrobe({ rules, worn, active, triggers, prizes, opened, comes,
   const ruleOf = (id: AccessoryId) => rules.find((rule) => rule.id === id)!
   const mine = rules.filter((rule) => rule.id === "none" || opened(rule.id))
   const today = asToday(rules, active, opened)
-  /** In the order in which things come; what comes with the seasons is there from the start. */
+  /** In the order in which things come; what comes with the seasons is there from the start. Never by the list: that changes with a choice, and they would jump away from the pointer. */
   const comesAt = (id: AccessoryId) => prizes.findIndex((prize) => prize.id === id)
   return (Object.keys(t.parts) as Part[]).map((part) => {
-    const things = rules.filter((rule) => rule.id !== "none" && homeOf(rule) === part && (!isOwn(rule.id) || opened(rule.id))).sort((a, b) => comesAt(a.id) - comesAt(b.id))
+    const things = rules.filter((rule) => rule.id !== "none" && homeOf(rule) === part && (!isOwn(rule.id) || opened(rule.id))).sort((a, b) => comesAt(a.id) - comesAt(b.id) || cameAt(a.id) - cameAt(b.id) || a.id.localeCompare(b.id))
     const always = chosen(mine, part)
     return (
       <section key={part}>

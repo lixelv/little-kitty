@@ -25,11 +25,11 @@ function drawn(view: Partial<CatView>) {
 /** Everything it can wear, in every shape. */
 const EVERYTHING: Accessory[] = ["airpod-left", "airpod-right", ...Object.keys(HEADPHONES).map((style) => `headphones-${style}` as Styled), "mittens", ...(Object.keys(THINGS) as ThingId[])]
 /** What does not lie over the eyes on purpose. */
-const CLEAR = EVERYTHING.filter((what) => what !== "popcorn")
+const CLEAR = EVERYTHING.filter((what) => what !== "popcorn" && what !== "mask")
 /** The same shapes in other colours, each with the plain one. */
 const DYED = [["mittens", MITTENS.variants] as const, ...(Object.entries(THINGS) as [ThingId, Thing][]).map(([id, thing]) => [id, thing.variants] as const)]
   .flatMap(([id, variants]: readonly ["mittens" | ThingId, Variants]) => Object.keys(variants).map((style) => [id, `${id}-${style}` as Styled] as const))
-const FIRES = ["red", "blue", "snow", "ice", "storm", "matrix"] as const
+const FIRES = ["red", "blue", "snow", "ice", "storm", "matrix", "fireworks", "disco"] as const
 const count = (cells: Map<string, string>, color: string) => [...cells.values()].filter((c) => c === color).length
 
 test("awake its eyes are open, asleep they are shut, and the keyboard is always there", () => {
@@ -280,8 +280,8 @@ test("it lies down bit by bit, and asleep nothing moves but the letters", () => 
   const rest = (since: number) => drawn({ state: "rest", since, tick: 0 })
   const crown = (since: number) => Math.min(...[...rest(since)].filter(([, c]) => c === "#000000").map(([at]) => Number(at.split(",")[1])))
   for (let since = 12; since <= LIES; since++) expect(crown(since) - crown(since - 1)).toBeLessThanOrEqual(1)
-  // Without the letters z, bright and dim; the keyboard has the dim one's colour.
-  const cat = (since: number) => new Map([...rest(since)].filter(([at, c]) => c !== "#8f8f8f" && (c !== "#454545" || Number(at.split(",")[1]) >= DESK)))
+  // Without the letters z.
+  const cat = (since: number) => new Map([...rest(since)].filter(([, c]) => c !== "#8f8f8f"))
   for (let since = LIES; since < LIES + 100; since++) expect(cat(since)).toEqual(cat(LIES))
 })
 
@@ -457,4 +457,30 @@ test("black and white are coats of their own, the others leave the theme to the 
   expect(skinOf("black", true)).toEqual({ light: false, coat: null })
   expect(skinOf("white", false)).toEqual({ light: true, coat: null })
   expect(skinOf("ragdoll", false)).toEqual({ light: false, coat: "ragdoll" })
+})
+
+test("the mask is whole wherever the cat looks: no nose above it, and nothing red through it", () => {
+  const BLUE = ["#99ceff", "#52a8ff"]
+  const eyes = ["#f5d90a"]
+  for (const neck of [[], ["scarf"], ["bow-tie"]] as Accessory[][]) {
+    const whole = [...drawn({ wear: [...neck, "mask"] })].filter(([, color]) => BLUE.includes(color))
+    expect(whole).toHaveLength(22)
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) {
+      const cells = drawn({ wear: [...neck, "mask"], look: [x, y] })
+      expect(count(cells, "#8f8f8f"), `the nose at ${x},${y}`).toBe(0)
+      expect(count(cells, eyes[0])).toBe(4)
+      // Only an open eye may lie over it.
+      for (const [at, color] of whole) expect([color, ...eyes], `${neck} ${x},${y}: ${at}`).toContain(cells.get(at))
+    }
+  }
+  // Taken off, it lets the nose out again.
+  expect(count(drawn({}), "#8f8f8f")).toBeGreaterThan(0)
+})
+
+test("the letters of sleep are of one colour from the first to the last", () => {
+  for (const light of [false, true]) {
+    const above = (since: number) => [...drawn({ state: "rest", since, light })].filter(([at]) => Number(at.split(",")[1]) < DESK - 12).map(([, color]) => color)
+    const colors = new Set(Array.from({ length: 120 }, (_, i) => above(LIES + i)).flat())
+    expect([...colors]).toEqual(["#8f8f8f"])
+  }
 })

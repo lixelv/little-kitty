@@ -11,7 +11,7 @@ pub use defaults::DEFAULTS;
 pub use engine::{Can, Engine, MOST_TRIGGERS, Orders, Outcome, PrivateTrigger, PrivateView, Question, TriggerView};
 pub use facts::{Apps, Battery, Clock, Facts, RunningApp};
 pub use lua::{MOST_PRIVATE, MOST_TEXT, Order, Script};
-pub use template::{Template, template_of};
+pub use template::{Chosen, Moment, Template, template_of};
 
 use std::marker::PhantomData;
 

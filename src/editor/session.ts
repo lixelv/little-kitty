@@ -79,13 +79,24 @@ export function createSession(id: DrawnId | null, opened: OwnThing, app: App) {
     known: false,
     /** The cat tries it on until then. */
     tried: 0,
+    /** It was given triggers of its own here. */
+    scripted: false,
     /** It was deleted, or is left as it is: nothing is saved any more. */
     stopped: false,
+    /** A trigger is half written in the form: adds it. False if it could not. */
+    adding: null as (() => Promise<boolean>) | null,
     /** Saves the triggers that only it has. False if it could not. */
     script: async (): Promise<boolean> => true,
 
     /** Saves whatever is not saved yet, and waits for it. False if it could not. */
     flush: (): Promise<boolean> => (going ??= run().finally(() => (going = null))),
+    /** The same for a new one that nothing was drawn on yet: a trigger was chosen for it, or it is tried on. */
+    make: async (): Promise<boolean> => {
+      if (it.id !== null) return it.flush()
+      await going
+      if (it.id === null) saved = ""
+      return it.flush()
+    },
     /** The app has told how it is kept. True if somebody else has changed it, and nothing here is lost with that. */
     heard(thing: OwnThing) {
       const text = canon(thing)
@@ -107,7 +118,7 @@ export function createSession(id: DrawnId | null, opened: OwnThing, app: App) {
     async end() {
       // The thing first: triggers without one are not kept.
       if (!(await it.flush()) || !(await it.script())) return false
-      if (!isNew || !it.id || it.stopped || canon(it.now) !== canon(opened) || app.isWorn(it.id)) return true
+      if (!isNew || !it.id || it.stopped || canon(it.now) !== canon(opened) || it.scripted || app.isWorn(it.id)) return true
       it.stopped = true
       await app.drop(it.id, it.now).catch(() => {})
       return true

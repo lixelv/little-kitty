@@ -223,17 +223,20 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fill 需要一个 0 到 1 的数字";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("“快捷指令”用的名称为 1 到 {most} 个字符。")
+}
 pub const PICK_AN_APP: &str = "请选择一个应用。";
 pub const PICK_A_DAY: &str = "请至少选择一天。";
 pub const NO_SUCH_TIME: &str = "没有这个时间。";
 pub const NO_SUCH_DATE: &str = "没有这个日期。";
-pub const BATTERY_RANGE: &str = "电池电量在 1 到 100% 之间。";
-pub const OFFLINE_TOO_LONG: &str = "太久了：最多一天。";
+pub const BATTERY_RANGE: &str = "电池电量在 0 到 100% 之间，第一个数要小于第二个数。";
+pub const ENDS_BEFORE: &str = "结束早于开始。";
 
 pub const FORM: Comments = Comments {
     above: "用表单制作。如果手动修改，表单就不能再打开这个文件。",
     monday: "从周一开始。",
     midnight: "过了午夜：星期按开始的那天算。",
     dates: "月和日：1231 是 12 月 31 日。",
-    paused: "暂停时也算。",
+    moments: "月、日、时、分，如果有年份则放在最前面：12311830 是 12 月 31 日 18:30。",
 };

@@ -223,17 +223,20 @@ pub fn too_many_orders(most: usize) -> String {
 pub const FILL_SHARE: &str = "fillには0から1までの数が必要です";
 
 // The forms for triggers.
+pub fn switch_name(most: usize) -> String {
+    format!("「ショートカット」用の名前は1〜{most}文字です。")
+}
 pub const PICK_AN_APP: &str = "アプリを選んでください。";
 pub const PICK_A_DAY: &str = "曜日を少なくとも1つ選んでください。";
 pub const NO_SUCH_TIME: &str = "その時刻はありません。";
 pub const NO_SUCH_DATE: &str = "その日付はありません。";
-pub const BATTERY_RANGE: &str = "バッテリー残量は1〜100%です。";
-pub const OFFLINE_TOO_LONG: &str = "長すぎます。1日までです。";
+pub const BATTERY_RANGE: &str = "バッテリー残量は0〜100%で、最初の数を小さいほうにしてください。";
+pub const ENDS_BEFORE: &str = "終わりが始まりより前です。";
 
 pub const FORM: Comments = Comments {
     above: "フォームで作りました。手で書き換えると、フォームではこのファイルを開けなくなります。",
     monday: "月曜日から。",
     midnight: "真夜中を過ぎたら、曜日は始まった日のものです。",
     dates: "月と日：1231は12月31日です。",
-    paused: "一時停止中も。",
+    moments: "月、日、時、分。年があれば最初に付きます：12311830は12月31日18:30です。",
 };

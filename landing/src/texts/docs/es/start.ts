@@ -29,12 +29,13 @@ export const start: Group = {
           ],
         },
         "Así que el orden decide quién gana. Mientras suena música, el gato lleva los auriculares y el gorro espera, porque los auriculares están más arriba y también ocupan la cabeza.",
+        "De entrada, tus propios objetos están arriba, luego vienen los que eliges tú, debajo los AirPods, los auriculares y similares, y al final los de temporada. Así, la ushanka que has elegido se queda puesta también en Año Nuevo. Puedes mover cualquiera.",
         { h2: "Lo que no necesitas", id: "nothing-to-build" },
         {
           list: [
             "Ni compilar ni reiniciar. Guarda el archivo en cualquier editor y la app lo volverá a leer en menos de un segundo.",
             "Ni paquetes ni cuentas. Un objeto se guarda con sus activadores en un solo [archivo .kitty](kitty), y puedes enviárselo a cualquiera.",
-            "Ni una línea de código para las condiciones sencillas. Hay [un formulario](trigger-form) para apps, horas, fechas, la batería y más, y escribe el Lua por ti.",
+            "Ni una línea de código para las condiciones sencillas. Hay [un formulario](trigger-form) para apps, para la fecha y la hora y para la batería, y escribe el Lua por ti.",
           ],
         },
         { h2: "Lo que un script no puede hacer", id: "safe" },
@@ -157,7 +158,6 @@ export const start: Group = {
             ["clickThrough", "boolean", "el ratón no nota al gato. Por defecto, `false`"],
             ["autostart", "boolean", "iniciarse con el sistema. Por defecto, `true`"],
             ["clipboard", "boolean", "el gato sujeta lo que has copiado. Por defecto, `true`"],
-            ["purr", "boolean", "ronronear en voz alta. Por defecto, `true`"],
             ["hidden", "boolean", "nadie más ve al gato en grabaciones ni en pantallas compartidas. Por defecto, `false`"],
             ["audio.ignore", "string[]", "ids de las apps cuyo sonido no es música"],
             ["triggersOff", "string[]", "tus activadores que están apagados"],

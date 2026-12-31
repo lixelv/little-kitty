@@ -1,0 +1,6 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LittleKitty-dev",
+  "identifier": "com.lixelv.desktop-cat-dev",
+  "bundle": { "fileAssociations": [] }
+}

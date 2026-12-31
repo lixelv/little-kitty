@@ -1,10 +1,13 @@
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::sensors::same_app;
 use crate::{AudioApp, Media, Medium, Playback, Player, Shows, Source};
 
-/// A notification is shorter.
+/// Shorter than that is no music.
 const START: Duration = Duration::from_secs(2);
+/// When the system does not tell who the player is, a notification has to be told from music by how long it lasts.
+const LONG: Duration = Duration::from_secs(10);
 /// The gap between two tracks is shorter.
 const STOP: Duration = Duration::from_secs(3);
 /// Paused for longer, it is as good as closed.
@@ -41,6 +44,14 @@ pub struct MediaTracker {
     sound: Sound,
     /// The processes that keep their sound open while they are paused. Another app may have played since.
     paused: Vec<u32>,
+    /// The processes with sound open that the system has called the player. A messenger that has rung is none.
+    known: Vec<u32>,
+    /// Since when a process has had its sound open.
+    open: BTreeMap<u32, Duration>,
+    /// One that is no player, but shows a video, like a game.
+    shown: Option<u32>,
+    /// One that may turn out to be so.
+    guess: Option<Source>,
     playback: Playback,
     /// It is silent already, though that may be too short to count.
     silent: bool,
@@ -68,18 +79,37 @@ impl MediaTracker {
         self.playback == Playback::Paused || apps.iter().any(|app| counts(app, ignore))
     }
 
-    /// `now` is any clock that only goes forward. Returns whose windows to look at for `see`.
-    pub fn update(&mut self, apps: &[AudioApp], player: Option<&Player>, ignore: &[String], now: Duration) -> Option<&Source> {
+    /// `now` is any clock that only goes forward, and `tells` whether the system says who the player is, if there is one. Returns
+    /// whose windows to look at for `see`.
+    pub fn update(&mut self, apps: &[AudioApp], player: Option<&Player>, tells: bool, ignore: &[String], now: Duration) -> Option<&Source> {
+        let is_open = |pid: u32| apps.iter().any(|app| app.output && app.pid == pid);
+        self.known.retain(|pid| is_open(*pid));
+        self.open.retain(|pid, _| is_open(*pid));
+        self.shown = self.shown.filter(|pid| is_open(*pid));
+        for app in apps.iter().filter(|app| app.output) {
+            self.open.entry(app.pid).or_insert(now);
+        }
         self.paused.retain(|pid| apps.iter().any(|app| app.output && app.pid == *pid));
         if let Some(player) = player {
             for app in apps.iter().filter(|app| app.output && is_player(app, player)) {
                 self.paused.retain(|pid| *pid != app.pid);
                 if !player.playing {
                     self.paused.push(app.pid);
+                } else if !self.known.contains(&app.pid) {
+                    self.known.push(app.pid);
                 }
             }
         }
-        let sounding: Vec<&AudioApp> = apps.iter().filter(|app| counts(app, ignore) && !self.paused.contains(&app.pid)).collect();
+        let plays = |app: &&AudioApp| {
+            self.known.contains(&app.pid)
+                || self.shown == Some(app.pid)
+                || player.is_some_and(|player| player.pid == 0 && player.playing)
+                || (!tells && self.open.get(&app.pid).is_some_and(|since| now.saturating_sub(*since) >= LONG))
+        };
+        let (sounding, others): (Vec<&AudioApp>, Vec<&AudioApp>) = apps.iter().filter(|app| counts(app, ignore) && !self.paused.contains(&app.pid)).partition(plays);
+        // One by one, a second each.
+        let other = (!others.is_empty()).then(|| others[now.as_secs() as usize % others.len()]);
+        self.guess = other.map(|app| Source { apps: vec![app.bundle_id.clone()], pids: vec![app.pid] });
         self.silent = sounding.is_empty();
         let on = self.sound.update(!sounding.is_empty(), now);
         if on {
@@ -110,13 +140,18 @@ impl MediaTracker {
                 (self.playback, self.source, self.video) = (Playback::None, None, None);
             }
         }
-        self.source.as_ref()
+        self.source.as_ref().or(self.guess.as_ref())
     }
 
     /// The same moment, with what is to be seen of the source.
     pub fn see(&mut self, shows: Shows, now: Duration) -> Media {
         match self.playback {
-            Playback::None => return Media::default(),
+            Playback::None => {
+                if shows.video && self.shown.is_none() {
+                    self.shown = self.guess.as_ref().and_then(|guess| guess.pids.first().copied());
+                }
+                return Media::default();
+            }
             // A paused video lets the screen go dark, but it is still one.
             Playback::Paused => {}
             Playback::Playing if self.silent => {}
@@ -124,7 +159,14 @@ impl MediaTracker {
                 if shows.video {
                     self.video = Some(now);
                 }
-                self.medium = if self.video.is_some_and(|at| now.saturating_sub(at) < BLINK) { Medium::Video } else { Medium::Sound };
+                if self.video.is_some_and(|at| now.saturating_sub(at) < BLINK) {
+                    self.medium = Medium::Video;
+                } else if self.shown.is_some() && self.source.as_ref().and_then(|source| source.pids.first().copied()) == self.shown {
+                    // Without the video it is nothing to us.
+                    self.shown = None;
+                } else {
+                    self.medium = Medium::Sound;
+                }
             }
         }
         Media { playback: self.playback, medium: self.medium, fullscreen: shows.fullscreen }
@@ -135,7 +177,7 @@ impl MediaTracker {
 mod tests {
     use super::*;
 
-    /// m plays music, c is a call (it plays and listens), x plays but is on the list of exceptions.
+    /// m plays music, c is a call (it plays and listens), x plays but is on the list of exceptions, t is a messenger, no player.
     fn app(kind: char) -> AudioApp {
         AudioApp { bundle_id: format!("app.{kind}"), pid: kind as u32, output: true, input: kind == 'c' }
     }
@@ -148,7 +190,8 @@ mod tests {
             let second = f64::from(step) / 2.;
             let apps: Vec<AudioApp> = plays.iter().rev().find(|(from, _)| *from <= second).map(|(_, kinds)| kinds.chars().map(app).collect()).unwrap_or_default();
             let now = Duration::from_secs_f64(second);
-            tracker.update(&apps, None, &["app.x".to_owned()], now);
+            let player = apps.iter().find(|app| app.bundle_id != "app.t" && !app.input).map(|app| player(&app.bundle_id, app.pid, true));
+            tracker.update(&apps, player.as_ref(), true, &["app.x".to_owned()], now);
             let on = tracker.see(Shows::default(), now).playback == Playback::Playing;
             if let Some((_, expected)) = answers.next_if(|(at, _)| *at == second) {
                 assert_eq!(on, *expected, "at {second} s");
@@ -165,6 +208,13 @@ mod tests {
     #[test]
     fn a_notification_is_too_short() {
         check(&[(0., "m"), (1.5, "")], &[(1., false), (2., false), (5., false)]);
+    }
+
+    // Telegram keeps its sound open for as long as it likes.
+    #[test]
+    fn a_messenger_is_no_music_however_long_it_rings() {
+        check(&[(0., "t")], &[(2., false), (10., false)]);
+        check(&[(0., "tm"), (5., "t")], &[(2., true), (8., false), (10., false)]);
     }
 
     #[test]
@@ -214,7 +264,7 @@ mod tests {
     fn go(tracker: &mut MediaTracker, seconds: std::ops::RangeInclusive<u64>, apps: &[AudioApp], player: Option<Player>, shows: Shows) -> Media {
         let mut media = Media::default();
         for now in seconds.map(Duration::from_secs) {
-            tracker.update(apps, player.as_ref(), &[], now);
+            tracker.update(apps, player.as_ref(), true, &[], now);
             media = tracker.see(shows, now);
         }
         media
@@ -275,8 +325,9 @@ mod tests {
 
     #[test]
     fn another_app_with_the_same_helper_goes_on() {
-        let both = [webkit(7), webkit(8)];
-        assert_eq!(go(&mut MediaTracker::default(), 0..=20, &both, Some(player("com.apple.WebKit.GPU", 7, false)), NOTHING).playback, Playback::Playing);
+        let (mut tracker, both) = (MediaTracker::default(), [webkit(7), webkit(8)]);
+        go(&mut tracker, 0..=5, &both, Some(player("com.apple.WebKit.GPU", 8, true)), NOTHING);
+        assert_eq!(go(&mut tracker, 6..=20, &both, Some(player("com.apple.WebKit.GPU", 7, false)), NOTHING).playback, Playback::Playing);
     }
 
     #[test]
@@ -287,11 +338,37 @@ mod tests {
         assert_eq!(go(&mut tracker, 6..=10, &[helper], Some(player("com.google.Chrome", 1, false)), WINDOW), media(Playback::Paused, Medium::Video, true));
     }
 
-    // A game, or a macOS that no longer tells: as it was before anybody asked about pauses.
+    // A macOS that no longer tells who plays: then only what lasts is music.
     #[test]
-    fn without_a_player_open_sound_is_enough() {
-        assert_eq!(go(&mut MediaTracker::default(), 0..=20, &[app('m')], None, NOTHING), media(Playback::Playing, Medium::Sound, false));
-        assert_eq!(go(&mut MediaTracker::default(), 0..=20, &[app('m')], Some(player("other", 9, false)), NOTHING).playback, Playback::Playing);
+    fn when_the_system_does_not_tell_long_sound_is_enough() {
+        let mut tracker = MediaTracker::default();
+        let mut ask = |second| {
+            tracker.update(&[app('m')], None, false, &[], Duration::from_secs(second));
+            tracker.see(NOTHING, Duration::from_secs(second)).playback
+        };
+        assert!((0..=11).all(|second| ask(second) == Playback::None));
+        assert_eq!(ask(12), Playback::Playing);
+    }
+
+    #[test]
+    fn sound_of_no_player_counts_only_with_a_video() {
+        assert_eq!(go(&mut MediaTracker::default(), 0..=20, &[app('m')], None, NOTHING), Media::default());
+        assert_eq!(go(&mut MediaTracker::default(), 0..=20, &[app('m')], Some(player("other", 9, false)), WINDOW), Media::default());
+        let mut tracker = MediaTracker::default();
+        assert_eq!(go(&mut tracker, 0..=5, &[app('m')], None, FILM), media(Playback::Playing, Medium::Video, true));
+        // It has shown it all, but its sound stays open.
+        assert!((6..=20).all(|second| go(&mut tracker, second..=second, &[app('m')], None, NOTHING).medium != Medium::Sound || second > 8));
+        assert_eq!(go(&mut tracker, 21..=22, &[app('m')], None, NOTHING), Media::default());
+    }
+
+    // It was the messenger that rang while the film stood still.
+    #[test]
+    fn a_short_sound_does_not_end_a_paused_film() {
+        let (mut tracker, says) = (MediaTracker::default(), |playing| Some(player("com.apple.WebKit.GPU", 7, playing)));
+        go(&mut tracker, 0..=5, &[webkit(7)], says(true), FILM);
+        go(&mut tracker, 6..=20, &[webkit(7)], says(false), WINDOW);
+        assert_eq!(go(&mut tracker, 21..=25, &[webkit(7), app('t')], says(false), WINDOW), media(Playback::Paused, Medium::Video, true));
+        assert_eq!(go(&mut tracker, 26..=30, &[webkit(7)], says(false), WINDOW), media(Playback::Paused, Medium::Video, true));
     }
 
     #[test]
@@ -305,9 +382,9 @@ mod tests {
 
     // On Windows nobody knows whose the player is, but what is silent is not in the list.
     #[test]
-    fn a_player_of_nobody_tells_of_a_pause_and_silences_no_one() {
+    fn a_player_of_nobody_tells_of_a_pause() {
         let mut tracker = MediaTracker::default();
-        assert_eq!(go(&mut tracker, 0..=5, &[app('m')], Some(player("app.m", 0, false)), FILM).playback, Playback::Playing);
+        assert_eq!(go(&mut tracker, 0..=5, &[app('m')], Some(player("app.m", 0, true)), FILM).playback, Playback::Playing);
         assert_eq!(go(&mut tracker, 6..=10, &[], Some(player("app.m", 0, false)), WINDOW), media(Playback::Paused, Medium::Video, true));
     }
 

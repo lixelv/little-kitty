@@ -5,9 +5,15 @@ import type { Pose } from "../cat/poses"
 import type { AccessoryId, Buds, Check, EventId, OwnId, Part, Rarity, Size } from "../rules"
 import type { Lang } from "./languages"
 
+export interface Moment {
+  day: number
+  month: number
+  year?: number
+  clock: string
+}
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-const day = ({ day, month }: { day: number; month: number }) => `${MONTHS[month - 1]} ${day}`
+const moment = ({ day, month, year, clock }: Moment) => `${MONTHS[month - 1]} ${day}${year ? `, ${year}` : ""}, ${clock}`
 
 export const en = {
   /** What is the same in many places. */
@@ -38,6 +44,8 @@ export const en = {
     "fire-ice": "Ice",
     "fire-storm": "Thunderstorm",
     "fire-matrix": "Matrix",
+    "fire-fireworks": "Fireworks",
+    "fire-disco": "Disco",
     "desk-contrast": "Contrast keyboard",
     "desk-retro": "Retro keyboard",
     "desk-graphite": "Graphite keyboard",
@@ -186,8 +194,6 @@ export const en = {
     shotsDenied: "The cat cannot see screenshots: macOS does not let it into the folder where they are saved.",
     shotsWait: "The cat gets a screenshot five seconds late: that is how long macOS keeps it in the corner.",
     instantShots: "No waiting for screenshots",
-    purr: "Purr out loud",
-    purrHint: "Quietly, while you pet it. It is silent when music or a video plays and when the microphone is on.",
     hidden: "Hide the cat from others",
     hiddenHint: "Only you see the cat: it is not in screenshots, in recordings or on the screen you share in a call.",
 
@@ -202,6 +208,7 @@ export const en = {
     everything: "Everything at once",
     everythingHint: "No need to wait until typing opens things. It is for good: there will be no more boxes.",
     openAll: "Open everything at once",
+    openAllSure: "Open everything for good?",
   },
 
   wardrobe: {
@@ -232,6 +239,7 @@ export const en = {
     usually: "Usually",
     look: "Look",
     below: "The cat does not wear anything below this",
+    raise: "Put this one above it",
     broken: "The file of this thing is missing or has a mistake",
     notWorn: "Not worn",
     bluetooth: "To wear only the AirPod that is in your ear, the cat needs Bluetooth.",
@@ -274,6 +282,7 @@ export const en = {
       ["system.apps.running(id), system.apps.front", "whether an app is open, and which one is in front"],
       ["system.battery", "level from 0 to 1 and charging; nil without a battery"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true, false, or nil if unknown"],
+      ["system.shortcuts.on(name)", "whether it is switched on by a link, for example from the Shortcuts app; macOS only"],
       ["on(event, function)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(seconds, function)", "once, later"],
       ["cat.thing(id):look(look)", "changes the look of a thing; look(nil) brings back the usual one"],
@@ -285,24 +294,16 @@ export const en = {
   forms: {
     kinds: {
       "app-open": "An app is open",
-      "app-closed": "An app is closed",
-      "app-front": "An app is in front",
-      time: "Time and days of the week",
-      dates: "Dates every year",
+      "app-front": "In an app",
+      date: "Date and time",
       battery: "Battery level",
-      locked: "The screen is locked",
-      offline: "No network for a while",
-      music: "Music plays",
-      video: "A video plays",
-      film: "Full-screen video",
-      drive: "USB stick plugged in",
+      shortcut: "Shortcut",
     },
+    spans: { daily: "Every day", weekly: "On days of the week", dates: "Between dates" },
     days: DAYS,
     months: MONTHS,
     from: "from",
     to: "to",
-    /** Between two dates. */
-    until: "to",
     start: "Start",
     end: "End",
     startDay: "First day",
@@ -310,30 +311,35 @@ export const en = {
     startMonth: "First month",
     endMonth: "Last month",
     nextDay: "It ends on the next day. The days of the week are those when it starts.",
-    atMost: "at most",
-    percent: "Percent",
+    wholeDay: "The same time twice is the whole day around.",
+    year: "Year",
+    yearly: "Every year",
+    least: "Lowest percent",
+    most: "Highest percent",
     charging: "Charging",
     notCharging: "and not charging",
     isCharging: "and charging",
     eitherWay: "charging or not",
-    longerThan: "for more than",
-    seconds: "Seconds",
-    secondsAfter: "seconds",
     app: "App",
     findApp: "Find an app",
-    unlisted: "Not in the list: use what I typed",
+    anotherApp: "Add another",
+    anyApp: "With several, any one of them is enough. If yours is not in the list, open it, and it will be there.",
+    shortcutHint: "A link turns it on, off or the other way round, for example from the Shortcuts app on macOS. Save the trigger, copy a link and put it into the action “Open URLs” of a shortcut or an automation. The similar action “URL” only holds the address and opens nothing.",
+    copyLink: "Copy the link that",
+    links: { on: "turns on", off: "turns off", toggle: "toggles" },
+    linkCopied: "Copied",
+    openShortcuts: "Open Shortcuts",
   },
   /** How a trigger is called if the user gives it no name. */
   naming: {
-    open: (app: string) => `${app || "An app"} is open`,
-    closed: (app: string) => `${app || "An app"} is closed`,
-    front: (app: string) => `${app || "An app"} is in front`,
+    open: (apps: string) => (apps ? `Open: ${apps}` : "An app is open"),
+    front: (apps: string) => (apps ? `In ${apps}` : "In an app"),
     time: (from: string, to: string, days: readonly number[]) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? ", weekdays" : days.join() === "6,7" ? ", weekends" : `, ${days.map((day) => DAYS[day - 1]).join(" ")}`
       return `${from} to ${to}${which}`
     },
-    dates: (from: { day: number; month: number }, to: { day: number; month: number }) => (day(from) === day(to) ? day(from) : `${day(from)} to ${day(to)}`),
-    battery: (below: number, charging: boolean | null) => `Battery at ${below}% or less${charging === null ? "" : charging ? ", charging" : ", not charging"}`,
+    dates: (from: Moment, to: Moment) => `${moment(from)} to ${moment(to)}`,
+    battery: (from: number, to: number, charging: boolean | null) => `Battery ${from} to ${to}%${charging === null ? "" : charging ? ", charging" : ", not charging"}`,
   },
 
   own: {
@@ -349,7 +355,6 @@ export const en = {
     saved: "Saved:",
     when: "When to wear",
     always: "Always wear",
-    firstEdit: "After your first change the thing is saved by itself, and then the cat can wear it.",
     notWorn: "There are no triggers yet, so the cat does not wear it.",
     tryOnHint: "The real cat will wear it for half a minute",
     tryOn: "Try it on",
@@ -373,7 +378,7 @@ export const en = {
     wornWhen: (names: string) => `Worn when: ${names}`,
     triggersIn: "Triggers in the file",
     notYet: "They only start to work if you add the thing.",
-    foreign: "It waits for an app from another system. Once you have added it, choose the app again on the “Triggers” page.",
+    foreign: "It waits for an app from another system. Once you have added it, open this trigger and choose the app again.",
     codeOf: (name: string) => `Code: ${name}`,
     add: "Add",
   },
@@ -448,7 +453,9 @@ export const en = {
     dropLook: "Delete look",
     takes: "What it takes up",
     takesHint: "The cat does not wear two things on one part.",
-    asItWas: "Back to how it was",
+    deskRoom: "A keyboard needs four colors of its own, and there is no room for them. Remove some colors first.",
+    asItWas: "Undo all changes",
+    saved: "Saved",
     canvas: "The picture. The arrow keys move over the cells, the space bar draws, Shift with the arrow keys moves the picture.",
     at: (column: number, row: number, color?: string) => `Column ${column}, row ${row}: ${color ?? "empty"}`,
     stage: "The cat with this thing on",

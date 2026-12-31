@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "cat-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "mlua",
  "serde",
@@ -665,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "desktop-cat"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "cat-core",
  "mac-sensors",
@@ -1842,8 +1842,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mac-links"
+version = "0.7.1"
+dependencies = [
+ "block2",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+]
+
+[[package]]
 name = "mac-sensors"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "block2",
  "cat-core",
@@ -4016,7 +4026,7 @@ dependencies = [
 
 [[package]]
 name = "win-sensors"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "cat-core",
  "windows",

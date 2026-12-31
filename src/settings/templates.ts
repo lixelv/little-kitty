@@ -1,36 +1,55 @@
-import type { Template } from "../rules"
+import type { App, Moment, Template } from "../rules"
 import { t } from "../texts"
 
 /* The forms for triggers; what they mean in Lua is in template.rs. */
 
-/** What can be chosen, in this order. The media are one kind there and three here. */
-export const FORMS = ["app-open", "app-closed", "app-front", "time", "dates", "battery", "locked", "offline", "music", "video", "film", "drive"] as const
+/** What can be chosen, in this order. Hours and dates are two kinds there and one here. */
+export const FORMS = ["app-open", "app-front", "date", "battery", "shortcut"] as const
 export type Form = (typeof FORMS)[number]
 
-export const formOf = (template: Template): Form => (template.kind !== "media" ? template.kind : !template.video ? "music" : template.fullscreen ? "film" : "video")
+/** Only macOS has the Shortcuts app. One that came in a file is seen everywhere. */
+export const offered = (now: Form, mac = navigator.userAgent.includes("Mac")) => FORMS.filter((form) => mac || form !== "shortcut" || form === now)
+
+export const formOf = ({ kind }: Template): Form => (kind === "time" || kind === "dates" ? "date" : kind)
+
+/** What the form for the date and time can say. */
+export const SPANS = ["daily", "weekly", "dates"] as const
+export type Span = (typeof SPANS)[number]
+export const spanOf = (template: Template): Span => (template.kind !== "time" ? "dates" : template.days.length === 7 ? "daily" : "weekly")
+
+export const spanned = (span: Span): Template =>
+  span === "dates"
+    ? { kind: "dates", from: { month: 12, day: 31, time: 18 * 60 }, to: { month: 1, day: 1, time: 23 * 60 + 59 } }
+    : { kind: "time", from: 9 * 60, to: 18 * 60, days: span === "daily" ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5] }
+
+const SPARE = "shortcut-key"
+let spare: string | null = null
+/** The key of the next trigger with links. Until one is saved it stays the same, whatever forms are left meanwhile and even when the window is
+ * closed: a link may have been copied from them already, and would lead nowhere. */
+function spareKey(): string {
+  spare ??= globalThis.localStorage?.getItem(SPARE) ?? crypto.randomUUID().slice(0, 8)
+  globalThis.localStorage?.setItem(SPARE, spare)
+  return spare
+}
+/** A form was saved: the next one with links gets a key of its own. */
+export function took(template: Template) {
+  if (template.kind !== "shortcut" || template.key !== spare) return
+  spare = null
+  globalThis.localStorage?.removeItem(SPARE)
+}
 
 /** What a form begins with. */
 export function blank(form: Form): Template {
   switch (form) {
     case "app-open":
-    case "app-closed":
     case "app-front":
-      return { kind: form, app: "", title: "" }
-    case "time":
-      return { kind: form, from: 9 * 60, to: 18 * 60, days: [1, 2, 3, 4, 5] }
-    case "dates":
-      return { kind: form, from: { month: 1, day: 1 }, to: { month: 1, day: 31 } }
+      return { kind: form, apps: [] }
+    case "date":
+      return spanned("daily")
     case "battery":
-      return { kind: form, below: 20, charging: false }
-    case "offline":
-      return { kind: form, seconds: 60 }
-    case "music":
-      return { kind: "media", video: false, fullscreen: false }
-    case "video":
-    case "film":
-      return { kind: "media", video: true, fullscreen: form === "film" }
-    default:
-      return { kind: form }
+      return { kind: form, from: 0, to: 20, charging: null }
+    case "shortcut":
+      return { kind: form, key: spareKey() }
   }
 }
 
@@ -43,21 +62,21 @@ export const minutesOf = (clock: string) => {
 
 /** How it is called if the user gives it no name. */
 export function nameFor(template: Template): string {
+  const list = (apps: readonly App[]) => apps.map(({ name }) => name).join(", ")
+  const end = ({ time, ...day }: Moment) => ({ ...day, clock: clock(time) })
   switch (template.kind) {
     case "app-open":
-      return t.naming.open(template.title)
-    case "app-closed":
-      return t.naming.closed(template.title)
+      return t.naming.open(list(template.apps))
     case "app-front":
-      return t.naming.front(template.title)
+      return t.naming.front(list(template.apps))
     case "time":
       return t.naming.time(clock(template.from), clock(template.to), template.days)
     case "dates":
-      return t.naming.dates(template.from, template.to)
+      return t.naming.dates(end(template.from), end(template.to))
     case "battery":
-      return t.naming.battery(template.below, template.charging)
-    default:
-      return t.forms.kinds[formOf(template)]
+      return t.naming.battery(template.from, template.to, template.charging)
+    case "shortcut":
+      return t.forms.kinds.shortcut
   }
 }
 

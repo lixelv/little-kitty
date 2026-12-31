@@ -1,11 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 use cat_core::{Clock, Config, DEFAULTS, DrawnId, ENDING, Facts, Kitty, Offer, OwnId, OwnThing, RunningApp, Script, Sensors, Template, TriggerId, name_of, template_of};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::{InvokeBody, Request};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::state::{self, AppState, Core, SENSORS, lock};
 use crate::{follow, mcp, palette, panel, tray, update};
@@ -81,11 +82,30 @@ pub fn delete_thing(app: AppHandle, id: DrawnId, only: Option<OwnThing>) -> Resu
     state::delete_thing(&app, &id, only.as_ref())
 }
 
+/// What the settings have tried on last.
+static TRIED: Mutex<Option<DrawnId>> = Mutex::new(None);
+
 /// On the cat itself, for half a minute.
 #[tauri::command]
 pub fn try_on(app: AppHandle, core: State<'_, Core>, id: DrawnId, look: Option<String>) -> Result<(), String> {
     core.shop(|shop| shop.show(&id))?;
-    mcp::try_on(&app, &id, look.as_deref())
+    mcp::try_on(&app, &id, look.as_deref())?;
+    *lock(&TRIED) = Some(id);
+    Ok(())
+}
+
+/// It is not needed on the cat any more. Another thing that is tried on stays.
+#[tauri::command]
+pub fn end_trial(app: AppHandle, id: DrawnId) {
+    let _ = app.emit_to(panel::LABEL, "trial-over", id);
+}
+
+/// The window of the settings is gone. Its page cannot tell of it: it is gone before its words arrive.
+pub fn settings_closed(app: &AppHandle) {
+    let tried = lock(&TRIED).take();
+    if let Some(id) = tried {
+        end_trial(app.clone(), id);
+    }
 }
 
 /// What can be brought back as it was before the last change, and how it was called.
@@ -219,6 +239,35 @@ pub fn request_input() -> Result<(), String> {
     Ok(())
 }
 
+/// Where the links for the triggers of the kind "Shortcut" go.
+#[tauri::command]
+pub fn open_shortcuts() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    std::process::Command::new("open").arg("shortcuts://").spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Puts a link into the clipboard that turns such a trigger on, off or the other way round.
+#[tauri::command]
+pub fn copy_link(way: &str, key: &str) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+
+        let link = crate::links::link(way, key).ok_or("no such link")?;
+        let mut copy = Command::new("/usr/bin/pbcopy").stdin(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+        // Dropped at once: pbcopy waits for the end.
+        copy.stdin.take().ok_or("no input")?.write_all(link.as_bytes()).map_err(|e| e.to_string())?;
+        if !copy.wait().map_err(|e| e.to_string())?.success() {
+            return Err("pbcopy failed".into());
+        }
+    }
+    #[cfg(windows)]
+    let _ = (way, key);
+    Ok(())
+}
+
 /// Asked by the system once, too.
 #[tauri::command]
 pub fn request_bluetooth() -> Result<(), String> {
@@ -296,12 +345,6 @@ pub fn grab(count: u32) {
 #[tauri::command]
 pub fn give(app: AppHandle, picture: Vec<u8>, place: (f64, f64, f64, f64)) -> bool {
     panel::give(&app, state::shot(&app), &picture, place)
-}
-
-/// It is petted, or not any more. Whether it may be heard is not for the page to know.
-#[tauri::command]
-pub fn purr(app: AppHandle, on: bool) {
-    state::purr(&app, on);
 }
 
 /// A right click on the cat, that looks like this.

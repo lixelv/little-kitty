@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use cat_core::{
     AudioApp, Bluetooth, Buds, Clip, ClipFrom, ClipTracker, Config, ConfigStore, DrawnId, Drive, Engine, Event, Facts, Id, InputEvent, Kitty, Lang, Media, MediaTracker, Orders,
-    Outage, Outcome, OwnFiles, OwnId, OwnThing, PRIZES, PrivateView, Prize, ProgressStore, Question, Sensors, Signals, Stick, ThingStore, TriggerId, TriggerView, Workshop,
-    app_things, lang, say, set_lang,
+    Outage, Outcome, OwnFiles, OwnId, OwnThing, PRIZES, PrivateView, Prize, ProgressStore, Question, Sensors, Signals, Stick, SwitchStore, ThingStore, TriggerId, TriggerView,
+    Workshop, app_things, lang, say, set_lang,
 };
 #[cfg(target_os = "macos")]
 use mac_sensors::MacSensors;
@@ -23,7 +23,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use win_sensors::WinSensors;
 
 use crate::update::{self, Check, Update};
-use crate::{autostart, follow, mcp, palette, panel, purr, tray};
+use crate::{autostart, follow, mcp, palette, panel, tray};
 
 #[cfg(target_os = "macos")]
 pub const SENSORS: MacSensors = MacSensors;
@@ -98,8 +98,6 @@ struct Seen {
     input_allowed: bool,
     playing_apps: Vec<String>,
     shots_wait: bool,
-    /// Nobody would be disturbed by it.
-    may_purr: bool,
 }
 
 pub struct Core {
@@ -128,6 +126,8 @@ pub struct Core {
     /// What the triggers said last; None until they have said anything.
     outcome: Mutex<Option<Outcome>>,
     answered: Condvar,
+    /// What links have switched on.
+    pub switches: Mutex<SwitchStore>,
     /// The things that the page has put on the cat.
     worn: Mutex<BTreeSet<String>>,
     update: Mutex<Option<Update>>,
@@ -142,7 +142,14 @@ pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Core {
-    pub fn new(system: Lang, store: ConfigStore, progress: ProgressStore, engine: Engine, triggers: OwnFiles, privates: OwnFiles<DrawnId>, things: ThingStore) -> Core {
+    pub fn new(
+        system: Lang,
+        (store, progress, switches): (ConfigStore, ProgressStore, SwitchStore),
+        engine: Engine,
+        triggers: OwnFiles,
+        privates: OwnFiles<DrawnId>,
+        things: ThingStore,
+    ) -> Core {
         Core {
             system,
             store: Mutex::new(store),
@@ -161,6 +168,7 @@ impl Core {
             opened: Mutex::default(),
             outcome: Mutex::default(),
             answered: Condvar::new(),
+            switches: Mutex::new(switches),
             worn: Mutex::default(),
             update: Mutex::default(),
             check: Mutex::default(),
@@ -194,7 +202,10 @@ impl Core {
     }
 
     pub fn state(&self) -> AppState {
-        let config_error = lock(&self.store).error().map(str::to_owned);
+        let config_error = {
+            let store = lock(&self.store);
+            store.error().map(|error| format!("{}\n{error}", store.path().display()))
+        };
         let (things, broken_things) = {
             let store = lock(&self.things);
             (store.things(), store.errors())
@@ -245,6 +256,13 @@ pub fn first(app: &AppHandle) -> AppState {
     core.state()
 }
 
+/// What links can switch, once the triggers have said anything.
+#[cfg(target_os = "macos")]
+pub fn switches(core: &Core) -> BTreeSet<String> {
+    let (outcome, _) = core.answered.wait_timeout_while(lock(&core.outcome), FIRST, |outcome| outcome.is_none()).unwrap_or_else(PoisonError::into_inner);
+    outcome.as_ref().map(|outcome| outcome.switches.clone()).unwrap_or_default()
+}
+
 /// The triggers have something new to say.
 pub fn answer(app: &AppHandle, outcome: Outcome) {
     let core = app.state::<Core>();
@@ -266,6 +284,7 @@ pub fn ask(core: &Core) {
     facts.drive = lock(&core.signals).drive.state != Stick::None;
     facts.screenshot = SENSORS.supported().contains(&Event::Screenshot).then(|| lock(&core.shot_at).is_some_and(|at| at.elapsed() < SHOT));
     facts.worn = lock(&core.worn).clone();
+    facts.switched = lock(&core.switches).on().clone();
     let mut things = app_things();
     things.extend(lock(&core.things).things().iter().map(|(id, thing)| (id.to_string(), thing.can())));
     core.engine.see(Question { facts, off: core.config().triggers_off, things, lang: lang() });
@@ -320,11 +339,6 @@ pub fn tell(app: &AppHandle) {
         let (handle, config) = (app.clone(), state.config.clone());
         let _ = app.run_on_main_thread(move || tray::show_outfits(&handle, &config));
     }
-}
-
-/// The cat is petted, or not any more.
-pub fn purr(app: &AppHandle, on: bool) {
-    purr::set(app, on && lock(&app.state::<Core>().seen).may_purr);
 }
 
 /// Asks GitHub for a newer version. The pages see that it is being asked only when the user did it: without a network
@@ -515,7 +529,8 @@ pub fn watch_shots(app: AppHandle) {
             let core = app.state::<Core>();
             let config = core.config();
             // Without the clipboard only for whatever is worn for it: macOS asks the user for the folder.
-            if config.clipboard || config.accessories.iter().any(|rule| rule.when.contains(&Event::Screenshot.into())) {
+            let wanted = lock(&core.outcome).as_ref().is_some_and(|outcome| outcome.privates_read_shots || config.waits_for(&outcome.reads_shots));
+            if config.clipboard || wanted {
                 let folder = SENSORS.shots_folder();
                 let denied = folder.is_none();
                 if folder.is_some() && folder != looks_in {
@@ -605,20 +620,14 @@ pub fn watch(app: AppHandle) {
                 None
             };
             let now = start.elapsed();
-            let shows = audio.update(&apps, player.as_ref(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
+            let shows = audio.update(&apps, player.as_ref(), SENSORS.tells_player(), &ignore, now).map(|source| SENSORS.shows(source)).unwrap_or_default();
             let media = audio.see(shows, now);
-            let may_purr = config.may_purr(media, &apps);
-            if !may_purr {
-                purr::set(&app, false);
-            }
             let buds = SENSORS.airpods();
             let can = |event| SENSORS.supported().contains(&event);
             // Only while something is worn for it.
             let wanted = {
                 let outcome = lock(&core.outcome);
-                outcome
-                    .as_ref()
-                    .is_some_and(|outcome| outcome.privates_read_focus || config.accessories.iter().flat_map(|rule| &rule.when).any(|id| outcome.reads_focus.contains(id)))
+                outcome.as_ref().is_some_and(|outcome| outcome.privates_read_focus || config.waits_for(&outcome.reads_focus))
             };
             let focus = SENSORS.focus(wanted);
             let online = lock(&core.signals).online;
@@ -640,7 +649,6 @@ pub fn watch(app: AppHandle) {
                 input_allowed,
                 playing_apps: playing(&apps),
                 shots_wait: SENSORS.shots_wait(),
-                may_purr,
             };
             ask(&core);
             if input_allowed && !listening {

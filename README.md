@@ -59,9 +59,9 @@ A right click on the cat opens its emotions. Drag out any of them and drop it in
 | Halloween, October 29 to 31 | a pumpkin |
 | September 1, the first day of school | a graduation cap |
 | Spring, summer and autumn | a flower wreath, a straw hat, a maple leaf |
-| AirPods are connected, only on a Mac | the same AirPods, once you have opened them |
+| AirPods are connected, only on a Mac | the same AirPods |
 
-Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. Seasonal things do not take off what you have chosen yourself.
+Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. What you have chosen yourself stays on: headphones, holidays and seasons only take the places that are free, unless you move them up in the list.
 
 You can save a dressed cat as an outfit, “Work” for example, and then change outfits with one click in the menu.
 
@@ -98,7 +98,7 @@ The seasonal things, the mask, the headphones, the AirPods, the popcorn, the sno
 | Common | 15 minutes to 7 hours | a bow, a sprout, a bow tie, a bell, a cactus, the contrast and blue keyboards |
 | Rare | 4 to 13 hours | a mouse, sushi, bunny ears, antlers, an ushanka, the mint and retro keyboards |
 | Epic | 11 to 19 hours | a parrot, a toaster, a halo, a mini kitty, a blue flame, a thunderstorm, the graphite and backlit keyboards |
-| Legendary | 20 to 28 hours | a crown, the Matrix, an octopus, ice |
+| Legendary | 20 to 28 hours | a crown, the Matrix, an octopus, a disco, fireworks, ice |
 
 Only the time when you really type counts: 20 key presses in a minute make a whole minute, and you cannot earn more than that. Other colors and looks come separately. And if you would rather not wait, there is a button in the settings, under “Advanced”: “Open everything at once”. It works once and for good.
 
@@ -114,7 +114,7 @@ The simple things that come with the app, such as the hats and the scarf, can be
 
 What you have made is saved as a `.kitty` file, which you can give to someone.
 
-Triggers decide when to wear what. You set them up right on the page of the thing: choose common ones, or keep a file with triggers that belong to this thing alone. The usual ones are put together from a list: an app is open, it is time, the battery is low, the network is gone. If that is not enough, you can write a trigger in Lua:
+Triggers decide when to wear what. You set them up right on the page of the thing, even before you have drawn it: choose common ones, or keep a file with triggers that belong to this thing alone. Holidays, music, films, the network and the USB stick are ready to choose. Your own ones are put together in a form: an app is open, you are in an app, a date and time, the battery level, and on a Mac also a link that you open from the Shortcuts app. If that is not enough, you can write a trigger in Lua:
 
 ```lua
 trigger("Late and music plays", function()
@@ -129,10 +129,10 @@ Claude Code can draw too. Check the box in “Advanced”, run the command from 
 ## Catches fire when you type fast
 
 <p align="center">
-  <img src="art/readme/fire.gif" width="768" alt="Cats in a red flame, in snow, in a blue flame, in ice, under a thunderstorm and in the Matrix">
+  <img src="art/readme/fire.gif" width="768" alt="Cats in a red flame, in snow, in a blue flame, in ice, under a thunderstorm, in the Matrix, at a disco and under fireworks">
 </p>
 
-Type fast for a few seconds, and the cat catches fire, and in winter it is covered in snow. The keys that you press light up in the color of the fire. The blue flame, the ice, the thunderstorm and the Matrix wait in boxes. Stop, and it goes out little by little; pet the cat, and it goes out much faster.
+Type fast for a few seconds, and the cat catches fire, and in winter it is covered in snow. The keys that you press light up in the color of the fire. The blue flame, the ice, the thunderstorm, the Matrix, the disco and the fireworks wait in boxes. Stop, and it goes out little by little; pet the cat, and it goes out much faster.
 
 ## And simply lives beside you
 
@@ -140,7 +140,7 @@ Type fast for a few seconds, and the cat catches fire, and in winter it is cover
   <img src="art/readme/life.gif" width="768" alt="One cat is petted, another yawns and falls asleep, the third is carried by the scruff">
 </p>
 
-- Move the pointer to and fro over its head, and the cat closes its eyes and purrs quietly. It is silent during music, videos and calls, and you can turn the sound off.
+- Move the pointer to and fro over its head, and the cat closes its eyes and kneads the keyboard with its paws.
 - After a minute with nothing to do it yawns and lies down, and at night even sooner. It stays awake while music or a film plays.
 - Pick it up and carry it wherever you like. On the way it hangs by the scruff, and it remembers the place.
 - If it covers something you need, turn on “Let clicks through”, and the mouse reaches the windows below it.
@@ -202,9 +202,10 @@ With `tauri dev` on a Mac, Input Monitoring has to be allowed for the terminal i
 | [`src/cat`](src/cat) | the drawing of the cat, things, coats and behavior |
 | [`src/settings`](src/settings) | the settings window, in React |
 | [`src/editor`](src/editor) | the editor of your own things |
-| [`src/texts`](src/texts), [`crates/cat-core/src/texts`](crates/cat-core/src/texts) | all that the app says, in English and in Russian |
+| [`src/texts`](src/texts), [`crates/cat-core/src/texts`](crates/cat-core/src/texts) | all that the app says, in eight languages |
 | [`src/rules.ts`](src/rules.ts), [`src/accessories.json`](src/accessories.json) | what to wear and when |
 | [`src-tauri`](src-tauri) | the window, the menu, updates |
+| [`crates/mac-links`](crates/mac-links) | takes the links from the Shortcuts app without bringing the cat to the front |
 | [`crates/cat-core`](crates/cat-core) | the rules that do not depend on the system, triggers in Lua, MCP |
 | [`crates/mac-sensors`](crates/mac-sensors), [`crates/win-sensors`](crates/win-sensors) | keys, sound and the clipboard on each system |
 | [`landing`](landing) | the site [little.lixelv.com](https://little.lixelv.com) |

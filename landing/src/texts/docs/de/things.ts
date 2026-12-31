@@ -269,6 +269,7 @@ export const things: Group = {
         { h2: "Zeichnen", id: "draw" },
         "Die Werkzeuge sind Stift, Radierer, Füllen, Pipette und eins, das die ganze Zeichnung verschiebt. Die Felder an den Augen und auf der Tastatur sind schraffiert: Was du dort zeichnest, sieht man nicht. Hält sich das Teil am Gesicht fest, sind die Augen frei.",
         "Jede Änderung wird von selbst gespeichert, und du kannst sie rückgängig machen. An der lebenden Katze siehst du das Ding sofort, an einer schwarzen oder weißen, sitzend, tippend, liegend oder getragen.",
+        "Hat das Ding mehrere Teile oder eine Tastatur und ein Bild, stehen sie als Reiter über der Zeichenfläche: So kommst du von einem zum anderen. „+ Teil“ fügt dort noch eins hinzu.",
         { h2: "Aussehen, Bewegungen und Teile", id: "more" },
         "Sie sind eingeklappt, bis du sie brauchst. Alles von den Seiten [Aussehen](looks), [Animation](animation) und [Teile](pieces) geht hier mit der Maus.",
         { h2: "Anziehen", id: "wear" },
@@ -276,7 +277,7 @@ export const things: Group = {
           list: [
             "„Anprobieren“ zieht deiner Katze das Ding für 30 Sekunden an, was sie sonst auch trägt. In den Einstellungen ändert sich nichts.",
             "„Immer tragen“ ist für Dinge ohne Anlass.",
-            "„Auslöser hinzufügen“ ist für alle anderen.",
+            "„Auslöser hinzufügen“ ist für alle anderen. Einem neuen Ding kannst du die Auslöser sofort geben, noch bevor du zeichnest.",
             "„Datei anlegen“ macht [Auslöser nur für dieses Ding](private-triggers).",
           ],
         },

@@ -55,6 +55,8 @@ pub struct Facts {
     pub screenshot: Option<bool>,
     /// The things that are on the cat.
     pub worn: BTreeSet<String>,
+    /// What links, opened by Shortcuts, have switched on, by the names that scripts ask with.
+    pub switched: BTreeSet<String>,
 }
 
 impl Default for Facts {
@@ -70,6 +72,7 @@ impl Default for Facts {
             focus: None,
             screenshot: None,
             worn: BTreeSet::new(),
+            switched: BTreeSet::new(),
         }
     }
 }

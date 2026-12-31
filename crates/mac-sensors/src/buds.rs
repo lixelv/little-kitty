@@ -58,8 +58,8 @@ struct Radio {
     manager: Retained<CBCentralManager>,
     /// The manager does not keep it.
     _listener: Retained<Listener>,
-    /// When it began to listen, or to rest.
-    since: Instant,
+    /// When it began to listen, or to rest; it has done neither yet.
+    since: Option<Instant>,
     listens: bool,
     heard: Option<(Instant, Advert)>,
 }
@@ -74,7 +74,7 @@ impl Radio {
         let queue = DispatchQueue::new("little-kitty.buds", None);
         // SAFETY: the queue is serial, and the listener lives as long as the manager.
         let manager = unsafe { CBCentralManager::initWithDelegate_queue(CBCentralManager::alloc(), Some(ProtocolObject::from_ref(&*listener)), Some(&queue)) };
-        Radio { manager, _listener: listener, since: Instant::now(), listens: false, heard: None }
+        Radio { manager, _listener: listener, since: None, listens: false, heard: None }
     }
 
     fn turn(&mut self, on: bool) {
@@ -87,22 +87,24 @@ impl Radio {
                 self.manager.stopScan();
             }
         }
-        (self.listens, self.since) = (on, Instant::now());
+        (self.listens, self.since) = (on, Some(Instant::now()));
     }
 
     /// Called about once a second.
     fn ask(&mut self, models: &[u16]) -> Option<Advert> {
         // SAFETY: a plain getter.
         if unsafe { self.manager.state() } == CBManagerState::PoweredOn {
+            let over = |time: Duration| self.since.is_none_or(|since| since.elapsed() >= time);
             if self.listens {
+                let done = over(LISTEN);
                 let found = lock(&LOUDEST).filter(|(_, heard)| models.contains(&heard.model));
                 if let Some((_, heard)) = found {
                     self.heard = Some((Instant::now(), heard));
                 }
-                if found.is_some() || self.since.elapsed() > LISTEN {
+                if found.is_some() || done {
                     self.turn(false);
                 }
-            } else if self.heard.is_none() || self.since.elapsed() >= REST {
+            } else if over(REST) {
                 self.turn(true);
             }
         }

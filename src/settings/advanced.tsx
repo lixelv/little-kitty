@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { useEffect, useState } from "react"
 
 import { t } from "../texts"
+import { Danger } from "./danger"
 
 /** Claude Code draws things and writes triggers, if the user lets it. */
 export function ClaudeCode({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
@@ -31,9 +32,11 @@ export function Everything({ onOpen }: { onOpen: () => void }) {
     <section>
       <h2>{t.settings.everything}</h2>
       <p className="hint">{t.settings.everythingHint}</p>
-      <button className="below" onClick={onOpen}>
-        {t.settings.openAll}
-      </button>
+      <div className="below">
+        <Danger sure={t.settings.openAllSure} onGo={onOpen}>
+          {t.settings.openAll}
+        </Danger>
+      </div>
     </section>
   )
 }

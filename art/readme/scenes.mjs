@@ -289,11 +289,12 @@ function box() {
 /* ---------- Typing fast ---------- */
 function fire() {
   const length = 3 * SWAY, tw = 24
-  const kinds = ["red", "snow", "blue", "ice", "storm", "matrix"]
+  const kinds = ["red", "snow", "blue", "ice", "storm", "matrix", "disco", "fireworks"], th = 33
   const keys = Array.from({ length: 26 }, (_, i) => [600 + i * 100, `Key${"ASKDLJQP"[(i * 3) % 8]}`, 60])
   return scene({
-    w: 6 * tw, h: 33, length, from: 5000, back: tiled(kinds, tw, (i) => (i % 2 ? DARK : LIGHT)),
-    cats: kinds.map((kind, i) => ({ x: i * tw + 2, y: 1, frames: live({ length, light: i % 2 === 0, kind, look: [[0, 0]], events: typing(keys) }) })),
+    w: 4 * tw, h: 2 * th, length, from: 5000,
+    back: ({ box }) => kinds.forEach((_, i) => box((i % 4) * tw, Math.floor(i / 4) * th, tw, th, (i + Math.floor(i / 4)) % 2 ? DARK : LIGHT)),
+    cats: kinds.map((kind, i) => ({ x: (i % 4) * tw + 2, y: Math.floor(i / 4) * th + 1, frames: live({ length, light: (i + Math.floor(i / 4)) % 2 === 0, kind, look: [[0, 0]], events: typing(keys) }) })),
   })
 }
 

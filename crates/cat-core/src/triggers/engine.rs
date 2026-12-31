@@ -83,6 +83,11 @@ pub struct Outcome {
     pub reads_focus: BTreeSet<TriggerId>,
     /// One of a thing's own asks for it, too.
     pub privates_read_focus: bool,
+    /// The same for screenshots.
+    pub reads_shots: BTreeSet<TriggerId>,
+    pub privates_read_shots: bool,
+    /// What links can switch: the names that the triggers that run have asked for.
+    pub switches: BTreeSet<String>,
 }
 
 pub struct Engine {
@@ -294,19 +299,26 @@ impl Triggers {
         Ok(())
     }
 
+    /// The triggers for all things that have this word in them.
+    fn read_by_all(&self, word: &str) -> BTreeSet<TriggerId> {
+        self.lines.iter().filter(|line| line.text.contains(word)).filter_map(|line| if let Whose::Everybody(id) = &line.whose { Some(id.clone()) } else { None }).collect()
+    }
+
+    fn read_by_one(&self, word: &str) -> bool {
+        self.lines.iter().any(|line| line.enabled && line.text.contains(word) && matches!(line.whose, Whose::Thing(_)))
+    }
+
     fn outcome(&self) -> Outcome {
         let last = |told: &Told| Orders { look: told.look.last().map(|(_, look)| look.clone()), fill: told.fill.last().map(|(_, share)| *share), play: told.play.clone() };
         Outcome {
             triggers: self.lines.iter().filter_map(Line::view).collect(),
             privates: self.lines.iter().filter_map(Line::private_view).collect(),
             orders: self.told.iter().map(|(thing, told)| (thing.clone(), last(told))).filter(|(_, orders)| *orders != Orders::default()).collect(),
-            reads_focus: self
-                .lines
-                .iter()
-                .filter(|line| line.reads_focus())
-                .filter_map(|line| if let Whose::Everybody(id) = &line.whose { Some(id.clone()) } else { None })
-                .collect(),
-            privates_read_focus: self.lines.iter().any(|line| line.enabled && line.reads_focus() && matches!(line.whose, Whose::Thing(_))),
+            reads_focus: self.read_by_all("focus"),
+            privates_read_focus: self.read_by_one("focus"),
+            reads_shots: self.read_by_all("screenshot"),
+            privates_read_shots: self.read_by_one("screenshot"),
+            switches: self.lines.iter().filter_map(|line| line.script.as_ref()).flat_map(Script::switches).cloned().collect(),
         }
     }
 }
@@ -327,10 +339,6 @@ impl Line {
     /// It runs and has a word about apps in it: `system.apps`, `on("app.opened", …)`.
     fn wants_apps(&self) -> bool {
         self.enabled && self.error.is_none() && self.text.contains("app")
-    }
-
-    fn reads_focus(&self) -> bool {
-        self.text.contains("focus")
     }
 
     fn stop(&mut self, error: Option<String>) {
@@ -405,7 +413,7 @@ mod tests {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use super::super::{MOST_TEXT, RunningApp, Template, own_triggers, private_triggers};
+    use super::super::{Chosen, MOST_TEXT, RunningApp, Template, own_triggers, private_triggers};
     use super::*;
     use crate::own_files::tests::Home;
 
@@ -576,10 +584,35 @@ mod tests {
     }
 
     #[test]
+    fn whatever_links_can_switch_is_known() {
+        let home = Home::new();
+        fs::create_dir_all(home.0.join("things")).unwrap();
+        let mut triggers = triggers(&home);
+        write(&home, "my-work", "trigger('Work', function() return system.shortcuts.on('w') end)");
+        write(&home, "my-bad", "trigger('Bad', function() return system.shortcuts.on('') end)");
+        write(&home, "things/my-lamp", "trigger('Late', function() return system.clock.uptime > 0 and system.shortcuts.on('l') end) trigger('Never', function() end)");
+        let seen = |outcome: &Outcome| outcome.switches.iter().cloned().collect::<Vec<_>>();
+        let outcome = triggers.see(&question(), &at(0.));
+        assert_eq!(seen(&outcome), ["w"]);
+        assert!(outcome.triggers.iter().any(|trigger| trigger.name == "Bad" && trigger.error.is_some()));
+        // Once asked for, it stays.
+        assert_eq!(seen(&triggers.see(&question(), &at(1.))), ["l", "w"]);
+        assert_eq!(seen(&triggers.see(&question(), &at(0.))), ["l", "w"]);
+        let mut on = question();
+        on.facts.switched = ["w".to_owned()].into();
+        assert!(triggers.see(&on, &at(2.)).triggers.iter().any(|trigger| trigger.name == "Work" && trigger.on));
+        on.off = [OwnId::try_from("my-work".to_owned()).unwrap()].into();
+        assert_eq!(seen(&triggers.see(&on, &at(3.))), ["l"]);
+    }
+
+    #[test]
     fn whoever_reads_the_focus_is_known() {
         let home = Home::new();
         write(&home, "my-a", "trigger('a', function() return system.focus end)");
         write(&home, "my-b", YES);
+        write(&home, "my-c", "trigger('c', function() return system.screenshot end)");
+        let shots = triggers(&home).see(&question(), &at(0.)).reads_shots;
+        assert!(shots.contains(&Event::Screenshot.into()) || shots.len() == 1, "{shots:?}");
         assert_eq!(triggers(&home).see(&question(), &at(0.)).reads_focus.into_iter().map(|id| id.to_string()).collect::<Vec<_>>(), ["my-a"]);
     }
 
@@ -609,7 +642,7 @@ mod tests {
         triggers.see(&ask, &at(0.));
         assert_eq!(asked.get(), 0);
         let off = |id: &str| Question { off: [OwnId::try_from(id.to_owned()).unwrap()].into(), ..question() };
-        write(&home, "my-b", &Template::AppOpen { app: "music".to_owned(), title: "Music".to_owned() }.lua("Music").unwrap());
+        write(&home, "my-b", &Template::AppOpen { apps: vec![Chosen { id: "music".to_owned(), name: "Music".to_owned() }] }.lua("Music").unwrap());
         triggers.see(&off("my-b"), &at(1.));
         assert_eq!(asked.get(), 0);
         // The first time it runs it already knows.

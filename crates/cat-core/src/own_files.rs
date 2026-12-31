@@ -51,6 +51,11 @@ impl<K: Clone + Ord + Display + From<OwnId> + TryFrom<String>> OwnFiles<K> {
         self.path(id).is_file()
     }
 
+    /// Whatever was called so can be brought back, and that must not become something else.
+    pub fn is_taken(&self, id: &K) -> bool {
+        self.path(id).exists() || self.kept().path(id).exists()
+    }
+
     pub fn read(&self, id: &K) -> Result<String, String> {
         let path = self.path(id);
         if fs::metadata(&path).map_err(|error| in_words(&error))?.len() > self.longest as u64 {
@@ -70,13 +75,7 @@ impl<K: Clone + Ord + Display + From<OwnId> + TryFrom<String>> OwnFiles<K> {
         }
         let there = self.list();
         let known = |id: &K| there.iter().any(|(other, _)| other == id);
-        let id = id.unwrap_or_else(|| {
-            let taken = |id: &OwnId| {
-                let id = K::from(id.clone());
-                known(&id) || self.path(&id).exists()
-            };
-            OwnId::from_name(name, taken).into()
-        });
+        let id = id.unwrap_or_else(|| OwnId::from_name(name, |id| self.is_taken(&id.clone().into())).into());
         if !known(&id) && there.len() >= self.most {
             return Err(say!(too_many_files(self.most)));
         }
@@ -219,12 +218,12 @@ pub(crate) mod tests {
         assert_eq!((files.list().len(), files.can_restore()), (0, vec![id.clone()]));
         let named = |known: bool| files.names_to_restore(|text| known.then(|| format!("<{text}>")));
         assert_eq!((named(true), named(false)), (BTreeMap::from([(id.clone(), "<two>".to_owned())]), BTreeMap::from([(id.clone(), id.to_string())])));
-        // What is taken away for good does not push it out.
-        let empty = files.write(None, "x", "").unwrap();
-        assert_eq!(empty, id);
-        files.erase(&empty);
+        // A new one of the same name does not push it out.
+        let other = files.write(None, "x", "three").unwrap();
+        assert_eq!(other.as_str(), "my-x-2");
+        files.delete(&other).unwrap();
         assert_eq!(named(true)[&id], "<two>");
         files.restore(&id).unwrap();
-        assert_eq!((files.read(&id).unwrap(), files.can_restore().len()), ("two".to_owned(), 0));
+        assert_eq!((files.read(&id).unwrap(), files.can_restore()), ("two".to_owned(), vec![other]));
     }
 }

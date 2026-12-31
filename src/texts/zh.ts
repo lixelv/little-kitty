@@ -1,8 +1,9 @@
 import type { Texts } from "."
+import type { Moment } from "./en"
 
 const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 const MONTHS = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
-const day = ({ day, month }: { day: number; month: number }) => `${MONTHS[month - 1]}${day}日`
+const moment = ({ day, month, year, clock }: Moment) => `${year ? `${year}年` : ""}${MONTHS[month - 1]}${day}日 ${clock}`
 
 export const zh: Texts = {
   quoted: (name) => `“${name}”`,
@@ -32,6 +33,8 @@ export const zh: Texts = {
     "fire-ice": "冰",
     "fire-storm": "雷雨",
     "fire-matrix": "矩阵",
+    "fire-fireworks": "烟花",
+    "fire-disco": "迪斯科",
     "desk-contrast": "高对比键盘",
     "desk-retro": "复古键盘",
     "desk-graphite": "石墨键盘",
@@ -176,8 +179,6 @@ export const zh: Texts = {
     shotsDenied: "小猫看不到截图：macOS 不让它进入保存截图的文件夹。",
     shotsWait: "小猫要晚五秒才能拿到截图：macOS 会让截图在角落停留这么久。",
     instantShots: "不等待截图",
-    purr: "发出呼噜声",
-    purrHint: "抚摸它时会轻轻地响。播放音乐或视频时，以及麦克风打开时，它会保持安静。",
     hidden: "不让别人看到小猫",
     hiddenHint: "只有你能看到小猫：截图、录屏和通话中共享的屏幕上都没有它。",
 
@@ -192,6 +193,7 @@ export const zh: Texts = {
     everything: "一次全部解锁",
     everythingHint: "不用等打字来解锁物品。此操作无法撤销：以后不会再有盒子了。",
     openAll: "一次全部解锁",
+    openAllSure: "确定要永久解锁全部吗？",
   },
 
   wardrobe: {
@@ -221,6 +223,7 @@ export const zh: Texts = {
     usually: "平时",
     look: "外观",
     below: "小猫不会穿这条线以下的东西",
+    raise: "把这件放到它上面",
     broken: "这件物品的文件丢失或有错误",
     notWorn: "没有穿",
     bluetooth: "小猫需要蓝牙，才能只戴你耳朵里的那只 AirPod。",
@@ -263,6 +266,7 @@ export const zh: Texts = {
       ["system.apps.running(id), system.apps.front", "某个应用是否打开，以及哪个应用在最前面"],
       ["system.battery", "level 从 0 到 1，以及 charging；没有电池时为 nil"],
       ["system.screen.locked, system.drive.present, system.airpods.connected, system.focus, system.screenshot", "true、false，未知时为 nil"],
+      ["system.shortcuts.on(name)", "是否已由链接打开，例如来自“快捷指令”应用；仅限 macOS"],
       ["on(事件, 函数)", "app.opened, app.closed, network.lost, network.back, drive.in, drive.out, screen.locked, screen.unlocked"],
       ["after(秒数, 函数)", "稍后执行一次"],
       ["cat.thing(id):look(外观)", "更改物品的外观；look(nil) 恢复平时的外观"],
@@ -274,23 +278,16 @@ export const zh: Texts = {
   forms: {
     kinds: {
       "app-open": "某个应用已打开",
-      "app-closed": "某个应用已关闭",
-      "app-front": "某个应用在最前面",
-      time: "时间和星期",
-      dates: "每年的日期",
+      "app-front": "正在使用某个应用",
+      date: "日期和时间",
       battery: "电池电量",
-      locked: "屏幕已锁定",
-      offline: "有一阵没有网络",
-      music: "正在播放音乐",
-      video: "正在播放视频",
-      film: "全屏视频",
-      drive: "已插入 U 盘",
+      shortcut: "快捷指令",
     },
+    spans: { daily: "每天", weekly: "按星期", dates: "两个日期之间" },
     days: DAYS,
     months: MONTHS,
     from: "从",
     to: "到",
-    until: "到",
     start: "开始",
     end: "结束",
     startDay: "第一天",
@@ -298,29 +295,34 @@ export const zh: Texts = {
     startMonth: "第一个月",
     endMonth: "最后一个月",
     nextDay: "会在第二天结束。星期按开始的那天算。",
-    atMost: "不超过",
-    percent: "百分比",
+    wholeDay: "两个时间相同表示一整天。",
+    year: "年",
+    yearly: "每年",
+    least: "最低百分比",
+    most: "最高百分比",
     charging: "充电",
     notCharging: "且未在充电",
     isCharging: "且正在充电",
     eitherWay: "无论是否充电",
-    longerThan: "超过",
-    seconds: "秒数",
-    secondsAfter: "秒",
     app: "应用",
     findApp: "查找应用",
-    unlisted: "不在列表中：使用我输入的内容",
+    anotherApp: "再添加一个",
+    anyApp: "选了多个时，满足任意一个即可。如果列表里没有，打开那个应用，它就会出现。",
+    shortcutHint: "用链接打开、关闭或切换它，例如从 macOS 的“快捷指令”应用。先保存触发器，再复制一个链接，粘贴到快捷指令或自动化的操作“打开URL”中。名字相近的操作“URL”只保存地址，什么也不会打开。",
+    copyLink: "复制链接",
+    links: { on: "打开", off: "关闭", toggle: "切换" },
+    linkCopied: "已复制",
+    openShortcuts: "打开“快捷指令”",
   },
   naming: {
-    open: (app) => `${app || "应用"}已打开`,
-    closed: (app) => `${app || "应用"}已关闭`,
-    front: (app) => `${app || "应用"}在最前面`,
+    open: (apps) => (apps ? `已打开：${apps}` : "某个应用已打开"),
+    front: (apps) => (apps ? `正在使用：${apps}` : "正在使用某个应用"),
     time: (from, to, days) => {
       const which = days.length === 7 ? "" : days.join() === "1,2,3,4,5" ? "，工作日" : days.join() === "6,7" ? "，周末" : `，${days.map((day) => DAYS[day - 1]).join("、")}`
       return `${from} 到 ${to}${which}`
     },
-    dates: (from, to) => (day(from) === day(to) ? day(from) : `${day(from)}到${day(to)}`),
-    battery: (below, charging) => `电量不超过 ${below}%${charging === null ? "" : charging ? "，正在充电" : "，未在充电"}`,
+    dates: (from, to) => `${moment(from)}到${moment(to)}`,
+    battery: (from, to, charging) => `电量 ${from} 到 ${to}%${charging === null ? "" : charging ? "，正在充电" : "，未在充电"}`,
   },
 
   own: {
@@ -336,7 +338,6 @@ export const zh: Texts = {
     saved: "已保存：",
     when: "什么时候穿",
     always: "始终穿着",
-    firstEdit: "你第一次更改后，物品会自动保存，然后小猫就可以穿上它。",
     notWorn: "还没有触发器，所以小猫没有穿它。",
     tryOnHint: "真正的小猫会穿半分钟",
     tryOn: "试穿",
@@ -360,7 +361,7 @@ export const zh: Texts = {
     wornWhen: (names) => `穿上的时机：${names}`,
     triggersIn: "文件里的触发器",
     notYet: "只有添加物品后，它们才会开始工作。",
-    foreign: "它在等另一个系统上的应用。添加之后，请在“触发器”页面重新选择应用。",
+    foreign: "它在等另一个系统上的应用。添加之后，请打开这个触发器，重新选择应用。",
     codeOf: (name) => `代码：${name}`,
     add: "添加",
   },
@@ -434,7 +435,9 @@ export const zh: Texts = {
     dropLook: "删除外观",
     takes: "占用的位置",
     takesHint: "小猫不会在同一个位置穿两件物品。",
-    asItWas: "恢复原样",
+    deskRoom: "键盘需要四种自己的颜色，现在放不下了。请先移除一些颜色。",
+    asItWas: "撤销所有更改",
+    saved: "已保存",
     canvas: "图画。方向键在格子间移动，空格键绘制，Shift 加方向键移动图画。",
     at: (column, row, color) => `第 ${column} 列，第 ${row} 行：${color ?? "空"}`,
     stage: "穿着这件物品的小猫",

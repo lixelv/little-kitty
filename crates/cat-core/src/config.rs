@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::name;
-use crate::{AudioApp, Can, DrawnId, Event, Id, Language, Look, Media, OwnId, OwnThing, Playback, ThingId, TriggerId, factory, is_simple, say};
+use crate::{Can, DrawnId, Event, Id, Language, Look, OwnId, OwnThing, ThingId, TriggerId, factory, is_simple, say};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -95,6 +95,8 @@ pub enum AccessoryId {
     FireIce,
     FireStorm,
     FireMatrix,
+    FireFireworks,
+    FireDisco,
     DeskContrast,
     DeskRetro,
     DeskGraphite,
@@ -160,6 +162,17 @@ pub struct Outfit {
 const MOST_OUTFITS: usize = 12;
 const NAME_LENGTH: usize = 40;
 
+/// A setting that is no more: whatever is there is read and not written again.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(from = "serde::de::IgnoredAny")]
+pub struct Gone;
+
+impl From<serde::de::IgnoredAny> for Gone {
+    fn from(_: serde::de::IgnoredAny) -> Self {
+        Gone
+    }
+}
+
 /// config.json. What a file leaves out is as by default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -174,8 +187,9 @@ pub struct Config {
     pub size: Size,
     /// Those who are shown the screen do not see the cat.
     pub hidden: bool,
-    /// It purrs aloud when it is petted.
-    pub purr: bool,
+    /// Until 0.7.1 the cat purred aloud, and this turned the sound off. Older files still have it.
+    #[serde(skip_serializing)]
+    pub purr: Gone,
     pub audio: AudioConfig,
     pub accessories: Vec<AccessoryRule>,
     pub outfits: Vec<Outfit>,
@@ -211,7 +225,7 @@ impl Default for Config {
             clipboard: true,
             size: Size::Normal,
             hidden: false,
-            purr: true,
+            purr: Gone,
             audio: AudioConfig::default(),
             accessories: accessories(),
             outfits: Vec::new(),
@@ -320,14 +334,14 @@ impl Config {
         }
     }
 
+    /// Is something worn for one of these triggers?
+    pub fn waits_for(&self, triggers: &BTreeSet<TriggerId>) -> bool {
+        self.accessories.iter().flat_map(|rule| &rule.when).any(|id| triggers.contains(id))
+    }
+
     /// Is this what is worn now?
     pub fn wears(&self, outfit: &Outfit) -> bool {
         self.color == outfit.color && self.accessories == outfit.accessories
-    }
-
-    /// May the cat be heard? Not over music, and not where somebody listens to the microphone. Over what is paused, yes.
-    pub fn may_purr(&self, media: Media, apps: &[AudioApp]) -> bool {
-        self.purr && media.playback != Playback::Playing && !apps.iter().any(|app| app.input)
     }
 
     /// The file's text.
@@ -338,35 +352,38 @@ impl Config {
     }
 }
 
-const SEASONS: [Event; 4] = [Event::Spring, Event::Summer, Event::Autumn, Event::Winter];
-
 /// Older files do not know the new things. Whoever wants one never leaves it without conditions.
 fn add_new(list: &mut Vec<AccessoryRule>) {
-    // Before 0.5.0 the clothes of a season lay over what the user had chosen.
-    if list.iter().all(|rule| rule.id != AccessoryId::Wreath) {
-        let end = list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(0);
-        for at in 1..end {
-            // The red fire was there by itself, and in winter it is to snow.
-            if !has(&list[at], Event::Always) || list[at].id == AccessoryId::FireRed {
-                continue;
-            }
-            let seasonal = |rule: &AccessoryRule| {
-                !rule.when.is_empty() && rule.when.iter().all(|event| SEASONS.iter().any(|season| event == season)) && rule.parts.iter().any(|part| list[at].parts.contains(part))
-            };
-            if let Some(to) = list[..at].iter().position(seasonal) {
-                list[to..=at].rotate_right(1);
-            }
-        }
+    let default = accessories();
+    if list.iter().all(|rule| rule.id != AccessoryId::FireFireworks) {
+        put_chosen_first(list, &default);
     }
-    for new in accessories().into_iter().filter(|rule| !matches!(&rule.id, Id::App(id) if id.is_old())) {
-        if let Some(none) = list.iter().position(|rule| rule.id == AccessoryId::None)
-            && list.iter().all(|rule| rule.id != new.id)
+    for (i, new) in default.iter().enumerate().filter(|(_, rule)| !matches!(&rule.id, Id::App(id) if id.is_old())) {
+        let at = |id: &ThingId| list.iter().position(|rule| rule.id == *id);
+        if let Some(none) = at(&Id::App(AccessoryId::None))
+            && at(&new.id).is_none()
         {
-            // The sign is over whatever is on the head, or it would never be seen.
-            let hat = list[..none].iter().position(|rule| new.id == AccessoryId::Wifi && rule.parts.contains(&Part::Top));
-            list.insert(hat.unwrap_or(none), new);
+            // Beside those that it is beside in the approved list.
+            let before = default[..i].iter().rev().find_map(|rule| at(&rule.id)).map(|at| at + 1);
+            let after = || default[i..].iter().find_map(|rule| at(&rule.id));
+            list.insert(before.or_else(after).map_or(none, |at| at.min(none)), new.clone());
         }
     }
+}
+
+/// Before 0.7.1 the holidays and music lay over what the user had chosen. Now their own things are on top, then the app's, and at
+/// the end those that come by themselves, unless they are worn always. Only once: from then on the order is the user's.
+fn put_chosen_first(list: &mut [AccessoryRule], default: &[AccessoryRule]) {
+    let end = |list: &[AccessoryRule]| list.iter().position(|rule| rule.id == AccessoryId::None).unwrap_or(0);
+    let (none, snow) = (end(list), list.iter().position(|rule| rule.id == AccessoryId::FireSnow));
+    // The red fire was there by itself, and in winter it is to snow. Whoever has chosen it has it over the snow.
+    let red_chosen = snow > list.iter().position(|rule| rule.id == AccessoryId::FireRed);
+    list[..none].sort_by_key(|rule| match &rule.id {
+        Id::Own(_) => 0,
+        id if !default[..end(default)].iter().any(|first| first.id == *id && !first.when.is_empty()) => 1,
+        id if has(rule, Event::Always) && (*id != AccessoryId::FireRed || red_chosen) => 1,
+        _ => 2,
+    });
 }
 
 fn has(rule: &AccessoryRule, event: Event) -> bool {
@@ -404,7 +421,7 @@ mod tests {
     /// The whole file as it is written at first.
     fn approved() -> String {
         format!(
-            r#"{{ "language": "system", "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "purr": true, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES}, "outfits": [] }}"#
+            r#"{{ "language": "system", "color": "system", "clickThrough": false, "autostart": true, "clipboard": true, "size": "normal", "hidden": false, "audio": {{ "ignore": [] }}, "accessories": {ACCESSORIES}, "outfits": [] }}"#
         )
     }
 
@@ -508,12 +525,31 @@ mod tests {
         assert!(off.accessories.iter().any(|rule| rule.id == AccessoryId::Mittens && rule.when.is_empty()));
     }
 
+    /// Whoever has chosen a hat gets it whatever day it is; before 0.7.1 the holidays took it off.
     #[test]
-    fn in_an_older_file_the_sign_of_the_network_lies_over_the_hats() {
-        let rule = |id, part| AccessoryRule { id: ThingId::App(id), parts: vec![part], when: vec![Event::Always.into()], style: None, styles: BTreeMap::new() };
-        let list = vec![rule(AccessoryId::BowTie, Part::Neck), rule(AccessoryId::Crown, Part::Top), rule(AccessoryId::None, Part::Top)];
-        let new = Config::parse(&Config { accessories: list, ..Config::default() }.to_text()).unwrap().accessories;
-        assert_eq!(new[..3].iter().map(|rule| rule.id.clone()).collect::<Vec<_>>(), [AccessoryId::BowTie, AccessoryId::Wifi, AccessoryId::Crown]);
+    fn in_an_older_file_what_was_chosen_comes_up_once() {
+        let rule = |id: &str, when: &[&str]| -> AccessoryRule {
+            serde_json::from_value(serde_json::json!({ "id": id, "parts": if id.starts_with("fire") { ["fire"] } else { ["top"] }, "when": when })).unwrap()
+        };
+        let list = [
+            rule("wifi", &["offline"]),
+            rule("santa-hat", &["new-year"]),
+            rule("ushanka", &["always"]),
+            rule("fire-red", &["always"]),
+            rule("fire-snow", &["winter"]),
+            rule("my-lamp", &["always"]),
+            rule("none", &["always"]),
+            rule("crown", &[]),
+        ];
+        let read = |list: Vec<AccessoryRule>| Config::parse(&Config { accessories: list, ..Config::default() }.to_text()).unwrap().accessories;
+        let ids = |list: &[AccessoryRule]| list.iter().map(|rule| rule.id.to_string()).collect::<Vec<_>>();
+        let new = read(list.into());
+        let old = |id: &String| ["wifi", "santa-hat", "ushanka", "fire-red", "fire-snow", "my-lamp", "none", "crown"].contains(&id.as_str());
+        assert_eq!(ids(&new).into_iter().filter(old).collect::<Vec<_>>(), ["my-lamp", "ushanka", "fire-red", "wifi", "santa-hat", "fire-snow", "none", "crown"]);
+        let mut own = new;
+        own.rotate_right(1);
+        own.swap(3, 9);
+        assert_eq!(read(own.clone()), own);
     }
 
     /// What the user had chosen themselves in 0.4.1 stays on in winter, and the red fire, which nobody chose, makes way for snow.
@@ -540,6 +576,7 @@ mod tests {
         assert!(at(&new, AccessoryId::BowTie) < at(&new, AccessoryId::Scarf));
         assert!(at(&new, AccessoryId::Usb) < at(&new, AccessoryId::None));
         assert!(at(&new, AccessoryId::FireSnow) < at(&new, AccessoryId::FireRed));
+        assert!(at(&new, AccessoryId::FireDisco) < at(&new, AccessoryId::FireSnow));
         // Only once: from then on the order is the user's.
         let mut own = new;
         let scarf = own.remove(at(&own, AccessoryId::Scarf));
@@ -577,15 +614,10 @@ mod tests {
     }
 
     #[test]
-    fn it_purrs_only_where_nobody_minds() {
-        let app = |input| AudioApp { bundle_id: "a".to_owned(), pid: 1, output: true, input };
-        let media = |playback| Media { playback, ..Media::default() };
-        let config = Config::default();
-        assert!(config.may_purr(media(Playback::None), &[app(false)]));
-        assert!(config.may_purr(media(Playback::Paused), &[]));
-        assert!(!config.may_purr(media(Playback::Playing), &[app(false)]));
-        assert!(!config.may_purr(media(Playback::None), &[app(false), app(true)]));
-        assert!(!Config { purr: false, ..config }.may_purr(media(Playback::None), &[]));
+    fn a_file_from_the_time_when_it_purred_aloud_is_read() {
+        let old = Config::parse(r#"{ "purr": false, "color": "white" }"#).unwrap();
+        assert_eq!(old.color, Color::White);
+        assert!(!old.to_text().contains("purr"));
     }
 
     #[test]
