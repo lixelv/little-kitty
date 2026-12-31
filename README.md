@@ -16,7 +16,7 @@
   <a href="https://little.lixelv.com">Play with the cat on the site</a> · <a href="https://github.com/lixelv/little-kitty/releases/latest">What’s new</a> · <a href="#how-to-move-it-in">How to move it in</a>
 </p>
 
-LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It holds two keys at once if you do, follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in eight languages.
+LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It holds two keys at once if you do, follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. There are thirty things to dress it in, you can draw your own and script them in Lua. Free, for macOS and Windows, in eight languages.
 
 ## Seven cats to choose from
 
@@ -65,7 +65,32 @@ Joy, tears of joy, love, sad, crying, angry, surprised, mind blown, cool, confus
 
 Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. What you have chosen yourself stays on: headphones, holidays and seasons only take the places that are free, unless you move them up in the list.
 
-Many things come in several looks, and a look can be tied to an occasion, as the red mittens are to New Year:
+## Thirty things to wear, and you choose
+
+<p align="center">
+  <img src="art/readme/things.gif" width="768" alt="Thirty cats, each in its own thing: an ushanka, antlers, bunny ears, a bow, a sprout, a halo, a parrot, an octopus, a cactus, a toaster, a crown and others">
+</p>
+
+Right-click the cat, then “Menu”, “Settings”, and dress it part by part. What you choose there it wears always.
+
+| Where | What there is |
+| --- | --- |
+| Head | an ushanka, antlers, bunny ears, a bow, a sprout, a halo, a mini kitty, a mouse, a parrot, an octopus, a cactus, sushi, a toaster, a crown, a Santa hat, a graduation cap, a pumpkin, a flower wreath, a straw hat, a maple leaf, a Wi‑Fi sign |
+| Ears | headphones, AirPods |
+| Face | 3D glasses with popcorn, a medical mask |
+| Neck | a scarf, a bow tie, a bell |
+| Paws | mittens |
+| Keyboard | contrast, retro, graphite, blue, mint, backlit |
+| Beside the keyboard | a USB stick |
+| When you type fast | a red flame, a blue flame, snow, ice, a thunderstorm, the Matrix, a disco, fireworks |
+
+Each part of the body has room for one thing, so a cat in a crown, a bow tie and mittens can type on a mint keyboard. Headphones and the ushanka take the head and the ears together. Some things are there from the start, the rest [come in boxes](#new-things-come-in-a-box).
+
+### Five of them come in thirty looks
+
+<p align="center">
+  <img src="art/readme/looks.gif" width="768" alt="Cats in eight kinds of headphones, with octopuses of seven colors, in mittens of seven colors, bow ties of six and two scarves">
+</p>
 
 | Thing | Looks |
 | --- | --- |
@@ -75,7 +100,11 @@ Many things come in several looks, and a look can be tied to an occasion, as the
 | Bow tie | red, black and white, pink, yellow, green, blue |
 | Scarf | red, black and white |
 
-There is also a medical mask, which the cat wears only if you choose it. If an app keeps the sound open in silence and the cat takes it for music, tell it not to in “Advanced”.
+A look can be tied to an occasion, as the red mittens are to New Year.
+
+### Your own order and outfits
+
+“What to wear when” in the settings is the list of all things with their conditions. The higher a thing is, the more important; drag it up or down, and click it to choose when it is worn. If an app keeps the sound open in silence and the cat takes it for music, tell it not to in “Advanced”.
 
 You can save a dressed cat as an outfit, “Work” for example, and then change outfits with one click in the menu. There can be twelve of them.
 
@@ -120,7 +149,7 @@ Only the time when you really type counts: 20 key presses in a minute make a who
   <img src="art/readme/desks.gif" width="768" alt="Six cats type on different keyboards: contrast, retro, graphite, blue, mint and backlit">
 </p>
 
-## Your own things and your own rules
+## Draw your own things
 
 Draw anything for the cat: the settings have an editor with cells, frames and a live cat beside them. A thing can go anywhere: on the head, the ears, the face, the neck, the paws, beside the keyboard or onto the keyboard itself, and in several of these places at once. It can have several looks and transitions between them. A new thing wins over all the others until you move it down.
 
@@ -129,6 +158,8 @@ The simple things that come with the app, such as the hats and the scarf, can be
 “Try it on” puts a thing on the real cat for half a minute, and “Always wear” leaves it there. What you have deleted can be restored.
 
 What you have made is saved as a `.kitty` file, which you can give to someone. Whoever opens it sees the picture and the code first, and nothing runs until they press “Add”.
+
+## Decide when it wears them
 
 Triggers decide when to wear what. You set them up right on the page of the thing, even before you have drawn it: choose common ones, or keep a file with triggers that belong to this thing alone. These are ready to choose:
 
@@ -144,17 +175,71 @@ Your own ones are put together in a form:
 - the battery level, charging or not;
 - only on a Mac, a shortcut. The form gives you links that turn the trigger on, off or the other way round. Put one into the action “Open URLs” of the Shortcuts app, and any automation can dress the cat.
 
-If that is not enough, you can write a trigger in Lua:
+And if the form is not enough, write it yourself.
+
+## Write scripts in Lua
+
+Every trigger is a small script in Lua, the built-in ones too. The app has an editor for them: “Triggers”, “New trigger”, “Write code”. You can also start from a copy of a built-in one. A script answers once a second whether the thing is on:
 
 ```lua
-trigger("Late and music plays", function()
-  return system.clock.hour >= 23 and system.media.playback == "playing"
+-- 20 % or less, and the charger is not plugged in
+trigger("Low battery", function()
+  local battery = system.battery
+  if not battery then
+    return false
+  end
+  return battery.level <= 0.2 and not battery.charging
 end)
 ```
 
-A script controls only the cat: it does not see your keys, files, clipboard or network. All that it can do, the format of things and examples are in the [documentation](https://little.lixelv.com/docs/).
+It can do more than answer. It learns of events, and it controls the things: it changes their look, plays their movements, fills them like a gauge. Here is a lamp that you have drawn; it goes out when the network does:
 
-Claude Code can draw too, and write triggers. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat and can try it on the real one. It changes only your own things and triggers and the simple things of the app that are open, and you can go back to what was there before.
+```lua
+-- The lamp is always worn, and it is out while there is no network
+local lamp = cat.thing("my-lamp")
+
+if not system.network.online then
+  lamp:look("off")
+end
+
+on("network.lost", function()
+  lamp:look("off")
+end)
+
+on("network.back", function()
+  lamp:look(nil)
+  after(1, function()
+    if system.network.online then
+      lamp:play("blink")
+    end
+  end)
+end)
+
+trigger("Lamp", function()
+  return true
+end)
+```
+
+| What a script can use | What it is |
+| --- | --- |
+| `system.clock` | the date, the time, the day of the week |
+| `system.media` | whether something plays, sound or video, over the whole screen or not |
+| `system.apps` | which apps are open and which one is in front |
+| `system.battery` | the charge, and whether it is charging |
+| `system.network`, `system.drive`, `system.screen` | the network, a USB stick, a locked screen |
+| `system.airpods`, `system.focus`, `system.screenshot`, `system.shortcuts` | AirPods, Do Not Disturb, a screenshot, links from the Shortcuts app; only on a Mac |
+| `on(event, …)`, `after(seconds, …)` | do something when an app opens or the network is lost, or a little later |
+| `cat.thing(id)` | `look`, `play`, `fill`, and `worn` to ask whether it is on the cat |
+
+A thing can also have a file of its own with up to twenty triggers, which goes with it into the `.kitty` file.
+
+A script controls only the cat. It does not see your keys, files, clipboard or network traffic, and it has 50 ms at a time and 4 MB of memory. Triggers are files too, `triggers/my-*.lua` beside `config.json`, so you can write them in your own editor.
+
+The [documentation](https://little.lixelv.com/docs/) has the whole Lua API, the format of things and live examples.
+
+## Let Claude Code do it
+
+Claude Code can draw things and write triggers. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat and can try it on the real one. It changes only your own things and triggers and the simple things of the app that are open, and you can go back to what was there before.
 
 ## Catches fire when you type fast
 

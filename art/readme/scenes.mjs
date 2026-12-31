@@ -309,6 +309,20 @@ function pair(what) {
   })
 }
 
+/* ---------- All the things, and the looks of those that have several ---------- */
+function shelf(sets, columns) {
+  const length = 2 * SWAY, tw = 24, th = 34
+  const shade = (i) => (i + Math.floor(i / columns)) % 2
+  const looks = [[[0, 0], [1, 0], [0, 0], [-1, 0]], [[0, 0], [0, 0], [-1, 1], [0, 0]], [[1, 0], [0, 0], [0, -1], [0, 0]]]
+  return scene({
+    w: columns * tw, h: Math.ceil(sets.length / columns) * th, length,
+    back: ({ box }) => sets.forEach((_, i) => box((i % columns) * tw, Math.floor(i / columns) * th, tw, th, shade(i) ? DARK : LIGHT)),
+    cats: sets.map((rule, i) => ({ x: (i % columns) * tw + 1, y: Math.floor(i / columns) * th + 2, clip: [(i % columns) * tw, (i % columns + 1) * tw], frames: live({ length, light: shade(i) === 1, wear: () => drawnAs([rule], [rule.id]), look: looks[i % 3], age: BEFORE + (i % 6) * 600, events: typing(words(500 + ((i * 7) % 12) * 500, 240, 7)) }) })),
+  })
+}
+const things = () => shelf(RULES.filter(({ id }) => id !== "none" && !/^(fire|desk)-/.test(id)), 6)
+const looks = () => shelf([["headphones", "mono max marshall retro gaming red pink blue"], ["octopus", " red orange yellow green blue ghost"], ["mittens", " red pink orange yellow green blue"], ["bow-tie", " black-white pink yellow green blue"], ["scarf", " black-white"]].flatMap(([id, styles]) => styles.split(" ").map((style) => ({ id, ...(style && { style }) }))), 6)
+
 /* ---------- Another keyboard ---------- */
 function desks() {
   const length = 2 * SWAY, tw = 24
@@ -375,7 +389,7 @@ function life() {
   })
 }
 
-const SCENES = { "hero-dark": () => hero(true), "hero-light": () => hero(false), cats, film, clipboard, wardrobe, box, fire, desks, emotions, notices, life }
+const SCENES = { "hero-dark": () => hero(true), "hero-light": () => hero(false), cats, film, clipboard, wardrobe, box, fire, desks, things, looks, emotions, notices, life }
 const asked = process.argv.slice(2)
 for (const what of ["storm", "matrix", "offline"]) if (asked.includes(what)) SCENES[what] = () => pair(what)
 const out = {}
