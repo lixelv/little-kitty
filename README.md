@@ -16,7 +16,7 @@
   <a href="https://little.lixelv.com">Play with the cat on the site</a> · <a href="https://github.com/lixelv/little-kitty/releases/latest">What’s new</a> · <a href="#how-to-move-it-in">How to move it in</a>
 </p>
 
-LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in eight languages.
+LittleKitty sits on top of all your windows and hits the keys with its paws together with you, whatever app you type in. It holds two keys at once if you do, follows the pointer, lowers an ear when you press a mouse button, and changes clothes by itself: for holidays, by the season, to music. Free, for macOS and Windows, in eight languages.
 
 ## Seven cats to choose from
 
@@ -32,7 +32,7 @@ Black, white, ginger, calico, Siamese, ragdoll and British chinchilla. All are t
   <img src="art/readme/emotions.gif" width="640" alt="Fifteen cats: joy, laughter, love, sadness, tears, anger, surprise, a hug with a big heart and others">
 </p>
 
-A right click on the cat opens its emotions. Drag out any of them and drop it into a chat or a folder. The sticker is the same cat that you have: its color, its things and even the fire. A sticker is still and has a transparent background; switch to GIF, and it moves.
+Joy, tears of joy, love, sad, crying, angry, surprised, mind blown, cool, confused, wink, thumbs up, hug, tea and hooray. A right click on the cat opens them. Drag out any of them and drop it into a chat or a folder. The sticker is the same cat that you have: its color, its things and even the fire. A sticker is still and has a transparent background; switch to GIF, and it moves.
 
 ## Notices what is going on
 
@@ -42,7 +42,9 @@ A right click on the cat opens its emotions. Drag out any of them and drop it in
 
 - The network is gone, and the neon Wi‑Fi sign above the cat goes out and falls askew on its head. It is back: the sign turns green and flies away.
 - Plug in a USB stick, and it shows up beside the keyboard. Click it, and it opens.
-- Take a screenshot, and it is already in the paws: drag it out to where you need it. This is only on a Mac: the system asks once whether to let the cat into the folder with screenshots.
+- Take a screenshot, and it is already in the paws: drag it out to where you need it. This is only on a Mac: the system asks once whether to let the cat into the folder with screenshots. macOS keeps a new screenshot in the corner for five seconds; “No waiting for screenshots” in the settings turns that off.
+- In the last ten seconds of the year the cat counts down to midnight, and then there are fireworks around it.
+- On April 1 it lives on the ceiling.
 
 ## Changes clothes by itself
 
@@ -63,7 +65,19 @@ A right click on the cat opens its emotions. Drag out any of them and drop it in
 
 Take one AirPod out of your ear, and the cat takes off the same one, if you allow it Bluetooth. You can change what it wears, when and in what color in the settings: right-click the cat, then “Menu”. What you have chosen yourself stays on: headphones, holidays and seasons only take the places that are free, unless you move them up in the list.
 
-You can save a dressed cat as an outfit, “Work” for example, and then change outfits with one click in the menu.
+Many things come in several looks, and a look can be tied to an occasion, as the red mittens are to New Year:
+
+| Thing | Looks |
+| --- | --- |
+| Headphones | minimal, AirPods Max, Marshall, retro, gaming, red, pink, blue |
+| Mittens | black and white, red, pink, orange, yellow, green, blue |
+| Octopus | pink, red, orange, yellow, green, blue, ghost |
+| Bow tie | red, black and white, pink, yellow, green, blue |
+| Scarf | red, black and white |
+
+There is also a medical mask, which the cat wears only if you choose it. If an app keeps the sound open in silence and the cat takes it for music, tell it not to in “Advanced”.
+
+You can save a dressed cat as an outfit, “Work” for example, and then change outfits with one click in the menu. There can be twelve of them.
 
 ## Watches films with you
 
@@ -112,9 +126,25 @@ Draw anything for the cat: the settings have an editor with cells, frames and a 
 
 The simple things that come with the app, such as the hats and the scarf, can be redrawn too, once they are open. “Reset to factory” brings them back as they were.
 
-What you have made is saved as a `.kitty` file, which you can give to someone.
+“Try it on” puts a thing on the real cat for half a minute, and “Always wear” leaves it there. What you have deleted can be restored.
 
-Triggers decide when to wear what. You set them up right on the page of the thing, even before you have drawn it: choose common ones, or keep a file with triggers that belong to this thing alone. Holidays, music, films, the network and the USB stick are ready to choose. Your own ones are put together in a form: an app is open, you are in an app, a date and time, the battery level, and on a Mac also a link that you open from the Shortcuts app. If that is not enough, you can write a trigger in Lua:
+What you have made is saved as a `.kitty` file, which you can give to someone. Whoever opens it sees the picture and the code first, and nothing runs until they press “Add”.
+
+Triggers decide when to wear what. You set them up right on the page of the thing, even before you have drawn it: choose common ones, or keep a file with triggers that belong to this thing alone. These are ready to choose:
+
+- always, the four seasons, New Year, Halloween, September 1;
+- music plays, any video, a full-screen video;
+- no network, a USB stick is plugged in;
+- only on a Mac: AirPods are connected, a screenshot was taken, Do Not Disturb is on (this one works if you are an administrator of the Mac).
+
+Your own ones are put together in a form:
+
+- an app is open, or you are in an app;
+- a date and time: every day, on days of the week or between two dates;
+- the battery level, charging or not;
+- only on a Mac, a shortcut. The form gives you links that turn the trigger on, off or the other way round. Put one into the action “Open URLs” of the Shortcuts app, and any automation can dress the cat.
+
+If that is not enough, you can write a trigger in Lua:
 
 ```lua
 trigger("Late and music plays", function()
@@ -124,7 +154,7 @@ end)
 
 A script controls only the cat: it does not see your keys, files, clipboard or network. All that it can do, the format of things and examples are in the [documentation](https://little.lixelv.com/docs/).
 
-Claude Code can draw too. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat.
+Claude Code can draw too, and write triggers. Check the box in “Advanced”, run the command from there once and ask it to think of a thing. It looks for itself how the thing sits on the cat and can try it on the real one. It changes only your own things and triggers and the simple things of the app that are open, and you can go back to what was there before.
 
 ## Catches fire when you type fast
 
@@ -140,13 +170,14 @@ Type fast for a few seconds, and the cat catches fire, and in winter it is cover
   <img src="art/readme/life.gif" width="768" alt="One cat is petted, another yawns and falls asleep, the third is carried by the scruff">
 </p>
 
-- Move the pointer to and fro over its head, and the cat closes its eyes and kneads the keyboard with its paws.
+- Move the pointer to and fro over its head, or scroll over it, and the cat closes its eyes and kneads the keyboard with its paws.
 - After a minute with nothing to do it yawns and lies down, and at night even sooner. It stays awake while music or a film plays.
 - Pick it up and carry it wherever you like. On the way it hangs by the scruff, and it remembers the place.
 - If it covers something you need, turn on “Let clicks through”, and the mouse reaches the windows below it.
 - It has three sizes, and you can hide it from those you share your screen with.
 - It speaks English, Russian, German, Spanish, French, Japanese, Chinese and Korean, whichever your system does. You can choose the language in the menu.
 - It starts with the system. You can turn that off too.
+- All the settings are also in a file, `config.json`, and the cat picks up your edits within a second. It is in `~/Library/Application Support/com.lixelv.desktop-cat/`, on Windows in `%APPDATA%\com.lixelv.desktop-cat\`.
 
 ## Everything stays on your computer
 
@@ -192,8 +223,11 @@ npm ci
 npm run tauri dev      # run with live reload
 npm run tauri build    # the app in target/release/bundle/
 npm test               # the drawing, the behavior, the rules
-cargo test             # the rules and the sensors
+cargo test             # the rules, the triggers and the sensors
+npm run e2e            # the whole app, only on a Mac; first npx playwright install webkit
 ```
+
+`npm run entry -- thing.kitty` turns a thing from the editor into a line for the app’s own list of things.
 
 With `tauri dev` on a Mac, Input Monitoring has to be allowed for the terminal in which you ran the command.
 
@@ -209,6 +243,7 @@ With `tauri dev` on a Mac, Input Monitoring has to be allowed for the terminal i
 | [`crates/cat-core`](crates/cat-core) | the rules that do not depend on the system, triggers in Lua, MCP |
 | [`crates/mac-sensors`](crates/mac-sensors), [`crates/win-sensors`](crates/win-sensors) | keys, sound and the clipboard on each system |
 | [`landing`](landing) | the site [little.lixelv.com](https://little.lixelv.com) |
-| [`art`](art) | GIFs, icons and videos made of the cat’s code |
+| [`e2e`](e2e) | tests of the whole app |
+| [`art`](art) | the icon and the pictures of this page, made of the cat’s code |
 
 The animations on this page are played by the same code as in the app. To make them again: `cd art/readme && python3 render.py`, it needs Pillow and NumPy.
